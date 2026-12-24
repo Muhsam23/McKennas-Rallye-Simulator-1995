@@ -1,6 +1,6 @@
 # McKenna's Rallye Simulator 1995
 
-Rallyespiel für den Browser im Stil der neunziger Jahre. Fünf erfundene Autos von 1995 und acht Retro Rallyewagen, 16 Etappen in vier Rallyes, Rennen gegen KI Gegner, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
+Rallyespiel für den Browser im Stil der neunziger Jahre. Acht Retro Rallyewagen und fünf Autos von 1995, 16 Etappen in vier Rallyes, Rennen gegen KI Gegner, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Namen, Karosserien und Lackierungen sind frei erfunden.
 
