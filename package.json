@@ -1,0 +1,17 @@
+{
+  "name": "mckennas-rallye-simulator-1995",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^5.3.1",
+    "@fontsource/jersey-15": "^5.3.1",
+    "@fontsource/jersey-25": "^5.3.1",
+    "@fontsource/saira-extra-condensed": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0"
+  }
+}

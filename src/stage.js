@@ -1,0 +1,423 @@
+import { rng, vnoise, fbm, clamp, lerp, sat, smooth } from './util.js';
+import { RALLIES, SURF, TOD } from './rallies.js';
+
+const RAD = [8.8, 13.5, 21, 33, 52, 85, 140];
+const ANG = [[2.55, 3.1], [1.15, 1.9], [0.95, 1.75], [0.7, 1.5], [0.5, 1.2], [0.35, 0.9], [0.22, 0.55]];
+
+function makePath(R, P, target, lead = 90) {
+  const els = [];
+  let h = 0, len = 0, last = 1;
+  const straight = l => { els.push({ t: 's', len: l }); len += l; };
+  straight(lead);
+  while (len < target - 150) {
+    let g = R.weighted(P.w), r = (g === 0 && lead > 100 ? 10.4 : RAD[g]) * R.range(0.92, 1.12), a = R.range(ANG[g][0], ANG[g][1]);
+    let dir = R() < 0.5 - 0.42 * h / P.limit ? 1 : -1;
+    if (R() < 0.25) dir = -last;
+    if (Math.abs(h + dir * a) > P.limit) {
+      if (Math.abs(h - dir * a) <= P.limit) dir = -dir;
+      else { dir = h > 0 ? -1 : 1; if (Math.abs(h + dir * a) > P.limit) a = Math.max(0.25, P.limit - 0.05 - Math.abs(h) * 0.2); }
+    }
+    let mod = 0;
+    if (g > 0 && g < 6 && R() < 0.2) mod = R() < 0.65 ? 1 : -1;
+    const L = r * a;
+    els.push({ t: 'c', dir, g, r, a, len: L, mod });
+    len += L; h += dir * a; last = dir;
+    const x = R();
+    if (x < P.s0) straight(R.range(3, 16));
+    else if (x < 0.86) straight(R.range(P.straight[0], P.straight[0] + (P.straight[1] - P.straight[0]) * 0.5));
+    else straight(R.range(P.straight[1] * 0.6, P.straight[1] * 1.25));
+  }
+  straight(150);
+  return els;
+}
+
+function integrate(els) {
+  let n = 0; for (const e of els) n += e.len;
+  n = Math.ceil(n) + 1;
+  const k0 = new Float32Array(n);
+  let s = 0;
+  for (const e of els) {
+    e.s0 = s; e.s1 = s + e.len;
+    if (e.t === 'c') {
+      const i0 = Math.round(e.s0), i1 = Math.max(i0 + 1, Math.round(e.s1)), m = i1 - i0;
+      let sum = 0; const tmp = [];
+      for (let i = 0; i < m; i++) { const u = (i + 0.5) / m, f = e.mod > 0 ? lerp(0.65, 1.45, smooth(0.25, 0.75, u)) : e.mod < 0 ? lerp(1.4, 0.65, smooth(0.25, 0.75, u)) : 1; tmp.push(f); sum += f; }
+      for (let i = 0; i < m && i0 + i < n; i++) k0[i0 + i] = e.dir * e.a * tmp[i] / sum;
+    }
+    s = e.s1;
+  }
+  let a = k0;
+  for (let p = 0; p < 2; p++) { const b = new Float32Array(n), w = 3; for (let i = 0; i < n; i++) { let q = 0; for (let j = -w; j <= w; j++) q += a[clamp(i + j, 0, n - 1)]; b[i] = q / (2 * w + 1); } a = b; }
+  const x = new Float32Array(n), z = new Float32Array(n), hd = new Float32Array(n);
+  let h = 0;
+  for (let i = 1; i < n; i++) { const hm = h + a[i - 1] * 0.5; x[i] = x[i - 1] + Math.sin(hm); z[i] = z[i - 1] + Math.cos(hm); h += a[i - 1]; hd[i] = h; }
+  return { n, k: a, x, z, h: hd };
+}
+
+function selfClear(p, x = 0) {
+  const cell = new Map(), S = 20;
+  for (let i = 0; i < p.n; i += 4) { const key = Math.floor(p.x[i] / S) + ',' + Math.floor(p.z[i] / S); if (!cell.has(key)) cell.set(key, []); cell.get(key).push(i); }
+  for (let i = 0; i < p.n; i += 4) {
+    const cx = Math.floor(p.x[i] / S), cz = Math.floor(p.z[i] / S);
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+      const l = cell.get((cx + a) + ',' + (cz + b)); if (!l) continue;
+      for (const j of l) { const ds = j - i; if (ds < 30) continue; const d = Math.hypot(p.x[i] - p.x[j], p.z[i] - p.z[j]); if (ds > 110 ? d < 36 + x * 2 : ds > 45 && d < 13.5 + x) return false; }
+    }
+  }
+  return true;
+}
+
+export class Stage {
+  constructor(rally, def) {
+    this.rally = rally; this.def = def; this.theme = rally.theme; this.tod = TOD[def.tod]; this.wet = 0; this.wx = { rain: 0, snow: 0 };
+    this.surfMain = SURF[rally.surf]; this.surfAlt = rally.alt ? SURF[rally.alt] : this.surfMain; this.surfOff = SURF[rally.off];
+    let seed = def.seed, path, els;
+    for (let t = 0; t < 400; t++) {
+      const R = rng(seed + t * 7919);
+      els = makePath(R, rally.path, def.len, def.race ? 136 : 90); path = integrate(els);
+      if (selfClear(path, def.race ? 3.4 : 0)) { this.tries = t; break; }
+    }
+    this.els = els; Object.assign(this, { n: path.n, k: path.k, x: path.x, z: path.z, h: path.h });
+    this.R = rng(def.seed ^ 0x5bd1e995);
+    this.start = def.race ? 80 : 34; this.finish = this.n - 95; this.length = this.finish - this.start;
+    this.splits = [0.27, 0.52, 0.77].map(f => Math.round(this.start + this.length * f));
+    this.buildWidth(); this.buildHeight(); this.buildGrid(); this.buildNotes(); this.buildProps(); this.buildShade();
+  }
+
+  natural(x, z) {
+    const H = this.rally.hills, s = this.def.seed % 977;
+    let y = (fbm(x / H.l + 31.7, z / H.l + 11.3, s, 3) - 0.5) * 2 * H.a;
+    y += (fbm(x / H.l2 + 5.1, z / H.l2 + 71.9, s + 5, 3) - 0.5) * 2 * H.a2;
+    y += (vnoise(x / 22, z / 22, s + 9) - 0.5) * 1.1;
+    return y;
+  }
+
+  buildWidth() {
+    const { n } = this, P = this.rally.path, sd = this.def.seed;
+    this.hw = new Float32Array(n); this.bank = new Float32Array(n); this.alt = new Float32Array(n); this.rgh = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      this.hw[i] = lerp(P.width[0], P.width[1], vnoise(i / 90, 3.3, sd)) + (this.def.race ? 1.7 : 0) + sat(Math.abs(this.k[i]) * 14 - 0.35) * 0.9;
+      this.bank[i] = clamp(-this.k[i] * 0.9, -0.05, 0.05);
+      this.rgh[i] = 0.55 + 1.3 * sat(vnoise(i / 60, 8.8, sd + 3) * 1.7 - 0.55);
+    }
+    const m = this.def.mixed || 0;
+    if (m) {
+      const R = rng(sd + 77); let s = m === 2 ? 0 : R.range(400, 800), on = 1;
+      while (s < n) { const L = on ? R.range(500, 1100) : R.range(350, 900); if (on) for (let i = Math.floor(s); i < Math.min(n, s + L); i++) this.alt[i] = 1; s += L; on = 1 - on; }
+      const a = this.alt.slice(); for (let i = 0; i < n; i++) { let q = 0; for (let j = -3; j <= 3; j++) q += a[clamp(i + j, 0, n - 1)]; this.alt[i] = q / 7; }
+      for (let i = 0; i < n; i++) this.rgh[i] = lerp(this.rgh[i], 0.6, this.alt[i]);
+    }
+  }
+
+  buildHeight() {
+    const { n } = this, H = this.rally.hills, y = new Float32Array(n);
+    for (let i = 0; i < n; i++) y[i] = this.natural(this.x[i], this.z[i]);
+    let lo = Infinity, hi = -Infinity; for (const v of y) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    this.water = this.rally.water ? lerp(lo, hi, this.rally.water) - 1.6 : -1e4;
+    if (this.rally.water) for (let i = 0; i < n; i++) y[i] = Math.max(y[i], this.water + 1.7);
+    const blur = (a, w) => { const b = new Float32Array(n), c = new Float64Array(n + 1); for (let i = 0; i < n; i++) c[i + 1] = c[i] + a[i]; for (let i = 0; i < n; i++) { const p = Math.max(0, i - w), q = Math.min(n, i + w + 1); b[i] = (c[q] - c[p]) / (q - p); } return b; };
+    let a = blur(blur(y, 16), 14);
+    const g = H.grade;
+    for (let p = 0; p < 3; p++) { for (let i = 1; i < n; i++) a[i] = clamp(a[i], a[i - 1] - g, a[i - 1] + g); for (let i = n - 2; i >= 0; i--) a[i] = clamp(a[i], a[i + 1] - g, a[i + 1] + g); }
+    a = blur(blur(a, 9), 9);
+    /* Kuppen und Senken */
+    const R = rng(this.def.seed + 501); this.crests = []; this.fords = [];
+    const bump = (s0, A, w) => { for (let i = Math.max(0, Math.floor(s0 - w * 3)); i < Math.min(n, s0 + w * 3); i++) { const u = (i - s0) / w; a[i] += A * Math.exp(-u * u); } };
+    let lastS = 0;
+    for (const e of this.els) {
+      if (e.s0 < 160 || e.s1 > n - 220) continue;
+      if (e.t === 's' && e.len > 42 && R() < this.rally.path.crest && e.s0 - lastS > 120) {
+        const big = e.len > 85 && R() < 0.5, s0 = e.s0 + e.len * R.range(0.4, 0.6);
+        bump(s0, big ? R.range(1.25, 1.75) : R.range(0.7, 1.1), big ? R.range(11, 14) : R.range(11, 15));
+        if (R() < 0.4) bump(s0 + R.range(34, 44), R.range(0.5, 0.9), 11);
+        lastS = s0;
+      } else if (e.t === 'c' && e.g >= 5 && R() < this.rally.path.crest * 0.5 && e.s0 - lastS > 120) { const s0 = (e.s0 + e.s1) / 2; bump(s0, R.range(0.6, 0.95), 14); lastS = s0; }
+      else if (this.rally.ford && e.t === 's' && e.len > 45 && R() < 0.4 && e.s0 - lastS > 150) { const s0 = Math.round(e.s0 + e.len * 0.5); bump(s0, -1.15, 12); this.fords.push({ s: s0, half: 5.2, y: a[s0] + 0.20 }); lastS = s0; }
+    }
+    this.y = a;
+    this.g = new Float32Array(n); for (let i = 0; i < n; i++) this.g[i] = (a[Math.min(n - 1, i + 1)] - a[Math.max(0, i - 1)]) / 2;
+    for (let i = 8; i < n - 8; i++) { const c = (a[i + 7] - 2 * a[i] + a[i - 7]) / 49; if (c < -0.0085 && (!this.crests.length || i - this.crests[this.crests.length - 1].s > 40)) { let b = i, bc = c; for (let j = i; j < Math.min(n - 8, i + 22); j++) { const q = (a[j + 7] - 2 * a[j] + a[j - 7]) / 49; if (q < bc) { bc = q; b = j; } } this.crests.push({ s: b, c: bc, jump: bc < -0.0165 }); i = b + 10; } }
+  }
+
+  /* Querprofil der Fahrbahn relativ zur Mittellinie */
+  profile(i, d) {
+    const hw = this.hw[i], a = Math.abs(d), b = this.bank[i] * clamp(d, -hw, hw);
+    if (a <= hw) return b - 0.014 * a;
+    const o = a - hw;
+    if (this.theme === 'schnee') return b - 0.05 + 0.85 * smooth(0.15, 1.25, o) - 0.25 * smooth(1.5, 3.4, o);
+    if (this.theme === 'sued') return b - 0.05 - 0.10 * smooth(0, 1.4, o);
+    const dit = this.theme === 'moor' ? 0.22 : 0.34;
+    return b - 0.05 - dit * smooth(0.5, 1.5, o) * (1 - smooth(2.2, 3.6, o)) + 0.06 * smooth(2, 3.6, o);
+  }
+
+  sideBank(i, sgn) {
+    const sd = this.def.seed + (sgn > 0 ? 11 : 29);
+    const v = vnoise(i / 55, sgn * 7.7, sd) * 2 - 1;
+    const A = this.theme === 'sued' ? 3.8 : this.theme === 'moor' ? 1.4 : this.theme === 'schnee' ? 1.2 : 1.7;
+    return v > 0 ? A * v * v * 1.6 : -A * 0.8 * v * v;
+  }
+
+  buildGrid() {
+    const { n } = this, C = this.cell = 4, M = 170;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < n; i += 4) { x0 = Math.min(x0, this.x[i]); x1 = Math.max(x1, this.x[i]); z0 = Math.min(z0, this.z[i]); z1 = Math.max(z1, this.z[i]); }
+    this.gx0 = Math.floor((x0 - M) / C) * C; this.gz0 = Math.floor((z0 - M) / C) * C;
+    const nx = this.nx = Math.ceil((x1 + M - this.gx0) / C) + 1, nz = this.nz = Math.ceil((z1 + M - this.gz0) / C) + 1, N = nx * nz;
+    const acc = new Float32Array(N), wac = new Float32Array(N), T = this.T = new Float32Array(N), D = this.D = new Float32Array(N).fill(999), I = this.I = new Int32Array(N).fill(-1);
+    const RAD2 = 60;
+    for (let i = 0; i < n; i += 2) {
+      const px = this.x[i], pz = this.z[i], ch = Math.cos(this.h[i]), sh = Math.sin(this.h[i]);
+      const a0 = Math.max(0, Math.ceil((px - RAD2 - this.gx0) / C)), a1 = Math.min(nx - 1, Math.floor((px + RAD2 - this.gx0) / C));
+      const b0 = Math.max(0, Math.ceil((pz - RAD2 - this.gz0) / C)), b1 = Math.min(nz - 1, Math.floor((pz + RAD2 - this.gz0) / C));
+      const eL = this.profile(i, this.hw[i] + 3.6), eR = this.profile(i, -this.hw[i] - 3.6);
+      for (let b = b0; b <= b1; b++) for (let c = a0; c <= a1; c++) {
+        const dx = this.gx0 + c * C - px, dz = this.gz0 + b * C - pz, d2 = dx * dx + dz * dz;
+        if (d2 > RAD2 * RAD2) continue;
+        const q = b * nx + c, w = 1 / ((d2 + 6) * (d2 + 6) * (d2 + 6)), sd = dx * ch - dz * sh;
+        acc[q] += w * (this.y[i] + (sd > 0 ? eL : eR)); wac[q] += w;
+        if (d2 < D[q] * D[q]) { D[q] = Math.sqrt(d2); I[q] = i; }
+      }
+    }
+    /* Haupttal des Geländes jenseits der Straße */
+    this.far = new Uint8Array(N);
+    for (let b = 0; b < nz; b++) for (let c = 0; c < nx; c++) {
+      const q = b * nx + c, X = this.gx0 + c * C, Z = this.gz0 + b * C, N0 = this.natural(X, Z);
+      if (I[q] < 0) { T[q] = N0; continue; }
+      const i = I[q], hw = this.hw[i], d = D[q], road = acc[q] / wac[q];
+      const sd = (X - this.x[i]) * Math.cos(this.h[i]) - (Z - this.z[i]) * Math.sin(this.h[i]);
+      const u = smooth(hw + 4, 52, d), bk = this.sideBank(i, sd > 0 ? 1 : -1) * smooth(hw + 2.5, hw + 8, d) * (1 - smooth(16, 42, d));
+      T[q] = lerp(road, N0, u) + bk;
+    }
+    /* entfernte Zellen ausblenden */
+    const f = this.keep = new Uint8Array(N), W = Math.ceil(150 / C);
+    for (let i = 0; i < n; i += 24) {
+      const c = Math.round((this.x[i] - this.gx0) / C), b = Math.round((this.z[i] - this.gz0) / C);
+      for (let j = Math.max(0, b - W); j <= Math.min(nz - 1, b + W); j++) for (let l = Math.max(0, c - W); l <= Math.min(nx - 1, c + W); l++) f[j * nx + l] = 1;
+    }
+    /* Suchraster für die Straßenprojektion */
+    this.hs = 16; this.hash = new Map();
+    for (let i = 0; i < n; i += 3) { const key = Math.floor(this.x[i] / 16) * 100003 + Math.floor(this.z[i] / 16); let l = this.hash.get(key); if (!l) this.hash.set(key, l = []); l.push(i); }
+  }
+
+  gridT(x, z) {
+    const C = this.cell, u = clamp((x - this.gx0) / C, 0, this.nx - 1.001), v = clamp((z - this.gz0) / C, 0, this.nz - 1.001);
+    const a = Math.floor(u), b = Math.floor(v), fx = u - a, fz = v - b, q = b * this.nx + a, T = this.T;
+    /* gleiche Dreiecksteilung wie das Netz */
+    return fx + fz <= 1 ? T[q] + (T[q + 1] - T[q]) * fx + (T[q + this.nx] - T[q]) * fz
+      : T[q + this.nx + 1] + (T[q + this.nx] - T[q + this.nx + 1]) * (1 - fx) + (T[q + 1] - T[q + this.nx + 1]) * (1 - fz);
+  }
+  distAt(x, z) {
+    const C = this.cell, a = Math.round((x - this.gx0) / C), b = Math.round((z - this.gz0) / C);
+    if (a < 0 || b < 0 || a >= this.nx || b >= this.nz) return 999;
+    return this.D[b * this.nx + a];
+  }
+
+  nearest(x, z) {
+    let best = -1, bd = Infinity;
+    const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+    for (let r = 0; r < 9; r++) {
+      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+        const l = this.hash.get((cx + a) * 100003 + cz + b); if (!l) continue;
+        for (const i of l) { const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } }
+      }
+      if (best >= 0 && Math.sqrt(bd) < r * 16) break;
+    }
+    if (best < 0) { for (let i = 0; i < this.n; i += 6) { const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } } }
+    return best;
+  }
+  /* Projektion mit Startindex: liefert Index, Bruchteil, seitlichen Abstand (links positiv) */
+  project(x, z, hint, out) {
+    let i = hint < 0 ? this.nearest(x, z) : hint, n = this.n;
+    let d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2;
+    for (let g = 0; g < 60; g++) {
+      const a = i > 0 ? (this.x[i - 1] - x) ** 2 + (this.z[i - 1] - z) ** 2 : Infinity, b = i < n - 1 ? (this.x[i + 1] - x) ** 2 + (this.z[i + 1] - z) ** 2 : Infinity;
+      if (a < d && a <= b) { i--; d = a; } else if (b < d) { i++; d = b; } else break;
+    }
+    const sh = Math.sin(this.h[i]), ch = Math.cos(this.h[i]), dx = x - this.x[i], dz = z - this.z[i];
+    let t = dx * sh + dz * ch;
+    out.i = i; out.t = clamp(t, -1, 1); out.s = i + out.t; out.d = dx * ch - dz * sh;
+    if (Math.abs(t) > 1.5) out.d = Math.sign(out.d || 1) * Math.sqrt(d);
+    return out;
+  }
+  yAt(s) { const i = clamp(Math.floor(s), 0, this.n - 2), t = clamp(s - i, 0, 1); return this.y[i] + (this.y[i + 1] - this.y[i]) * t; }
+
+  /* Bodenhöhe für Physik und Netz */
+  heightP(x, z, p) {
+    const i = p.i, hw = this.hw[i], a = Math.abs(p.d), W0 = hw + 3.6, W1 = hw + 7;
+    if (a >= W1) return this.gridT(x, z);
+    const r = this.yAt(p.s) + this.profile(i, p.d);
+    if (a <= W0) return r;
+    return lerp(r, this.gridT(x, z), smooth(W0, W1, a));
+  }
+  height(x, z, hint = -1) { const p = { i: 0, t: 0, s: 0, d: 0 }; this.project(x, z, hint, p); return this.heightP(x, z, p); }
+
+  surfaceAt(p, out) {
+    const hw = this.hw[p.i], a = Math.abs(p.d), off = smooth(hw - 0.1, hw + 0.9, a), al = this.alt[p.i];
+    const A = this.surfMain, B = this.surfAlt, O = this.surfOff;
+    const m = k => lerp(lerp(A[k], B[k], al), O[k], off);
+    out.kp = m('kp'); out.ap = m('ap'); out.fall = m('fall'); out.roll = m('roll'); out.rough = m('rough') * lerp(this.rgh[p.i], 1, off); out.dust = m('dust'); out.loose = m('loose');
+    out.mA = (1 - al) * (1 - off); out.mB = al * (1 - off); out.mO = off;
+    out.mu = m('mu') * (1 - 0.10 * sat((a - hw * 0.62) / (hw * 0.4)) * (1 - off));
+    const wet = out.wet = this.wet; if (wet > 0) { out.mu *= lerp(1, lerp(0.89, 0.72, al), wet); out.roll *= 1 + 0.35 * wet * (1 - al); } if (this.wx.snow > 0) out.mu *= 1 - 0.07 * this.wx.snow;
+    out.ford = 0; for (const f of this.fords) { const q = Math.abs(p.s - f.s); if (q < f.half + 2) out.ford = Math.max(out.ford, 1 - smooth(f.half - 1.5, f.half + 1.2, q)); }
+    out.col = off > 0.5 ? O.col : al > 0.5 ? B.col : A.col; out.off = off; out.al = al;
+    return out;
+  }
+
+  buildNotes() {
+    const N = this.notes = [], cs = this.els.filter(e => e.t === 'c' && e.s0 > this.start - 5 && e.s0 < this.finish - 4);
+    const rSay = ['Kehre', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
+    for (let j = 0; j < cs.length; j++) {
+      const e = cs[j], nx = cs[j + 1];
+      const nt = { s: e.s0, e: e.s1, dir: e.dir, g: e.g, mod: e.mod, long: e.len > (e.g < 3 ? 34 : e.g < 5 ? 62 : 95), short: e.a < 0.5 && e.g < 5, crest: 0, gap: nx ? nx.s0 - e.s1 : this.finish - e.s1 };
+      for (const c of this.crests) if (c.s > e.s0 - 12 && c.s < e.s1 + 6) nt.crest = c.jump ? 2 : 1;
+      const side = e.dir > 0 ? 'Links' : 'Rechts';
+      let t = e.g === 0 ? 'Kehre ' + side.toLowerCase() : side + ' ' + rSay[e.g];
+      if (nt.long) t += ' lang'; else if (nt.short) t += ' kurz';
+      if (e.mod > 0) t += ' macht zu'; else if (e.mod < 0) t += ' macht auf';
+      if (nt.crest === 2) t += ' über Sprung'; else if (nt.crest) t += ' über Kuppe';
+      nt.say = t; nt.kind = 'c'; N.push(nt);
+    }
+    const free = s => !cs.some(e => s > e.s0 - 12 && s < e.s1 + 6);
+    for (const c of this.crests) if (free(c.s) && c.s > this.start + 60 && c.s < this.finish - 10) N.push({ kind: c.jump ? 'j' : 'k', s: c.s - 6, e: c.s + 6, say: c.jump ? 'Sprung' : 'Kuppe', gap: 999, dir: 0, g: 9 });
+    for (const f of this.fords) N.push({ kind: 'w', s: f.s - 6, e: f.s + 6, say: 'Furt', gap: 999, dir: 0, g: 9 });
+    for (let i = this.start + 20; i < this.finish; i++) { const a = this.alt[i - 1], b = this.alt[i]; if (a < 0.5 && b >= 0.5) N.push({ kind: 'a', s: i, e: i + 4, say: 'auf Asphalt', gap: 999, dir: 0, g: 9 }); if (a >= 0.5 && b < 0.5) N.push({ kind: 'g', s: i, e: i + 4, say: 'auf Schotter', gap: 999, dir: 0, g: 9 }); }
+    N.sort((a, b) => a.s - b.s);
+    for (let j = 0; j < N.length; j++) {
+      const nx = N[j + 1]; const gap = nx ? nx.s - N[j].e : this.finish - N[j].e;
+      N[j].gap = gap; N[j].link = gap < 14 ? 'in' : gap < 32 ? 'und' : '';
+      N[j].dist = gap >= 45 ? Math.min(300, gap < 120 ? Math.round(gap / 10) * 10 : Math.round(gap / 50) * 50) : 0;
+    }
+  }
+
+  buildProps() {
+    const P = this.props = [], R = this.R, th = this.theme, n = this.n, rs = this.rally;
+    const occ = new Map();
+    const free = (x, z, r) => { const cx = Math.floor(x / 6), cz = Math.floor(z / 6); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = occ.get((cx + a) + ',' + (cz + b)); if (l) for (const o of l) if (Math.hypot(o[0] - x, o[1] - z) < r + o[2]) return false; } return true; };
+    const mark = (x, z, r) => { const k = Math.floor(x / 6) + ',' + Math.floor(z / 6); if (!occ.has(k)) occ.set(k, []); occ.get(k).push([x, z, r]); };
+    const at = (i, d) => { i = clamp(Math.round(i), 0, n - 1); return [this.x[i] + Math.cos(this.h[i]) * d, this.z[i] - Math.sin(this.h[i]) * d]; };
+    const clear = (x, z, m) => { const D = this.distAt(x, z); if (D > 55) return true; const p = {}; this.project(x, z, this.nearest(x, z), p); return Math.abs(p.d) > this.hw[p.i] + m; };
+    const add = (type, i, d, o = {}) => {
+      const [x, z] = at(i, d), m = o.m ?? 1.2; if (!clear(x, z, m)) return null;
+      const r = o.occ ?? 1; if (!o.force && !free(x, z, r)) return null;
+      const y = this.height(x, z, -1); if (y < this.water + 0.25 && !o.force) return null;
+      const pr = { type, x, y, z, ry: (o.ry ?? 0) + (o.rel === false ? 0 : this.h[clamp(Math.round(i), 0, n - 1)]), s: o.scale ?? 1, i: Math.round(i), d, v: o.v ?? R(), sx: o.sx };
+      P.push(pr); mark(x, z, r); return pr;
+    };
+    this.walls = [];
+    const wall = (kind, i0, i1, d, h) => { /* folgt der Straße in Stücken von 4 m */
+      for (let i = i0; i < i1; i += 4) { const a = at(i, d), b = at(Math.min(i + 4, i1), d); if (!clear((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.35)) continue; const ya = this.height(a[0], a[1], i), yb = this.height(b[0], b[1], i + 4); this.walls.push({ kind, ax: a[0], az: a[1], ay: ya, bx: b[0], bz: b[1], by: yb, h, i, alive: true, d }); mark(a[0], a[1], 1.2); mark(b[0], b[1], 1.2); }
+    };
+    /* Start, Ziel, Zwischenzeiten */
+    add('gate', this.start + 4, 0, { force: true, m: -99, v: 0 }); add('gate', this.finish, 0, { force: true, m: -99, v: 1 });
+    for (const s of this.splits) for (const d of [1, -1]) add('board', s, d * (this.hw[s] + 1.7), { force: true, m: 0.5, v: 0.1 });
+    for (const [s, v] of [[this.start - 8, 0], [this.finish + 26, 1]]) { add('tent', s, this.hw[s] + 5.5, { v, m: 2.4, occ: 4, ry: Math.PI / 2 }); add('van', s + 14, -(this.hw[clamp(s + 14, 0, n - 1)] + 5), { m: 2, occ: 4, v }); add('van', s - 9, this.hw[clamp(s - 9, 0, n - 1)] + 5.5, { m: 2, occ: 4, v: R() }); }
+    /* Kurvenbezogene Kulisse */
+    const crowdStyle = i => { for (let q = 0; q < 26; q++) { const side = this._cs, d = side * (this.hw[i] + R.range(4.6, 9)); add('fan', i + R.range(-13, 13), d, { m: 4.0, occ: 0.35, v: R(), ry: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); } };
+    for (const e of this.els) {
+      if (e.t !== 'c' || e.s0 < 60 || e.s1 > n - 60) continue;
+      const mid = Math.round((e.s0 + e.s1) / 2), out = -e.dir;
+      if (e.g <= 2) {
+        const st = e.g === 0 ? 5 : 6;
+        for (let i = Math.round(e.s0 + e.len * 0.25); i < e.s1; i += st) add('arrow', i, out * (this.hw[i] + 1.9), { m: 1.2, occ: 0.6, v: e.dir > 0 ? 0 : 1, ry: Math.PI + e.dir * 0.75, force: true });
+        if (R() < (e.g === 0 ? 0.95 : 0.4)) { this._cs = out; crowdStyle(mid); }
+        if (th !== 'schnee' && R() < 0.55) for (let q = 0; q < 3; q++) add('bale', e.s0 + 2 + q * 2.2, e.dir * (this.hw[mid] + 1.3), { m: 0.7, occ: 0.8 });
+      }
+      if (th === 'sued' && e.g >= 1 && e.g <= 5 && R() < 0.75) { const kind = R() < 0.6 ? 'mauer' : 'planke'; wall(kind, Math.max(20, Math.round(e.s0 - 6)), Math.round(e.s1 + 8), out * (this.hw[mid] + 1.5), kind === 'mauer' ? 0.85 : 0.72); }
+      if (th === 'schnee' && e.g >= 2 && e.g <= 4 && R() < 0.25) wall('planke', Math.round(e.s0), Math.round(e.s1 + 6), out * (this.hw[mid] + 2.2), 0.95);
+    }
+    for (const c of this.crests) if (c.jump && R() < 0.8) { this._cs = R() < 0.5 ? 1 : -1; crowdStyle(clamp(c.s + 10, 40, n - 40)); }
+    /* Mauern, Zäune, Masten, Höfe */
+    let s = 120;
+    while (s < n - 160) {
+      const L = Math.round(R.range(50, 150)), sd = R() < 0.5 ? 1 : -1, r = R(), i0 = Math.round(s), i1 = Math.min(n - 120, i0 + L);
+      if (th === 'moor') { if (r < 0.5) { wall('mauer', i0, i1, sd * (this.hw[i0] + 2.6), 0.95); if (R() < 0.5) wall('mauer', i0, i1, -sd * (this.hw[i0] + 2.9), 0.95); } else if (r < 0.72) wall('zaun', i0, i1, sd * (this.hw[i0] + 3.2), 1.0); }
+      else if (th === 'wald') { if (r < 0.30) wall('zaun', i0, i1, sd * (this.hw[i0] + 3.6), 1.0); }
+      else if (th === 'sued') { if (r < 0.34) wall('mauer', i0, i1, sd * (this.hw[i0] + 2.0), 0.85); }
+      else if (r < 0.2) wall('zaun', i0, i1, sd * (this.hw[i0] + 4.2), 1.1);
+      if (R() < 0.33) { const m = Math.round((i0 + i1) / 2), cnt = R.int(1, 3); for (let q = 0; q < cnt; q++) add('haus', m + q * 17 - 10, -sd * (this.hw[m] + R.range(8.5, 15)), { m: 5.5, occ: 6.5, v: R(), ry: R.pick([0, Math.PI / 2, Math.PI]) + R.range(-0.15, 0.15) }); if (th === 'wald' || th === 'schnee') add('holz', m + 28, -sd * (this.hw[m] + 4.6), { m: 2.6, occ: 2.4, v: R() }); if (R() < 0.6) add('van', m - 22, -sd * (this.hw[m] + 4.8), { m: 2, occ: 3, v: R() }); }
+      s += L + R.range(30, 190);
+    }
+    const pSide = R() < 0.5 ? 1 : -1; this.poles = [];
+    let pole = null;
+    for (let i = 70; i < n - 60; i += 34) { if (vnoise(i / 420, 1.1, this.def.seed + 71) < 0.42) { pole = null; continue; } const p = add('mast', i, pSide * (this.hw[i] + 4.4 + vnoise(i / 60, 2, 5) * 2), { m: 2.5, occ: 0.6 }); if (p && pole && Math.hypot(p.x - pole.x, p.z - pole.z) < 60) this.poles.push([pole, p]); pole = p; }
+    /* Felsen */
+    const rk = th === 'sued' ? 0.30 : th === 'schnee' ? 0.10 : 0.16;
+    for (let i = 60; i < n - 50; i += 5) for (const sg of [1, -1]) if (R() < rk) add('fels', i, sg * (this.hw[i] + R.range(1.9, 9)), { m: 1.5, occ: 0.9, scale: R.range(0.35, 1.15), v: R(), ry: R() * 6 });
+    /* Bäume, Büsche, Kraut */
+    const forest = (x, z) => sat((fbm(x / 170, z / 170, this.def.seed + 40, 2) - 0.5) * 3.2 + rs.forest);
+    const kinds = { wald: ['fichte', 'kiefer', 'birke', 'fichte'], sued: ['zypresse', 'olive', 'pinie', 'olive'], moor: ['kiefer', 'eiche', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'] }[th];
+    for (let i = 12; i < n - 6; i += 2) for (const sg of [1, -1]) {
+      const near = th === 'sued' ? 3.4 : 3.3;
+      for (let q = 0; q < 2; q++) {
+        const d = this.hw[i] + near + Math.pow(R(), 1.7) * 38, [x, z] = at(i, sg * d);
+        const F = forest(x, z), pr = F * (q ? 0.42 : 0.5) * (d < this.hw[i] + 6 ? 0.6 : 1);
+        if (R() < pr) { const kv = vnoise(x / 60, z / 60, 91), k = kinds[clamp(Math.floor((kv * 0.8 + R() * 0.45) * 3.3), 0, 3)]; add(k, i, sg * d, { m: near - 0.4, occ: 1.15, scale: R.range(0.72, 1.25), v: R(), ry: R() * 3 }); }
+        else if (R() < 0.17) add(th === 'schnee' ? 'buschS' : R() < 0.5 ? 'busch' : 'farn', i, sg * (this.hw[i] + R.range(1.7, 9)), { m: 1.1, occ: 0.5, scale: R.range(0.6, 1.2), v: R(), ry: R() * 3 });
+      }
+      if (th !== 'schnee' && R() < 0.62) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
+      /* tiefe Baumgruppen */
+      if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
+    }
+    /* Kollisionsraster */
+    const CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, fichteS: 0.24, birkeS: 0.18, mast: 0.17 };
+    this.col = new Map(); this.CS = 12;
+    const put = (x, z, o) => { const k = Math.floor(x / 12) * 100003 + Math.floor(z / 12); let l = this.col.get(k); if (!l) this.col.set(k, l = []); if (!l.includes(o)) l.push(o); };
+    for (const p of P) {
+      let c = null;
+      if (CR[p.type]) c = { t: 'c', r: CR[p.type] * p.s, h: 6, hard: 1, m: Infinity };
+      else if (p.type === 'fels' && p.s > 0.5) c = { t: 'c', r: 0.62 * p.s, h: 0.75 * p.s, hard: 1, m: 1100 * p.s * p.s * p.s, rock: 1 };
+      else if (p.type === 'bale') c = { t: 'c', r: 0.62, h: 1.1, hard: 0.25, m: 230, brk: 2.4 };
+      else if (p.type === 'arrow') c = { t: 'c', r: 0.22, h: 1.2, hard: 0.2, m: 9, brk: 0.2 };
+      else if (p.type === 'board') c = { t: 'c', r: 0.22, h: 1.2, hard: 0.2, m: 9, brk: 0.2 };
+      else if (p.type === 'holz') c = { t: 'c', r: 1.5, h: 1.7, hard: 0.9, m: Infinity };
+      else if (p.type === 'van' || p.type === 'tent') c = { t: 'c', r: p.type === 'van' ? 1.5 : 1.8, h: 2, hard: 0.8, m: Infinity };
+      else if (p.type === 'haus') { /* vier Wände */ const w = 4.2, l = 5.6, cs = Math.cos(p.ry), sn = Math.sin(p.ry), pt = (a, b) => [p.x + a * cs + b * sn, p.z - a * sn + b * cs]; const q = [pt(-w, -l), pt(w, -l), pt(w, l), pt(-w, l)]; for (let j = 0; j < 4; j++) { const a = q[j], b = q[(j + 1) % 4], o = { t: 's', ax: a[0], az: a[1], bx: b[0], bz: b[1], y: p.y, h: 4, hard: 1 }; for (let u = 0; u <= 1; u += 0.25) put(lerp(a[0], b[0], u), lerp(a[1], b[1], u), o); } }
+      else if (p.type === 'gate') for (const sg of [1, -1]) { const [x, z] = at(p.i, sg * (this.hw[p.i] + 1.5)); put(x, z, { t: 'c', x, z, y: p.y, r: 0.3, h: 4, hard: 0.9, m: Infinity }); }
+      if (c) { c.x = p.x; c.z = p.z; c.y = p.y; c.p = p; put(p.x, p.z, c); }
+    }
+    for (const w of this.walls) { const o = { t: 's', ax: w.ax, az: w.az, bx: w.bx, bz: w.bz, y: Math.min(w.ay, w.by), h: w.h, hard: w.kind === 'planke' ? 0.55 : w.kind === 'zaun' ? 0.2 : 1, brk: w.kind === 'zaun' ? 1.2 : 0, w }; put(w.ax, w.az, o); put(w.bx, w.bz, o); }
+  }
+
+  /* Baumschatten auf Fahrbahn und Gelände */
+  buildShade() {
+    const C = this.cell, S = this.shade = new Float32Array(this.nx * this.nz), sun = this.tod.sun, q = 1 / Math.max(0.35, sun[1]);
+    const k = 1; this.shadeK = k;
+    const big = { fichte: 1, kiefer: 0.8, birke: 0.7, zypresse: 0.7, olive: 0.7, pinie: 0.9, eiche: 1.1, fichteS: 1, birkeS: 0.5, haus: 1.6 };
+    this.shadeSrc = [];
+    for (const p of this.props) {
+      const b = big[p.type]; if (!b) continue;
+      const H = p.type === 'haus' ? 4 : 8 * p.s;
+      for (let t = 0.15; t < 1; t += 0.28) {
+        const x = p.x - sun[0] * q * H * t, z = p.z - sun[2] * q * H * t, r = (p.type === 'haus' ? 5 : 2.4 * p.s) * (1.15 - t * 0.6);
+        this.shadeSrc.push([x, z, r, 0.30 * b * k]);
+        const a = Math.round((x - this.gx0) / C), c = Math.round((z - this.gz0) / C);
+        for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) { const u = a + j, v = c + l; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; const d = Math.hypot(this.gx0 + u * C - x, this.gz0 + v * C - z); S[v * this.nx + u] += 0.30 * b * k * sat(1.35 - d / (r + 2)); }
+      }
+    }
+    const hash = this.shHash = new Map();
+    for (const o of this.shadeSrc) { const kx = Math.floor(o[0] / 8), kz = Math.floor(o[1] / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const key = (kx + a) * 100003 + kz + b; let l = hash.get(key); if (!l) hash.set(key, l = []); l.push(o); } }
+  }
+  shadeAt(x, z) {
+    const l = this.shHash.get(Math.floor(x / 8) * 100003 + Math.floor(z / 8)); let s = 0;
+    if (l) for (const o of l) { const d = Math.hypot(o[0] - x, o[1] - z); if (d < o[2] * 1.3) s += o[3] * sat(1.3 - d / o[2]); }
+    return Math.min(0.62, s);
+  }
+}
+
+export function stageDef(ri, si) { return [RALLIES[ri], RALLIES[ri].stages[si]]; }
+
+/* Quasistatische Rundenzeit als Grundlage für die Gegnerzeiten */
+export function lapSim(st, car, tyreFactor = 1) {
+  const n = st.n, v = new Float32Array(n), g = 9.81, sf = {};
+  const mu = new Float32Array(n);
+  for (let i = 0; i < n; i++) { st.surfaceAt({ i, s: i, d: 0 }, sf); mu[i] = sf.mu * tyreFactor * car.grip; const k = Math.abs(st.k[i]) * 0.86; v[i] = Math.min(car.vmax, Math.sqrt(mu[i] * g * 0.86 / Math.max(k, 1e-4))); }
+  for (const c of st.crests) if (c.jump) v[c.s] = Math.min(v[c.s], 33);
+  v[st.start] = 0;
+  for (let i = st.start + 1; i < n; i++) { const u = Math.max(3, v[i - 1]), a = Math.min(car.power / (car.mass * u), mu[i] * g * car.traction) - 0.0004 * u * u - 0.25 - st.g[i] * g; v[i] = Math.min(v[i], Math.sqrt(Math.max(4, v[i - 1] ** 2 + 2 * a))); }
+  for (let i = n - 2; i >= st.start; i--) { const a = mu[i] * g * 0.80; v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * a)); }
+  const T = new Float32Array(n); let t = 0;
+  for (let i = st.start + 1; i < n; i++) { t += 1 / Math.max(1.5, (v[i] + v[i - 1]) / 2); T[i] = t; }
+  return { v, T };
+}
