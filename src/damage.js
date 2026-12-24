@@ -74,7 +74,7 @@ export class Damage {
         this.add('licht', front * x * 0.07); if (sf > -0.25 && R() < x * 0.22) this.lampL = 0; if (sf < 0.25 && R() < x * 0.22) this.lampR = 0;
         this.add('scheibe', front * Math.max(0, x - 1.5) * 0.06); this.add('lenkung', front * x * (0.012 + 0.03 * Math.abs(sf)));
       }
-      if (rear) { this.add('auspuff', rear * x * 0.07); this.add('scheibe', rear * Math.max(0, x - 3) * 0.04); if (this.spec.id === 'tatzel') { this.add('motor', rear * x * 0.02); this.add('turbo', rear * x * 0.03); } }
+      if (rear) { this.add('auspuff', rear * x * 0.07); this.add('scheibe', rear * Math.max(0, x - 3) * 0.04); if (this.spec.eng === 'm' || this.spec.eng === 'h') { this.add('motor', rear * x * 0.02); this.add('turbo', rear * x * 0.03); } }
       if (side > 0.2 && !front && !rear) this.add('scheibe', side * x * 0.05);
       /* Räder in der Nähe */
       for (let i = 0; i < 4; i++) {

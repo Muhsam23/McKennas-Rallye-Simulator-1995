@@ -1,6 +1,7 @@
 /* Eigene Fahrzeugentwürfe, je einer pro Fahrzeugklasse der Zeit.
    Maße in Metern, z nach vorne, y nach oben ab Standfläche. */
-export const CARS = [
+import { RETRO } from './retro.js';
+const HEUTE = [
   {
     id: 'tarvas', name: 'Tarvas 2000 Turbo', klass: 'Allrad Limousine', info: '4WD, 2,0 l Turbo, 300 PS, 1230 kg', crew: 'VESPER / AALTO', num: 7,
     mass: 1300, power: 221000, vmax: 53, grip: 1.0, traction: 0.92,
@@ -74,7 +75,7 @@ export const CARS = [
     paint: { base: '#2f5d3a', a: '#f1ead6', b: '#c8a13a', c: '#f1ead6', style: 'streifen', rim: '#c8a13a', spokes: 8 },
   },
   {
-    id: 'tatzel', name: 'Tatzel B4', klass: 'Mittelmotor Prototyp', info: '4WD, 1,9 l Turbo, 460 PS, 1040 kg', crew: 'RESCHKE / CORVOL', num: 3,
+    id: 'tatzel', eng: 'm', name: 'Tatzel B4', klass: 'Mittelmotor Prototyp', info: '4WD, 1,9 l Turbo, 460 PS, 1040 kg', crew: 'RESCHKE / CORVOL', num: 3,
     mass: 1130, power: 335000, vmax: 58, grip: 1.05, traction: 0.95,
     wb: 2.52, tr: 1.56, wr: 0.325, L: 4.00, W: 1.88, H: 1.30, cgF: 0.42, cgH: 0.44,
     drive: { f: 0.32, r: 0.68, lockF: 0.25, lockC: 0.45, lockR: 0.55 },
@@ -92,3 +93,4 @@ export const CARS = [
     paint: { base: '#c63a22', a: '#f4efe0', b: '#22242a', c: '#f4efe0', style: 'block', rim: '#d9b45a', spokes: 5 },
   },
 ];
+export const N95 = HEUTE.length, CARS = [...HEUTE, ...RETRO];
