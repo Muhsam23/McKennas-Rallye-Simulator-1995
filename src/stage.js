@@ -322,15 +322,16 @@ export class Stage {
     for (const s of this.splits) for (const d of [1, -1]) add('board', s, d * (this.hw[s] + 1.7), { force: true, m: 0.5, v: 0.1 });
     for (const [s, v] of [[this.start - 8, 0], [this.finish + 26, 1]]) { add('tent', s, this.hw[s] + 5.5, { v, m: 2.4, occ: 4, ry: Math.PI / 2 }); add('van', s + 14, -(this.hw[clamp(s + 14, 0, n - 1)] + 5), { m: 2, occ: 4, v }); add('van', s - 9, this.hw[clamp(s - 9, 0, n - 1)] + 5.5, { m: 2, occ: 4, v: R() }); }
     /* Kurvenbezogene Kulisse */
-    let bag = []; const who = () => { if (bag.length < 3) { const add8 = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - 0.5).filter(q => !bag.includes(q)); bag = add8.concat(bag); } return (Math.floor(R() * 7) + (bag.pop() + R.range(0.1, 0.9)) / 8) / 7.31; };
+    this.crowds = []; let bag = []; const who = () => { if (bag.length < 3) { const add8 = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - 0.5).filter(q => !bag.includes(q)); bag = add8.concat(bag); } return (Math.floor(R() * 7) + (bag.pop() + R.range(0.1, 0.9)) / 8) / 7.31; };
     const crowd = (i0, sd, half = 14) => {
-      const i1 = clamp(Math.round(i0), 24, n - 24), d = sd * (this.hw[i1] + 4.2);
+      const i1 = clamp(Math.round(i0), 24, n - 24), d = sd * (this.hw[i1] + 4.2), n0 = P.length;
       for (let j = -half; j < half; j += 4) {
         const i = clamp(i1 + j, 6, n - 12), a = at(i, d), b = at(i + 4, d), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1.5 || l > 7) continue; let ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; const o = Math.sign(sd), nx = uz * o, nz = -ux * o;
         const H = q => this.height(mx + nx * q, mz + nz * q, -1), y0 = H(0); if (Math.max(Math.abs(H(0.6) - y0), Math.abs(H(1.4) - y0)) > 0.34 || y0 < this.water + 0.4 || !clear(mx, mz, 3) || !free(mx + nx, mz + nz, 1.6)) continue;
         const w0 = this.walls.length; wall(((i >> 2) & 1) ? 'bandeA' : 'bandeB', i, i + 4, d, 1.05); if (this.walls.length === w0) continue;
         for (const [q, pr] of [[0.55, 0.74], [1.25, 0.50]]) for (let u = 0.4; u < l - 0.25; u += 0.70) { if (R() > pr) continue; const uu = (u + R.range(-0.12, 0.12)) / l, x = lerp(a[0], b[0], uu) + nx * q, z = lerp(a[1], b[1], uu) + nz * q, yw = lerp(this.walls[w0].ay, this.walls[w0].by, uu); P.push({ type: 'fan', x, y: yw + clamp(this.height(x, z, -1) - yw, -0.22, 0.28), z, ry: Math.atan2(-nx, -nz) + R.range(-0.18, 0.18), s: R.range(0.95, 1.04), i, d, v: who() }); mark(x, z, 0.6); }
       }
+      if (P.length > n0 + 3) { const c = at(i1, d); this.crowds.push([c[0], c[1], half]); }
     };
     crowd(this.start + 26, -1, 12); crowd(this.finish - 14, 1); crowd(this.finish - 14, -1);
     for (const e of this.els) {

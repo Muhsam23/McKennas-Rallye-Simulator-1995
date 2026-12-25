@@ -8,6 +8,8 @@ Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.
 
 Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zurückgesetzt. Abkürzungen kosten Zeit.
 
+Die Motoren, Reifen und Wettergeräusche beruhen auf echten Aufnahmen, darunter ein Ford Escort von 1985 und Autos an Bergrennen. Jedes Auto hat einen eigenen Klang.
+
 ## Steuerung
 
 | | Tastatur | Gamepad |
@@ -30,4 +32,4 @@ npm install
 npm run build
 ```
 
-Lizenzen der verwendeten Bibliothek, Schriften und Fotos stehen in `LIZENZEN_DRITTER.txt`.
+Lizenzen der verwendeten Bibliothek, Schriften, Fotos und Tonaufnahmen stehen in `LIZENZEN_DRITTER.txt`.
