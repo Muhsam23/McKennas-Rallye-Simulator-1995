@@ -97,7 +97,21 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 
 ## Klang
 
-- [Motoren (Stunt Rally 3, erzeugt mit engine-sim)](https://github.com/stuntrally/stuntrally3) – CryHam – CC BY 4.0
+- [Volvo S60 test ramp, exhaust](https://freesound.org/s/644878/) – el-bee – CC BY-NC 4.0
+- [Sports Car Accelerating/Speeding Up Fast, Exhaust](https://freesound.org/s/754775/) – EvanBoyerman – CC BY 4.0
+- [vehicle car porsche 911 revving engine motor boxer](https://freesound.org/s/772802/) – jerry.berumen – CC BY 4.0
+- [Audi R8 Idling Reving Backfire](https://freesound.org/s/457733/) – Jonas_Jocys – CC BY 4.0
+- [Interior Rally Racing Car](https://freesound.org/s/193679/) – efksound – CC BY 3.0
+- [car engine revving up to 7000 rpm (Rover 216 GSi)](https://freesound.org/s/106553/) – Tomlija – CC BY 3.0
+- [renault kangoo 1.6 16v onboard engine rpm ramp](https://freesound.org/s/425655/) – Soundholder – CC BY 3.0
+- [Renault 19 underhood acceleration](https://freesound.org/s/141240/) – lovretta – CC0 1.0
+- [MGB at exhaust start drive shift](https://freesound.org/s/488956/) – sv650nut – CC0 1.0
+- [S07-11 1972 Porsche in fast; idle; stop](https://freesound.org/s/675268/) – craigsmith – CC0 1.0
+- [6-cyl V-6 Formula Race Car, Hillclimb](https://freesound.org/s/185152/) – Ears68 – CC0 1.0
+- [Peugeot 404 1964 Injection, exhaust](https://freesound.org/s/647562/) – Sadiquecat – CC0 1.0
+- [auto5](https://freesound.org/s/141459/) – escortmarius – CC0 1.0
+- [WRX, Exhaust sounds](https://freesound.org/s/273334/) – ulose2piranha – CC0 1.0
+- [Car Antilag](https://freesound.org/s/797835/) – modusmogulus – CC0 1.0
 - [Blech, Schrammen, Erde, Schaltung (Freesound, über Stunt Rally)](https://freesound.org/people/Halleck/) – Halleck – CC BY 4.0
 - [Aufprall (Freesound, über Stunt Rally)](https://github.com/stuntrally/stuntrally3) – Artninja, CGEffex – CC BY 4.0
 - [Aufprall (Freesound, über Stunt Rally)](https://github.com/stuntrally/stuntrally3) – barrigan, The_Matt_Freeman – CC BY 3.0

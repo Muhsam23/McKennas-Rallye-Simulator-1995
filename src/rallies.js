@@ -22,7 +22,7 @@ export const RALLIES = [
   {
     id: "nicklgut",
       name: "Nicklgut",
-      land: "Niederbayern, 94496 Ortenburg: echte Straßen",
+      land: "Felder, Weiler, Hügel, Schotter",
       theme: "bayern",
       surf: "schotter",
       alt: "asphalt",

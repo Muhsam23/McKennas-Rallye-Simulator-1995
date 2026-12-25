@@ -426,8 +426,32 @@ Tonaufnahmen (src/klang.mp3)
 ------------------------------------------------------------
 Alle Klänge sind geschnitten, gefiltert und zu Schleifen gefügt.
 
+Motoren und Schubknallen, Aufnahmen von freesound.org:
+
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+754775  Sports Car Accelerating/Speeding Up Fast, Exhaust           EvanBoyerman
+772802  vehicle car porsche 911 revving engine motor boxer          jerry.berumen
+457733  Audi R8 Idling Reving Backfire                              Jonas_Jocys
+
+CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+193679  Interior Rally Racing Car                                   efksound
+106553  car engine revving up to 7000 rpm (Rover 216 GSi)           Tomlija
+425655  renault kangoo 1.6 16v onboard engine rpm ramp              Soundholder
+
+CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
+644878  Volvo S60 test ramp, exhaust                                el-bee
+
+CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+141240  Renault 19 underhood acceleration                           lovretta
+488956  MGB at exhaust start drive shift                            sv650nut
+675268  S07-11 1972 Porsche in fast; idle; stop                     craigsmith
+185152  6-cyl V-6 Formula Race Car, Hillclimb                       Ears68
+647562  Peugeot 404 1964 Injection, exhaust                         Sadiquecat
+141459  auto5                                                       escortmarius
+273334  WRX, Exhaust sounds                                         ulose2piranha
+797835  Car Antilag                                                 modusmogulus
+
 Aus Stunt Rally 3 (https://github.com/stuntrally/stuntrally3):
-Motoren je 1000 U/min      CryHam, erzeugt mit engine-sim           CC BY 4.0
 Turbolader                 CryHam nach freesound 87606 (shimsewn)   CC BY 4.0
 Blech, Schrammen, Erde     freesound 121621, 121622, 121642 bis 121645, 121655,
                            121664, 121665, 121668, 121669, 121677, 121685, 121734

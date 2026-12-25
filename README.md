@@ -10,7 +10,7 @@ Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.
 
 Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zurückgesetzt. Abkürzungen kosten Zeit.
 
-Jedes Auto hat einen eigenen Motorklang nach Bauart und Zylinderzahl. Reifen, Aufprall und Wetter beruhen auf echten Aufnahmen.
+Motoren, Reifen, Aufprall und Wetter klingen nach echten Aufnahmen.
 
 ## Steuerung
 
