@@ -51,6 +51,8 @@ export class Vehicle {
     this.v.fill(0); this.w.fill(0); for (const w of this.wh) { w.om = 0; w.p.i = i; w.comp = w.sag; w.cv = 0; } this.p.i = i; this.rpm = this.spec.idle; this.gear = 1; this.shiftT = 0; this.upside = 0; this.steer = 0; this.steerIn = 0;
     st.project(x, z, i, this.p);
   }
+  /* an Ort und Stelle wieder auf die Räder stellen */
+  flip() { const st = this.stage, h = Math.atan2(this.Z[0], this.Z[2]) || 0, F = [Math.sin(h), 0, Math.cos(h)], X = [Math.cos(h), 0, -Math.sin(h)]; Q.fromBasis(this.q, X, [0, 1, 0], F); Q.axes(this.q, this.X, this.Y, this.Z); this.pos[1] = Math.max(...[-1.6, 0, 1.6].map(a => st.height(this.pos[0] + F[0] * a, this.pos[2] + F[2] * a, this.p.i))) + this.cgH + 0.25; this.v.fill(0); this.w.fill(0); for (const w of this.wh) { w.om = 0; w.comp = 0; w.cv = 0; } this.gear = 1; this.upside = 0; }
   speed() { return V.dot(this.v, this.Z); }
 
   torqueAt(rpm) { const T = this.spec.torque; if (rpm <= T[0][0]) return T[0][1] * sat(rpm / T[0][0]); for (let i = 1; i < T.length; i++) if (rpm < T[i][0]) return lerp(T[i - 1][1], T[i][1], (rpm - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return 0; }
@@ -100,6 +102,8 @@ export class Vehicle {
     const S = this.spec, D = this.dmg, st = this.stage, X = this.X, Y = this.Y, Z = this.Z, v = this.v, w = this.w, pos = this.pos;
     this.t += dt; this.control(dt, inp);
     st.project(pos[0], pos[2], this.p.i, this.p);
+    /* freie Fahrt: nächstes Straßenstück neu suchen */
+    if (this.free && Math.abs(this.p.d) > st.hw[this.p.i] + 3 && (this.rq = (this.rq || 0) + 1) % 30 === 0) { const j = st.nearest(pos[0], pos[2]), D = i => Math.hypot(st.x[i] - pos[0], st.z[i] - pos[2]); if (Math.abs(j - this.p.i) > 20 && D(j) < D(this.p.i) - 1.5) { st.project(pos[0], pos[2], j, this.p); for (const W of this.wh) W.p.i = this.p.i; } }
     const F = [0, -G * this.m, 0], M = [0, 0, 0];
     const addF = (fx, fy, fz, rx, ry, rz) => { F[0] += fx; F[1] += fy; F[2] += fz; M[0] += ry * fz - rz * fy; M[1] += rz * fx - rx * fz; M[2] += rx * fy - ry * fx; };
     /* Radaufhängung */
@@ -109,7 +113,7 @@ export class Vehicle {
       const R = W.R = off ? S.wr * 0.42 : S.wr - (flat >= 0.5 ? 0.045 + 0.035 * flat : 0);
       const tx = pos[0] + X[0] * W.x + Y[0] * W.top + Z[0] * W.z, ty = pos[1] + X[1] * W.x + Y[1] * W.top + Z[1] * W.z, tz = pos[2] + X[2] * W.x + Y[2] * W.top + Z[2] * W.z;
       st.project(tx, tz, W.p.i < 0 ? this.p.i : W.p.i, W.p);
-      const sf = st.surfaceAt(W.p, W.surf), h = (a, b, p) => st.heightP(a, b, p) + sf.rough * roughAt(a, b);
+      const sf = st.surfaceAt(W.p, W.surf), h = (a, b, p) => st.soil(a, b, p) + sf.rough * roughAt(a, b);
       const y0 = h(tx, tz, W.p), e = 0.35, P2 = this._p2 || (this._p2 = {});
       st.project(tx + e, tz, W.p.i, P2); const yx = h(tx + e, tz, P2); st.project(tx, tz + e, W.p.i, P2); const yz = h(tx, tz + e, P2);
       const n = W.n; V.set(n, -(yx - y0) / e, 1, -(yz - y0) / e); V.norm(n, n);
@@ -250,9 +254,9 @@ export class Vehicle {
     const low = Y[1] < 0.8 || this.wh.some(w => w.comp > S.travel - 0.02) || this.dmg.wheelOff.some(Boolean) || (this._gc = ((this._gc || 0) + 1) % 4) === 0;
     if (low) for (let q = 0; q < this.hull.length; q++) {
       const h = this.hull[q], rx = X[0] * h[0] + Y[0] * h[1] + Z[0] * h[2], ry = X[1] * h[0] + Y[1] * h[1] + Z[1] * h[2], rz = X[2] * h[0] + Y[2] * h[1] + Z[2] * h[2], x = pos[0] + rx, y = pos[1] + ry, z = pos[2] + rz;
-      st.project(x, z, this.p.i, P2); const g = st.heightP(x, z, P2), d = g - y; if (d <= 0) { this.touch[q] = Math.max(0, this.touch[q] - dt * 4); continue; }
-      const e = 0.4, yx = st.heightP(x + e, z, st.project(x + e, z, P2.i, this._p2)), yz = st.heightP(x, z + e, st.project(x, z + e, P2.i, this._p2)); let nx = -(yx - g) / e, ny = 1, nz = -(yz - g) / e; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-      const soft = st.theme === 'schnee' && Math.abs(P2.d) > st.hw[P2.i], dv = this.impulse(rx, ry, rz, nx, ny, nz, 0.05, soft ? 0.22 : 0.45, 1);
+      st.project(x, z, this.p.i, P2); const g = st.soil(x, z, P2), soft = st.theme === 'schnee' && Math.abs(P2.d) > st.hw[P2.i], d = g - y - (soft ? 0.12 : 0); if (d <= 0) { this.touch[q] = Math.max(0, this.touch[q] - dt * 4); continue; }
+      const e = 0.4, yx = st.soil(x + e, z, st.project(x + e, z, P2.i, this._p2)), yz = st.soil(x, z + e, st.project(x, z + e, P2.i, this._p2)); let nx = -(yx - g) / e, ny = 1, nz = -(yz - g) / e; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+      const dv = this.impulse(rx, ry, rz, nx, ny, nz, 0.05, soft ? 0.22 : 0.45, 1);
       const c = Math.min(0.12, d) * 0.35; pos[0] += nx * c; pos[1] += ny * c; pos[2] += nz * c;
       if (dv > (soft ? 1.8 : 0.9) && this.touch[q] <= 0) { this.touch[q] = 1; this.hit(rx, ry, rz, nx, ny, nz, dv * (soft ? 0.45 : 0.9), soft ? 0.25 : 0.6, 'boden'); }
       else if (dv > 0.02) this.touch[q] = Math.max(this.touch[q], 0.3);

@@ -4,7 +4,9 @@ Rallyespiel für den Browser im Stil der neunziger Jahre. Acht Retro Rallyewagen
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Namen, Karosserien und Lackierungen sind frei erfunden.
 
-Spielen: `index.html` herunterladen und im Browser öffnen.
+Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` herunterladen und im Browser öffnen.
+
+Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zurückgesetzt. Abkürzungen kosten Zeit.
 
 ## Steuerung
 
@@ -28,4 +30,4 @@ npm install
 npm run build
 ```
 
-Lizenzen der verwendeten Bibliothek und Schriften stehen in `LIZENZEN_DRITTER.txt`.
+Lizenzen der verwendeten Bibliothek, Schriften und Fotos stehen in `LIZENZEN_DRITTER.txt`.

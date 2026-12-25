@@ -121,15 +121,14 @@ export function groupCanvas(theme, seed) {
   for (let row = 0; row < 3; row++) { const n = 9 - row; for (let i = 0; i < n; i++) { const s = R.pick(im[R.pick(k)]), h = R.range(150, 225) * (0.86 + row * 0.07), w = s.width / s.height * h; g.globalAlpha = 1; g.drawImage(s, (i + 0.5) / n * (W - 70) + 35 - w / 2 + R.range(-14, 14), H - h, w, h); } g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(20,28,24,${0.26 - row * 0.11})`; if (row < 2) g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
   return c;
 }
-export function fanCanvas(seed) {
-  /* 8 Zuschauer nebeneinander, je 32 x 64 */
-  const R = rng(seed), c = canvas(256, 64), g = c.getContext('2d');
-  for (let i = 0; i < 8; i++) { const x = i * 32 + 16, sk = R.pick(['#e2b48f', '#c98f68', '#f0c8a6', '#8f6244']), ja = R.pick(['#b8402f', '#2f5f86', '#d9a531', '#4f7a47', '#e2ddcf', '#6a4a78', '#30343c']), ho = R.pick(['#3a4250', '#5a5144', '#2b2f38', '#76705f']); g.fillStyle = ho; g.fillRect(x - 5, 36, 4.4, 27); g.fillRect(x + 0.6, 36, 4.4, 27); g.fillStyle = '#241f1c'; g.fillRect(x - 6, 61, 5.5, 3); g.fillRect(x + 0.6, 61, 5.5, 3); g.fillStyle = ja; g.fillRect(x - 7, 16, 14, 23); g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 2, 16, 5, 23); const up = i % 3 === 0; g.fillStyle = ja; if (up) { g.fillRect(x - 11, 3, 4, 17); g.fillRect(x + 7, 3, 4, 17); g.fillStyle = sk; g.fillRect(x - 11, 1, 4, 4); g.fillRect(x + 7, 1, 4, 4); } else { g.fillRect(x - 10, 17, 3.6, 17); g.fillRect(x + 6.6, 17, 3.6, 17); g.fillStyle = sk; g.fillRect(x - 10, 33, 3.6, 3.6); g.fillRect(x + 6.6, 33, 3.6, 3.6); } g.fillStyle = sk; g.fillRect(x - 3.6, 6, 7.2, 10); g.fillStyle = R.pick(['#3b2a1f', '#7a5a34', '#c9a35a', '#2a2624', '#b33a2c']); g.fillRect(x - 4.2, 4, 8.4, 4.6); }
-  return c;
-}
+/* Zuschauer aus gemeinfreien Fotos: oben von vorne, unten von hinten, je 8 Personen */
+import fanUrl from './zuschauer.webp';
+let fanImg = null;
+export async function loadFans() { const i = new Image(); i.src = fanUrl; await i.decode(); fanImg = i; }
+export function fanCanvas() { const c = canvas(928, 424); if (fanImg) c.getContext('2d').drawImage(fanImg, 0, 0); return c; }
 
 /* Bauteilbögen: gemeinsame Textur für Häuser, Schilder, Holz, Mauern */
-export const ATLAS = { size: 512, wandA: [0, 0, 192, 128], wandB: [192, 0, 192, 128], dach: [384, 0, 128, 128], tuer: [0, 128, 64, 96], holz: [64, 128, 128, 96], enden: [192, 128, 96, 96], fels: [288, 128, 96, 96], heu: [384, 128, 128, 96], pfeilL: [0, 224, 96, 64], pfeilR: [96, 224, 96, 64], start: [0, 288, 512, 56], ziel: [0, 344, 512, 56], mauer: [0, 400, 256, 72], metall: [256, 400, 128, 72], band: [384, 400, 128, 32], tafel: [192, 224, 96, 64], plane: [288, 224, 112, 64], van: [400, 224, 112, 64], brett: [384, 432, 128, 40], dunkel: [0, 480, 32, 32], weiss: [32, 480, 32, 32], rot: [64, 480, 32, 32] };
+export const ATLAS = { size: 512, wandA: [0, 0, 192, 128], wandB: [192, 0, 192, 128], dach: [384, 0, 128, 128], tuer: [0, 128, 64, 96], holz: [64, 128, 128, 96], enden: [192, 128, 96, 96], fels: [288, 128, 96, 96], heu: [384, 128, 128, 96], pfeilL: [0, 224, 96, 64], pfeilR: [96, 224, 96, 64], start: [0, 288, 512, 56], ziel: [0, 344, 512, 56], mauer: [0, 400, 256, 72], metall: [256, 400, 128, 72], band: [384, 400, 128, 32], tafel: [192, 224, 96, 64], plane: [288, 224, 112, 64], van: [400, 224, 112, 64], brett: [384, 432, 128, 40], dunkel: [0, 480, 32, 32], weiss: [32, 480, 32, 32], rot: [64, 480, 32, 32], bandeA: [96, 480, 208, 32], bandeB: [304, 480, 208, 32] };
 export function atlasCanvas(theme) {
   const S = 512, c = canvas(S, S), g = c.getContext('2d'), R = rng(77);
   const T = { wald: { w: 0x8e3b2c, f: '#efe8d8', d: 0x4c4640 }, sued: { w: 0xd8cfc0, f: '#5e7f86', d: 0xb4623f }, moor: { w: 0xc9c7bd, f: '#3d4a44', d: 0x5c6168 }, schnee: { w: 0x6d4a33, f: '#e8e2d2', d: 0xe9f0f8 } }[theme];
@@ -159,6 +158,7 @@ export function atlasCanvas(theme) {
   r = ATLAS.van; g.fillStyle = '#d9d6cc'; g.fillRect(...r); g.fillStyle = '#20262e'; g.fillRect(r[0] + 4, r[1] + 9, 22, 20); g.fillRect(r[0] + 32, r[1] + 9, 26, 18); g.fillStyle = '#d4452b'; g.fillRect(r[0], r[1] + 37, 112, 8); g.fillStyle = '#2d7a4f'; g.fillRect(r[0], r[1] + 45, 112, 3); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(r[0] + 29, r[1] + 4, 1.4, 56); g.fillRect(r[0] + 62, r[1] + 4, 1.4, 56);
   r = ATLAS.brett; noise(r, 0x8d7a5e, 26); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(r[0], r[1] + 19, 128, 2);
   g.fillStyle = '#23211f'; g.fillRect(...ATLAS.dunkel); g.fillStyle = '#efeadd'; g.fillRect(...ATLAS.weiss); g.fillStyle = '#c93f28'; g.fillRect(...ATLAS.rot);
+  for (const [k, t, a, b, e] of [['bandeA', 'McKENNA\u2019S  RALLYE 1995', '#efeadd', '#b83222', '#2d6a8a'], ['bandeB', 'BRUMM      TIRIL      BRUMM', '#2b6b48', '#f3edda', '#e0a52c']]) { r = ATLAS[k]; g.fillStyle = a; g.fillRect(...r); g.fillStyle = e; g.fillRect(r[0], r[1] + 28, r[2], 4); g.fillStyle = b; g.font = 'italic 800 25px "Saira Extra Condensed", sans-serif'; g.fillText(t, r[0] + r[2] / 2, r[1] + 15); }
   return c;
 }
 

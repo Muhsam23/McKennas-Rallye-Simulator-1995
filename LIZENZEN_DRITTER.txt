@@ -412,3 +412,11 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+------------------------------------------------------------
+Fotos der Zuschauer (src/zuschauer.webp)
+------------------------------------------------------------
+Quelle: Wikimedia Commons, Fotoserie "2026-05-16 Moscow motorcycle parade, spectators",
+Bilder 11, 14, 17, 30, 31, 37, 45 und 47, Benutzer "Retired electrician".
+Lizenz: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Die Personen sind freigestellt und verkleinert, die Gesichter weichgezeichnet.

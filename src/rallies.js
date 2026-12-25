@@ -7,7 +7,7 @@ export const SURF = {
   schnee:   { name: 'Schnee',   mu: 0.42, kp: 0.20, ap: 0.24, fall: 0.02, roll: 0.028, rough: 0.008, dust: 1.1, col: 0xeef4fb, loose: 1 },
   schlamm:  { name: 'Schlamm',  mu: 0.62, kp: 0.22, ap: 0.25, fall: 0.02, roll: 0.038, rough: 0.015, dust: 0.35, col: 0x6b5238, loose: 1 },
   wiese:    { name: 'Wiese',    mu: 0.55, kp: 0.22, ap: 0.26, fall: 0.03, roll: 0.060, rough: 0.034, dust: 0.25, col: 0x6d6a3c, loose: 1 },
-  tiefschnee:{ name: 'Tiefschnee', mu: 0.34, kp: 0.26, ap: 0.30, fall: 0.0, roll: 0.17, rough: 0.022, dust: 1.7, col: 0xf6faff, loose: 1 },
+  tiefschnee:{ name: 'Tiefschnee', mu: 0.34, kp: 0.26, ap: 0.30, fall: 0.0, roll: 0.088, rough: 0.022, dust: 1.7, col: 0xf6faff, loose: 1 },
 };
 
 /* Reifenmischung wirkt als Faktor auf den Griffwert */

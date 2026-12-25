@@ -144,7 +144,7 @@ export class Stage {
     const hw = this.hw[i], a = Math.abs(d), b = this.bank[i] * clamp(d, -hw, hw);
     if (a <= hw) return b - 0.014 * a;
     const o = a - hw;
-    if (this.theme === 'schnee') return b - 0.05 + 0.85 * smooth(0.15, 1.25, o) - 0.25 * smooth(1.5, 3.4, o);
+    if (this.theme === 'schnee') return b - 0.05 + 0.66 * smooth(0.15, 1.5, o) - 0.10 * smooth(1.7, 3.6, o);
     if (this.theme === 'sued') return b - 0.05 - 0.10 * smooth(0, 1.4, o);
     const dit = this.theme === 'moor' ? 0.22 : 0.34;
     return b - 0.05 - dit * smooth(0.5, 1.5, o) * (1 - smooth(2.2, 3.6, o)) + 0.06 * smooth(2, 3.6, o);
@@ -164,7 +164,7 @@ export class Stage {
     this.gx0 = Math.floor((x0 - M) / C) * C; this.gz0 = Math.floor((z0 - M) / C) * C;
     const nx = this.nx = Math.ceil((x1 + M - this.gx0) / C) + 1, nz = this.nz = Math.ceil((z1 + M - this.gz0) / C) + 1, N = nx * nz;
     const acc = new Float32Array(N), wac = new Float32Array(N), T = this.T = new Float32Array(N), D = this.D = new Float32Array(N).fill(999), I = this.I = new Int32Array(N).fill(-1);
-    const RAD2 = 60;
+    const RAD2 = 108;
     for (let i = 0; i < n; i += 2) {
       const px = this.x[i], pz = this.z[i], ch = Math.cos(this.h[i]), sh = Math.sin(this.h[i]);
       const a0 = Math.max(0, Math.ceil((px - RAD2 - this.gx0) / C)), a1 = Math.min(nx - 1, Math.floor((px + RAD2 - this.gx0) / C));
@@ -185,7 +185,7 @@ export class Stage {
       if (I[q] < 0) { T[q] = N0; continue; }
       const i = I[q], hw = this.hw[i], d = D[q], road = acc[q] / wac[q];
       const sd = (X - this.x[i]) * Math.cos(this.h[i]) - (Z - this.z[i]) * Math.sin(this.h[i]);
-      const u = smooth(hw + 4, 52, d), bk = this.sideBank(i, sd > 0 ? 1 : -1) * smooth(hw + 2.5, hw + 8, d) * (1 - smooth(16, 42, d));
+      const u = smooth(hw + 4, clamp(Math.abs(N0 - road) * 5, 52, 106), d), bk = this.sideBank(i, sd > 0 ? 1 : -1) * smooth(hw + 2.5, hw + 8, d) * (1 - smooth(16, 42, d));
       T[q] = lerp(road, N0, u) + bk;
     }
     /* entfernte Zellen ausblenden */
@@ -200,12 +200,18 @@ export class Stage {
   }
 
   gridT(x, z) {
-    const C = this.cell, u = clamp((x - this.gx0) / C, 0, this.nx - 1.001), v = clamp((z - this.gz0) / C, 0, this.nz - 1.001);
-    const a = Math.floor(u), b = Math.floor(v), fx = u - a, fz = v - b, q = b * this.nx + a, T = this.T;
+    const C = this.cell, u = (x - this.gx0) / C, v = (z - this.gz0) / C, a = Math.floor(u), b = Math.floor(v), fx = u - a, fz = v - b, q = b * this.nx + a, T = this.T;
+    if (a < 0 || b < 0 || a >= this.nx - 1 || b >= this.nz - 1) { const p = this.node(a + 1, b), r = this.node(a, b + 1); if (fx + fz <= 1) { const o = this.node(a, b); return o + (p - o) * fx + (r - o) * fz; } const o = this.node(a + 1, b + 1); return o + (r - o) * (1 - fx) + (p - o) * (1 - fz); }
     /* gleiche Dreiecksteilung wie das Netz */
     return fx + fz <= 1 ? T[q] + (T[q + 1] - T[q]) * fx + (T[q + this.nx] - T[q]) * fz
       : T[q + this.nx + 1] + (T[q + this.nx] - T[q + this.nx + 1]) * (1 - fx) + (T[q + 1] - T[q + this.nx + 1]) * (1 - fz);
   }
+  /* Höhe eines Netzknotens, außerhalb des Rasters geht das Gelände endlos weiter */
+  node(a, b) {
+    if (a >= 0 && b >= 0 && a < this.nx && b < this.nz) return this.T[b * this.nx + a];
+    const F = this.farT || (this.farT = new Map()), k = (a + 500000) * 1000003 + b; let y = F.get(k); if (y === undefined) { if (F.size > 90000) F.clear(); y = this.natural(this.gx0 + a * this.cell, this.gz0 + b * this.cell); F.set(k, y); } return y;
+  }
+  forest(x, z) { return sat((fbm(x / 170, z / 170, this.def.seed + 40, 2) - 0.5) * 3.2 + this.rally.forest); }
   distAt(x, z) {
     const C = this.cell, a = Math.round((x - this.gx0) / C), b = Math.round((z - this.gz0) / C);
     if (a < 0 || b < 0 || a >= this.nx || b >= this.nz) return 999;
@@ -243,6 +249,8 @@ export class Stage {
   yAt(s) { const i = clamp(Math.floor(s), 0, this.n - 2), t = clamp(s - i, 0, 1); return this.y[i] + (this.y[i + 1] - this.y[i]) * t; }
 
   /* Bodenhöhe für Physik und Netz */
+  /* Schnee gibt nach: Räder und Blech sinken in Wall und Tiefschnee ein */
+  soil(x, z, p) { const y = this.heightP(x, z, p); if (this.theme !== 'schnee') return y; const o = Math.abs(p.d) - this.hw[p.i]; return o < 0.15 ? y : y - 0.36 * smooth(0.15, 1.5, o) + 0.26 * smooth(2, 6.5, o); }
   heightP(x, z, p) {
     const i = p.i, hw = this.hw[i], a = Math.abs(p.d), W0 = hw + 3.6, W1 = hw + 7;
     if (a >= W1) return this.gridT(x, z);
@@ -250,7 +258,7 @@ export class Stage {
     if (a <= W0) return r;
     return lerp(r, this.gridT(x, z), smooth(W0, W1, a));
   }
-  height(x, z, hint = -1) { const p = { i: 0, t: 0, s: 0, d: 0 }; this.project(x, z, hint, p); return this.heightP(x, z, p); }
+  height(x, z, hint = -1) { if (hint < 0 && this.distAt(x, z) > 20) return this.gridT(x, z); const p = { i: 0, t: 0, s: 0, d: 0 }; this.project(x, z, hint, p); return this.heightP(x, z, p); }
 
   surfaceAt(p, out) {
     const hw = this.hw[p.i], a = Math.abs(p.d), off = smooth(hw - 0.1, hw + 0.9, a), al = this.alt[p.i];
@@ -314,20 +322,30 @@ export class Stage {
     for (const s of this.splits) for (const d of [1, -1]) add('board', s, d * (this.hw[s] + 1.7), { force: true, m: 0.5, v: 0.1 });
     for (const [s, v] of [[this.start - 8, 0], [this.finish + 26, 1]]) { add('tent', s, this.hw[s] + 5.5, { v, m: 2.4, occ: 4, ry: Math.PI / 2 }); add('van', s + 14, -(this.hw[clamp(s + 14, 0, n - 1)] + 5), { m: 2, occ: 4, v }); add('van', s - 9, this.hw[clamp(s - 9, 0, n - 1)] + 5.5, { m: 2, occ: 4, v: R() }); }
     /* Kurvenbezogene Kulisse */
-    const crowdStyle = i => { for (let q = 0; q < 26; q++) { const side = this._cs, d = side * (this.hw[i] + R.range(4.6, 9)); add('fan', i + R.range(-13, 13), d, { m: 4.0, occ: 0.35, v: R(), ry: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); } };
+    let bag = []; const who = () => { if (bag.length < 3) { const add8 = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - 0.5).filter(q => !bag.includes(q)); bag = add8.concat(bag); } return (Math.floor(R() * 7) + (bag.pop() + R.range(0.1, 0.9)) / 8) / 7.31; };
+    const crowd = (i0, sd, half = 14) => {
+      const i1 = clamp(Math.round(i0), 24, n - 24), d = sd * (this.hw[i1] + 4.2);
+      for (let j = -half; j < half; j += 4) {
+        const i = clamp(i1 + j, 6, n - 12), a = at(i, d), b = at(i + 4, d), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1.5 || l > 7) continue; let ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; const o = Math.sign(sd), nx = uz * o, nz = -ux * o;
+        const H = q => this.height(mx + nx * q, mz + nz * q, -1), y0 = H(0); if (Math.max(Math.abs(H(0.6) - y0), Math.abs(H(1.4) - y0)) > 0.34 || y0 < this.water + 0.4 || !clear(mx, mz, 3) || !free(mx + nx, mz + nz, 1.6)) continue;
+        const w0 = this.walls.length; wall(((i >> 2) & 1) ? 'bandeA' : 'bandeB', i, i + 4, d, 1.05); if (this.walls.length === w0) continue;
+        for (const [q, pr] of [[0.55, 0.74], [1.25, 0.50]]) for (let u = 0.4; u < l - 0.25; u += 0.70) { if (R() > pr) continue; const uu = (u + R.range(-0.12, 0.12)) / l, x = lerp(a[0], b[0], uu) + nx * q, z = lerp(a[1], b[1], uu) + nz * q, yw = lerp(this.walls[w0].ay, this.walls[w0].by, uu); P.push({ type: 'fan', x, y: yw + clamp(this.height(x, z, -1) - yw, -0.22, 0.28), z, ry: Math.atan2(-nx, -nz) + R.range(-0.18, 0.18), s: R.range(0.95, 1.04), i, d, v: who() }); mark(x, z, 0.6); }
+      }
+    };
+    crowd(this.start + 26, -1, 12); crowd(this.finish - 14, 1); crowd(this.finish - 14, -1);
     for (const e of this.els) {
       if (e.t !== 'c' || e.s0 < 60 || e.s1 > n - 60) continue;
       const mid = Math.round((e.s0 + e.s1) / 2), out = -e.dir;
       if (e.g <= 2) {
         const st = e.g === 0 ? 5 : 6;
         for (let i = Math.round(e.s0 + e.len * 0.25); i < e.s1; i += st) add('arrow', i, out * (this.hw[i] + 1.9), { m: 1.2, occ: 0.6, v: e.dir > 0 ? 0 : 1, ry: Math.PI + e.dir * 0.75, force: true });
-        if (R() < (e.g === 0 ? 0.95 : 0.4)) { this._cs = out; crowdStyle(mid); }
+        if (R() < (e.g === 0 ? 0.95 : 0.4)) crowd(mid, out);
         if (th !== 'schnee' && R() < 0.55) for (let q = 0; q < 3; q++) add('bale', e.s0 + 2 + q * 2.2, e.dir * (this.hw[mid] + 1.3), { m: 0.7, occ: 0.8 });
       }
       if (th === 'sued' && e.g >= 1 && e.g <= 5 && R() < 0.75) { const kind = R() < 0.6 ? 'mauer' : 'planke'; wall(kind, Math.max(20, Math.round(e.s0 - 6)), Math.round(e.s1 + 8), out * (this.hw[mid] + 1.5), kind === 'mauer' ? 0.85 : 0.72); }
       if (th === 'schnee' && e.g >= 2 && e.g <= 4 && R() < 0.25) wall('planke', Math.round(e.s0), Math.round(e.s1 + 6), out * (this.hw[mid] + 2.2), 0.95);
     }
-    for (const c of this.crests) if (c.jump && R() < 0.8) { this._cs = R() < 0.5 ? 1 : -1; crowdStyle(clamp(c.s + 10, 40, n - 40)); }
+    for (const c of this.crests) if (c.jump && R() < 0.8) crowd(clamp(c.s + 10, 40, n - 40), R() < 0.5 ? 1 : -1);
     /* Mauern, Zäune, Masten, Höfe */
     let s = 120;
     while (s < n - 160) {
@@ -346,7 +364,7 @@ export class Stage {
     const rk = th === 'sued' ? 0.30 : th === 'schnee' ? 0.10 : 0.16;
     for (let i = 60; i < n - 50; i += 5) for (const sg of [1, -1]) if (R() < rk) add('fels', i, sg * (this.hw[i] + R.range(1.9, 9)), { m: 1.5, occ: 0.9, scale: R.range(0.35, 1.15), v: R(), ry: R() * 6 });
     /* Bäume, Büsche, Kraut */
-    const forest = (x, z) => sat((fbm(x / 170, z / 170, this.def.seed + 40, 2) - 0.5) * 3.2 + rs.forest);
+    const forest = (x, z) => this.forest(x, z);
     const kinds = { wald: ['fichte', 'kiefer', 'birke', 'fichte'], sued: ['zypresse', 'olive', 'pinie', 'olive'], moor: ['kiefer', 'eiche', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'] }[th];
     for (let i = 12; i < n - 6; i += 2) for (const sg of [1, -1]) {
       const near = th === 'sued' ? 3.4 : 3.3;
@@ -361,7 +379,7 @@ export class Stage {
       if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }
     /* Kollisionsraster */
-    const CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, fichteS: 0.24, birkeS: 0.18, mast: 0.17 };
+    const CR = this.CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, fichteS: 0.24, birkeS: 0.18, mast: 0.17 };
     this.col = new Map(); this.CS = 12;
     const put = (x, z, o) => { const k = Math.floor(x / 12) * 100003 + Math.floor(z / 12); let l = this.col.get(k); if (!l) this.col.set(k, l = []); if (!l.includes(o)) l.push(o); };
     for (const p of P) {
@@ -377,7 +395,7 @@ export class Stage {
       else if (p.type === 'gate') for (const sg of [1, -1]) { const [x, z] = at(p.i, sg * (this.hw[p.i] + 1.5)); put(x, z, { t: 'c', x, z, y: p.y, r: 0.3, h: 4, hard: 0.9, m: Infinity }); }
       if (c) { c.x = p.x; c.z = p.z; c.y = p.y; c.p = p; put(p.x, p.z, c); }
     }
-    for (const w of this.walls) { const o = { t: 's', ax: w.ax, az: w.az, bx: w.bx, bz: w.bz, y: Math.min(w.ay, w.by), h: w.h, hard: w.kind === 'planke' ? 0.55 : w.kind === 'zaun' ? 0.2 : 1, brk: w.kind === 'zaun' ? 1.2 : 0, w }; put(w.ax, w.az, o); put(w.bx, w.bz, o); }
+    for (const w of this.walls) { const o = { t: 's', ax: w.ax, az: w.az, bx: w.bx, bz: w.bz, y: Math.min(w.ay, w.by), h: w.h, hard: w.kind === 'planke' ? 0.55 : w.kind.startsWith('bande') ? 0.35 : w.kind === 'zaun' ? 0.2 : 1, brk: w.kind === 'zaun' ? 1.2 : 0, w }; put(w.ax, w.az, o); put(w.bx, w.bz, o); }
   }
 
   /* Baumschatten auf Fahrbahn und Gelände */
@@ -399,6 +417,8 @@ export class Stage {
     const hash = this.shHash = new Map();
     for (const o of this.shadeSrc) { const kx = Math.floor(o[0] / 8), kz = Math.floor(o[1] / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const key = (kx + a) * 100003 + kz + b; let l = hash.get(key); if (!l) hash.set(key, l = []); l.push(o); } }
   }
+  addCol(o) { const k = Math.floor(o.x / 12) * 100003 + Math.floor(o.z / 12); let l = this.col.get(k); if (!l) this.col.set(k, l = []); l.push(o); }
+  dropCol(o) { const l = this.col.get(Math.floor(o.x / 12) * 100003 + Math.floor(o.z / 12)); if (l) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } }
   shadeAt(x, z) {
     const l = this.shHash.get(Math.floor(x / 8) * 100003 + Math.floor(z / 8)); let s = 0;
     if (l) for (const o of l) { const d = Math.hypot(o[0] - x, o[1] - z); if (d < o[2] * 1.3) s += o[3] * sat(1.3 - d / o[2]); }
