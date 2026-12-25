@@ -19,28 +19,29 @@ const TON = {
   badger:    { b: 'v6', p: 0.80, d: 3.0, eq: [[175, 1, 3], [1100, 0.9, 5], [3600, 0.8, 5]], knall: 0.8 },
 };
 const tonOf = s => TON[s.id] || { b: { 5: 'i5', 6: 'v6' }[s.sound.cyl] || 'bda', p: 1, d: 2, eq: [], knall: 0.5 };
-const db = x => Math.pow(10, x / 20);
+const nav = typeof navigator === 'undefined' ? {} : navigator, IOS = /iP(hone|ad|od)/.test(nav.userAgent || '') || nav.platform === 'MacIntel' && nav.maxTouchPoints > 1, HANDY = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
 /* Aufnahmen einmal entpacken, unabhängig vom späteren Tonkontext */
 let proben = null;
-function entpacken() {
+function entpacken(live) {
   if (proben) return proben;
   const s = atob(klangUrl.slice(klangUrl.indexOf(',') + 1)), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i);
   const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; let c; try { c = new O(1, 8, 32000); } catch (e) { c = new O(1, 8, 44100); }
-  proben = new Promise((ok, no) => { const p = c.decodeAudioData(u.buffer, ok, no); if (p && p.catch) p.catch(no); }).then(b => {
+  const lesen = q => new Promise((ok, no) => { const p = q.decodeAudioData(u.slice().buffer, ok, no); if (p && p.catch) p.catch(no); });
+  proben = lesen(live || c).then(b => {
     /* Startmarke suchen, damit der Vorlauf des Decoders keine Rolle spielt */
     const x = b.getChannelData(0), sr = b.sampleRate; let m = 0, mx = 0; for (let i = 0; i < sr * 0.3; i++) if (Math.abs(x[i]) > mx) { mx = Math.abs(x[i]); m = i; } const off = m - (0.12 + 24 / 32000) * sr + 0.12 * sr, R = {};
     for (const k in TEILE) { const [t, d, l] = TEILE[k], a = Math.round(off + (t - 0.12) * sr), n = Math.round(d * sr), y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = x[a + i] || 0; if (l) { const f = Math.floor(0.035 * sr); for (let i = 0; i < f; i++) { const w = i / f; y[i] = y[i] * w + (x[a + n + i] || 0) * (1 - w); } } R[k] = { y, sr, l }; }
     return R;
-  }); return proben;
+  }).catch(e => { proben = null; throw e; }); return proben;
 }
 
 /* Ein Motor: Schleifen bei festen Drehzahlen, unter Last und im Schub, stufenlos überblendet */
 class Motor {
   constructor(S, spec, lite) {
     const c = S.ctx, T = this.T = tonOf(spec), g = v => { const q = c.createGain(); q.gain.value = v; return q; }; this.S = S; this.spec = spec; this.n = []; this.on = g(0); this.off = g(0); this.out = g(0); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 6000; this.lp.Q.value = 0.4;
-    const sh = c.createWaveShaper(); sh.curve = S.kurve(T.d); if (!lite) sh.oversample = '2x'; this.pre = g(2.2); this.on.connect(this.pre); this.pre.connect(sh); let x = sh; const mix = g(1); for (const [f, q, d] of lite ? T.eq.slice(1, 2) : T.eq) { const e = c.createBiquadFilter(); e.type = 'peaking'; e.frequency.value = f; e.Q.value = q; e.gain.value = d; x.connect(e); x = e; } x.connect(mix); this.off.connect(mix); mix.connect(this.lp); this.lp.connect(this.out);
-    this.L = {}; for (const k of ['on', 'off']) { let l = S.bank[T.b][k]; if (lite) l = l.filter((q, i) => k === 'on' ? i % 2 === 1 || i === l.length - 1 : i % 2 === 0); this.L[k] = l.map(q => { const s = c.createBufferSource(); s.buffer = q.buf; s.loop = true; const v = g(0); s.connect(v); v.connect(this[k]); s.start(0, Math.random() * q.buf.duration); this.n.push(s); return { s, v, r: q.r, lr: Math.log2(q.r) }; }); }
+    const sh = c.createWaveShaper(); sh.curve = S.kurve(T.d); if (!lite && !HANDY) sh.oversample = '2x'; this.pre = g(2.2); this.on.connect(this.pre); this.pre.connect(sh); let x = sh; const mix = g(1); for (const [f, q, d] of lite ? T.eq.slice(1, 2) : T.eq) { const e = c.createBiquadFilter(); e.type = 'peaking'; e.frequency.value = f; e.Q.value = q; e.gain.value = d; x.connect(e); x = e; } x.connect(mix); this.off.connect(mix); mix.connect(this.lp); this.lp.connect(this.out);
+    this.L = {}; for (const k of ['on', 'off']) { let l = S.bank[T.b][k]; if (lite) { const n = l.length; l = HANDY ? (k === 'on' ? [l[1], l[Math.floor(n * 0.55)], l[n - 1]] : [l[Math.floor(n / 2)]]) : l.filter((q, i) => k === 'on' ? i % 2 === 1 || i === n - 1 : i % 2 === 0); } this.L[k] = l.map(q => { const s = c.createBufferSource(); s.buffer = q.buf; s.loop = true; const v = g(0); s.connect(v); v.connect(this[k]); s.start(0, Math.random() * q.buf.duration); this.n.push(s); return { s, v, r: q.r, lr: Math.log2(q.r) }; }); }
   }
   set(rpm, load, o) {
     const S = this.S, R = Math.max(300, rpm * this.T.p), x = Math.log2(R), dead = rpm < 200;
@@ -51,23 +52,39 @@ class Motor {
 }
 
 export class Sound {
-  constructor() { this.on = true; this.vol = 0.9; this.voice = true; this.ctx = null; this.eng = null; this.bank = null; this.buf = {}; this.want = null; this.wantR = null; this.duck = 1; this.t0 = 0; }
+  constructor() { this.on = true; this.vol = 0.9; this.voice = true; this.ctx = null; this.eng = null; this.bank = null; this.buf = {}; this.want = null; this.wantR = null; this.duck = 1; this.t0 = 0; this.tot = false; this.stumm = false; this.lz = 0; }
+  /* Bei jeder echten Berührung: Ton freischalten, nach Unterbrechung wieder wecken, hängenden Ton neu aufbauen */
+  wecken() {
+    this.sitzung(); if (this.ctx && (this.tot || this.ctx.state === 'closed')) this.neu(); this.init(); const c = this.ctx; if (!c) return; if (c.state !== 'running') { try { c.resume()?.catch?.(() => {}); } catch (e) {} }
+    if (!this.frei) try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); this.frei = c.state === 'running'; } catch (e) {}
+  }
+  /* iPhone: als Medienwiedergabe anmelden, damit der Stummschalter das Spiel nicht verschluckt */
+  sitzung() {
+    if (!this.on) return; try { if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback'; } catch (e) {} if (!IOS) return;
+    try { if (!this.leise) { const n = 8000, u = new Uint8Array(44 + n).fill(128), d = new DataView(u.buffer), w = (o, s) => { for (let i = 0; i < s.length; i++) u[o + i] = s.charCodeAt(i); }; w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); let s = ''; for (const x of u) s += String.fromCharCode(x); const a = this.leise = document.createElement('audio'); a.setAttribute('playsinline', ''); a.setAttribute('x-webkit-airplay', 'deny'); a.preload = 'auto'; a.loop = true; a.src = 'data:audio/wav;base64,' + btoa(s); } if (this.leise.paused) this.leise.play()?.catch?.(() => {}); } catch (e) {}
+  }
+  ruhen(weg) { if (weg) { try { this.leise?.pause(); } catch (e) {} } else if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') try { this.ctx.resume()?.catch?.(() => {}); } catch (e) {} }
+  neu() { const w = this.want, r = this.wantR, c = this.ctx; try { c.close()?.catch?.(() => {}); } catch (e) {} this.ctx = null; this.eng = this.rv = this.bank = this.L = null; this.buf = {}; this.knaelle = null; this.frei = this.tot = false; this.lz = 0; this.want = w; this.wantR = r; }
+  /* je Bild: läuft die Tonuhr wirklich */
+  wache(dt) { const c = this.ctx; if (!c) { this.stumm = this.on; return; } if (c.state === 'running') { if (c.currentTime === this.lt) { this.lz += dt; if (this.lz > 1.5) this.tot = true; } else { this.lz = 0; this.tot = false; } this.lt = c.currentTime; } this.stumm = this.on && (c.state !== 'running' || this.tot); }
+  zustand() { const c = this.ctx; return !this.on ? 'Ton ist aus' : !c ? 'Browser gibt keinen Ton frei' : this.tot ? 'hängt, noch einmal antippen' : c.state !== 'running' ? 'noch gesperrt, noch einmal antippen' : !this.bank ? 'Aufnahmen laden noch' : 'läuft'; }
+  probe() { this.wecken(); this.beep(true); this.play('donner1', { g: 0.8, d: 2.2 }); this.play('blech1', { g: 0.6, at: 0.5 }); this.play('jubel', { g: 0.5, d: 2, at: 0.9 }); }
   load() { return entpacken().catch(() => null); }
   init(given) {
-    if (this.ctx) { if (this.ctx.state === 'suspended' && this.ctx.resume) this.ctx.resume()?.catch?.(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && this.ctx.state !== 'closed' && this.ctx.resume) this.ctx.resume()?.catch?.(() => {}); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A && !given) return;
     try { this.ctx = given || new A({ latencyHint: 'interactive' }); } catch (e) { return; }
     const c = this.ctx, g = (v, to) => { const q = c.createGain(); q.gain.value = v; if (to) q.connect(to); return q; };
     /* Summe: Kompressor und weiche Begrenzung */
     const cl = c.createWaveShaper(); cl.curve = this.kurve(1.0, 1); cl.connect(c.destination); const cp = c.createDynamicsCompressor(); cp.threshold.value = -15; cp.knee.value = 10; cp.ratio.value = 2.6; cp.attack.value = 0.004; cp.release.value = 0.20; const mk = g(0.72, cl); cp.connect(mk); this.master = g(this.on ? this.vol : 0, cp); this.bus = g(0, this.master); this.fx = g(1, this.master);
     /* Nachhall im Freien */
-    const sr = c.sampleRate, n = Math.floor(sr * 1.1), ir = c.createBuffer(2, n, sr), R = rng(9); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr, k = lerp(0.55, 0.10, sat(t / 0.8)); lp += ((R() * 2 - 1) - lp) * k; d[i] = lp * Math.exp(-t * 5.2) * smooth(0.012, 0.06, t); } for (let q = 0; q < 9; q++) { const i = Math.floor((0.018 + R() * 0.16) * sr); d[i] += (R() - 0.5) * 1.1; } }
+    const sr = c.sampleRate, n = Math.floor(sr * (HANDY ? 0.6 : 1.1)), ir = c.createBuffer(2, n, sr), R = rng(9); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr, k = lerp(0.55, 0.10, sat(t / 0.8)); lp += ((R() * 2 - 1) - lp) * k; d[i] = lp * Math.exp(-t * 5.2) * smooth(0.012, 0.06, t); } for (let q = 0; q < 9; q++) { const i = Math.floor((0.018 + R() * 0.16) * sr); d[i] += (R() - 0.5) * 1.1; } }
     const cv = c.createConvolver(); cv.buffer = ir; this.rev = g(1, cv); cv.connect(g(0.55, this.master));
     const N = sr * 3, b = this.noise = c.createBuffer(1, N, sr), d = b.getChannelData(0); for (let i = 0; i < N; i++) d[i] = R() * 2 - 1;
     this.knaelle = [0, 1, 2, 3].map(i => this.knallBuf(i));
     const loop = (type, f, q) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const gg = g(0, this.bus); s.connect(fl); fl.connect(gg); s.start(0, R() * 3); return { s, fl, g: gg }; };
     this.rumble = loop('lowpass', 130, 0.7); this.wind = loop('bandpass', 420, 0.4); this.zisch = loop('bandpass', 5200, 0.5); this.skid = loop('bandpass', 820, 11); this.skid2 = loop('bandpass', 1660, 13); this.scr = loop('bandpass', 2600, 1.6); this.scr2 = loop('bandpass', 900, 4);
-    entpacken().then(P => { if (this.ctx === c) this.bereit(P); }).catch(() => {});
+    const da = P => { if (this.ctx === c) this.bereit(P); }; entpacken().then(da).catch(() => entpacken(c).then(da).catch(() => {}));
   }
   /* Aufnahmen in Tonpuffer übernehmen und Schleifen starten */
   bereit(P) {
