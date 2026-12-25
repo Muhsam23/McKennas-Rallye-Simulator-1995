@@ -1,14 +1,16 @@
 # McKenna's Rallye Simulator 1995
 
-Rallyespiel für den Browser im Stil der neunziger Jahre. Acht Retro Rallyewagen und fünf Autos von 1995, 16 Etappen in vier Rallyes, Rennen gegen KI Gegner, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
+Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen nach echten Vorbildern, 20 Etappen in fünf Rallyes, Rennen gegen KI Gegner, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
 
-Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Namen, Karosserien und Lackierungen sind frei erfunden.
+Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Form und Lackierung der Autos stammen aus freien Fotos der Originale, vom Mini Cooper S bis zum Subaru Impreza 555.
+
+Die erste Rallye heißt Nicklgut. Ihre vier Etappen folgen den echten Straßen und Feldwegen rund um Nicklgut bei 94496 Ortenburg, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten.
 
 Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` herunterladen und im Browser öffnen.
 
 Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zurückgesetzt. Abkürzungen kosten Zeit.
 
-Die Motoren, Reifen und Wettergeräusche beruhen auf echten Aufnahmen, darunter ein Ford Escort von 1985 und Autos an Bergrennen. Jedes Auto hat einen eigenen Klang.
+Jedes Auto hat einen eigenen Motorklang nach Bauart und Zylinderzahl. Reifen, Aufprall und Wetter beruhen auf echten Aufnahmen.
 
 ## Steuerung
 
@@ -32,4 +34,8 @@ npm install
 npm run build
 ```
 
-Lizenzen der verwendeten Bibliothek, Schriften, Fotos und Tonaufnahmen stehen in `LIZENZEN_DRITTER.txt`.
+## Quellen
+
+Nicht kommerzielles Fanprojekt. Marken- und Sponsorennamen gehören ihren Inhabern. Einige Fotos sind nur für nicht kommerzielle Nutzung freigegeben, das Spiel darf deshalb nicht verkauft werden.
+
+Fotos, Karten und Klänge mit Urheber und Lizenz: [QUELLEN.md](QUELLEN.md). Lizenztexte der Bibliothek, Schriften und Tonaufnahmen: `LIZENZEN_DRITTER.txt`.

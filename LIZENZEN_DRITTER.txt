@@ -424,18 +424,29 @@ Die Personen sind freigestellt und verkleinert, die Gesichter weichgezeichnet.
 ------------------------------------------------------------
 Tonaufnahmen (src/klang.mp3)
 ------------------------------------------------------------
-Quelle: freesound.org, alle unter CC0 1.0,
-https://creativecommons.org/publicdomain/zero/1.0/
-Ausschnitte, in der Drehzahl vereinheitlicht, gefiltert und zu Schleifen gefügt.
+Alle Klänge sind geschnitten, gefiltert und zu Schleifen gefügt.
 
-141459, 141268, 141269  Ford Escort Mk3 von 1985           escortmarius
-814880                  Rally Car Takeoff                  monte32
-185151, 185152          Sechszylinder am Bergrennen        Ears6
-273334                  WRX Exhaust sounds                 ulose2piranha
-251662                  Tires on Gravel Road 2             OBXJohn
-784177                  Honda CRV Interior Gravel Road     loganzsound
-588467                  Gravel Pouring                     cartoonrob
-584323                  Abrupt stopping on gravel road 2   Vendarro
+Aus Stunt Rally 3 (https://github.com/stuntrally/stuntrally3):
+Motoren je 1000 U/min      CryHam, erzeugt mit engine-sim           CC BY 4.0
+Turbolader                 CryHam nach freesound 87606 (shimsewn)   CC BY 4.0
+Blech, Schrammen, Erde     freesound 121621, 121622, 121642 bis 121645, 121655,
+                           121664, 121665, 121668, 121669, 121677, 121685, 121734
+                           (Halleck)                                CC BY 4.0
+Aufprall                   freesound 699994 bis 699997, 742827 (Artninja),
+                           93959 (CGEffex)                          CC BY 4.0
+Aufprall                   freesound 60644 (barrigan), 222756 (The_Matt_Freeman)
+                                                                    CC BY 3.0
+Wasser, Matsch             freesound 98335 (CGEffex), 70206 (justinbw)
+                                                                    CC BY 4.0
+Schotter, Gras, Reifen,    VDrift, https://vdrift.net               GPL
+Federung
+
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/licenses/by/3.0/
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Aus freesound.org unter CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/:
+
 66048                   cars drive slow wet snow           Bidone
 420392                  Sliding on a frozen asphalt road   Magdaadga
 870823                  Rain, Heavy in Woods               CHallSmith
@@ -445,8 +456,15 @@ Ausschnitte, in der Drehzahl vereinheitlicht, gefiltert und zu Schleifen gefügt
 434359                  Close lightning strike             csengeri
 267551                  Thunder2                           Yoyodaman234
 349188                  Car Windshield Wipers              kev_durr
-563021                  Water Puddle Splash                cookies+policy
 455659                  applause cheer medium crowd        kyles
-798843                  Metal Impact Medium Bang           harrisonlace
-329516                  Hood Impact                        LPA134
 743260                  Small Metal or Stone Item          qubodup
+
+------------------------------------------------------------
+Fotos der Autos und Begleitfahrzeuge, Strecke Nicklgut
+------------------------------------------------------------
+Alle Fotos mit Urheber, Lizenz und Fundstelle stehen in QUELLEN.md.
+
+Luftbild, Gelände, Gebäude: Bayerische Vermessungsverwaltung, www.geodaten.bayern.de,
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.de, bearbeitet.
+Straßen, Orte, Landnutzung: OpenStreetMap-Mitwirkende, ODbL 1.0,
+https://www.openstreetmap.org/copyright

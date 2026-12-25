@@ -1,7 +1,9 @@
-import { rng, vnoise, fbm, clamp, lerp, sat, smooth } from './util.js';
+import { rng, vnoise, fbm, clamp, lerp, sat, smooth, HANDY } from './util.js';
 import { RALLIES, SURF, TOD } from './rallies.js';
+import { NICK, nickProps, nickBaeume } from './nicklgut.js';
 
 const RAD = [8.8, 13.5, 21, 33, 52, 85, 140];
+export { RAD };
 const ANG = [[2.55, 3.1], [1.15, 1.9], [0.95, 1.75], [0.7, 1.5], [0.5, 1.2], [0.35, 0.9], [0.22, 0.55]];
 
 function makePath(R, P, target, lead = 90) {
@@ -71,8 +73,12 @@ export class Stage {
   constructor(rally, def) {
     this.rally = rally; this.def = def; this.theme = rally.theme; this.tod = TOD[def.tod]; this.wet = 0; this.wx = { rain: 0, snow: 0 };
     this.surfMain = SURF[rally.surf]; this.surfAlt = rally.alt ? SURF[rally.alt] : this.surfMain; this.surfOff = SURF[rally.off];
-    let seed = def.seed, path, els;
-    for (let t = 0; t < 400; t++) {
+    let seed = def.seed, path, els; if (rally.geo) {
+      let g = (this.geo = NICK.weg(def));
+      ((path = g.path), (els = g.els), (this.tries = 0));
+      this.tod = { ...this.tod, fog: HANDY ? [this.tod.fog[0], this.tod.fog[1] + 60] : [this.tod.fog[0] * 1.5, 860] };
+    } 
+    for (let t = 0; t < 400 && !this.geo ; t++) {
       const R = rng(seed + t * 7919);
       els = makePath(R, rally.path, def.len, def.race ? 136 : 90); path = integrate(els);
       if (selfClear(path, def.race ? 3.4 : 0)) { this.tries = t; break; }
@@ -84,7 +90,7 @@ export class Stage {
     this.buildWidth(); this.buildHeight(); this.buildGrid(); this.buildNotes(); this.buildProps(); this.buildShade();
   }
 
-  natural(x, z) {
+  natural(x, z) { if (this.geo) return NICK.hoehe(x, z); 
     const H = this.rally.hills, s = this.def.seed % 977;
     let y = (fbm(x / H.l + 31.7, z / H.l + 11.3, s, 3) - 0.5) * 2 * H.a;
     y += (fbm(x / H.l2 + 5.1, z / H.l2 + 71.9, s + 5, 3) - 0.5) * 2 * H.a2;
@@ -95,6 +101,17 @@ export class Stage {
   buildWidth() {
     const { n } = this, P = this.rally.path, sd = this.def.seed;
     this.hw = new Float32Array(n); this.bank = new Float32Array(n); this.alt = new Float32Array(n); this.rgh = new Float32Array(n);
+    if (this.geo) {
+      const g = this.geo;
+      for (let i = 0; i < n; i++) {
+        let a = 0; for (let j = -3; j <= 3; j++) a += g.al[clamp(i + j, 0, n - 1)];
+        this.alt[i] = a / 7;
+        this.hw[i] = g.w[i] + (this.def.race ? 1.2 : 0) + sat(Math.abs(this.k[i]) * 14 - 0.35) * 0.55;
+        this.bank[i] = clamp(-this.k[i] * 0.7, -0.035, 0.035);
+        this.rgh[i] = lerp(0.55 + 0.9 * sat(vnoise(i / 60, 8.8, sd + 3) * 1.7 - 0.55), 0.6, this.alt[i]);
+      }
+      return;
+    }
     for (let i = 0; i < n; i++) {
       this.hw[i] = lerp(P.width[0], P.width[1], vnoise(i / 90, 3.3, sd)) + (this.def.race ? 1.7 : 0) + sat(Math.abs(this.k[i]) * 14 - 0.35) * 0.9;
       this.bank[i] = clamp(-this.k[i] * 0.9, -0.05, 0.05);
@@ -109,7 +126,10 @@ export class Stage {
     }
   }
 
-  buildHeight() {
+  buildHeight() { if (this.geo) {
+      ((this.water = -1e4), (this.crests = []), (this.fords = []));
+      return this.kuppen(this.geo.y);
+    } 
     const { n } = this, H = this.rally.hills, y = new Float32Array(n);
     for (let i = 0; i < n; i++) y[i] = this.natural(this.x[i], this.z[i]);
     let lo = Infinity, hi = -Infinity; for (const v of y) { if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -134,6 +154,11 @@ export class Stage {
       } else if (e.t === 'c' && e.g >= 5 && R() < this.rally.path.crest * 0.5 && e.s0 - lastS > 120) { const s0 = (e.s0 + e.s1) / 2; bump(s0, R.range(0.6, 0.95), 14); lastS = s0; }
       else if (this.rally.ford && e.t === 's' && e.len > 45 && R() < 0.4 && e.s0 - lastS > 150) { const s0 = Math.round(e.s0 + e.len * 0.5); bump(s0, -1.15, 12); this.fords.push({ s: s0, half: 5.2, y: a[s0] + 0.20 }); lastS = s0; }
     }
+    this.kuppen(a);
+  }
+  /* Höhenprofil übernehmen, Steigung und Kuppen ableiten */
+  kuppen(a) {
+    const { n } = this;
     this.y = a;
     this.g = new Float32Array(n); for (let i = 0; i < n; i++) this.g[i] = (a[Math.min(n - 1, i + 1)] - a[Math.max(0, i - 1)]) / 2;
     for (let i = 8; i < n - 8; i++) { const c = (a[i + 7] - 2 * a[i] + a[i - 7]) / 49; if (c < -0.0085 && (!this.crests.length || i - this.crests[this.crests.length - 1].s > 40)) { let b = i, bc = c; for (let j = i; j < Math.min(n - 8, i + 22); j++) { const q = (a[j + 7] - 2 * a[j] + a[j - 7]) / 49; if (q < bc) { bc = q; b = j; } } this.crests.push({ s: b, c: bc, jump: bc < -0.0165 }); i = b + 10; } }
@@ -146,11 +171,11 @@ export class Stage {
     const o = a - hw;
     if (this.theme === 'schnee') return b - 0.05 + 0.66 * smooth(0.15, 1.5, o) - 0.10 * smooth(1.7, 3.6, o);
     if (this.theme === 'sued') return b - 0.05 - 0.10 * smooth(0, 1.4, o);
-    const dit = this.theme === 'moor' ? 0.22 : 0.34;
+    const dit = this.theme === 'moor' ? 0.22 : this.geo ? 0.15 :  0.34;
     return b - 0.05 - dit * smooth(0.5, 1.5, o) * (1 - smooth(2.2, 3.6, o)) + 0.06 * smooth(2, 3.6, o);
   }
 
-  sideBank(i, sgn) {
+  sideBank(i, sgn) { if (this.geo) return 0; 
     const sd = this.def.seed + (sgn > 0 ? 11 : 29);
     const v = vnoise(i / 55, sgn * 7.7, sd) * 2 - 1;
     const A = this.theme === 'sued' ? 3.8 : this.theme === 'moor' ? 1.4 : this.theme === 'schnee' ? 1.2 : 1.7;
@@ -185,7 +210,7 @@ export class Stage {
       if (I[q] < 0) { T[q] = N0; continue; }
       const i = I[q], hw = this.hw[i], d = D[q], road = acc[q] / wac[q];
       const sd = (X - this.x[i]) * Math.cos(this.h[i]) - (Z - this.z[i]) * Math.sin(this.h[i]);
-      const u = smooth(hw + 4, clamp(Math.abs(N0 - road) * 5, 52, 106), d), bk = this.sideBank(i, sd > 0 ? 1 : -1) * smooth(hw + 2.5, hw + 8, d) * (1 - smooth(16, 42, d));
+      const u = this.geo ? smooth(hw + 3, hw + 12 + clamp(Math.abs(N0 - road) * 3, 0, 12), d) : smooth(hw + 4, clamp(Math.abs(N0 - road) * 5, 52, 106), d), bk = this.sideBank(i, sd > 0 ? 1 : -1) * smooth(hw + 2.5, hw + 8, d) * (1 - smooth(16, 42, d));
       T[q] = lerp(road, N0, u) + bk;
     }
     /* entfernte Zellen ausblenden */
@@ -208,10 +233,11 @@ export class Stage {
   }
   /* Höhe eines Netzknotens, außerhalb des Rasters geht das Gelände endlos weiter */
   node(a, b) {
-    if (a >= 0 && b >= 0 && a < this.nx && b < this.nz) return this.T[b * this.nx + a];
+    if (a >= 0 && b >= 0 && a < this.nx && b < this.nz) return this.T[b * this.nx + a]; if (this.geo) return NICK.hoehe(this.gx0 + a * this.cell, this.gz0 + b * this.cell); 
     const F = this.farT || (this.farT = new Map()), k = (a + 500000) * 1000003 + b; let y = F.get(k); if (y === undefined) { if (F.size > 90000) F.clear(); y = this.natural(this.gx0 + a * this.cell, this.gz0 + b * this.cell); F.set(k, y); } return y;
   }
-  forest(x, z) { return sat((fbm(x / 170, z / 170, this.def.seed + 40, 2) - 0.5) * 3.2 + this.rally.forest); }
+  forest(x, z) { if (this.geo) return NICK.wald(x, z);
+    return sat((fbm(x / 170, z / 170, this.def.seed + 40, 2) - 0.5) * 3.2 + this.rally.forest); }
   distAt(x, z) {
     const C = this.cell, a = Math.round((x - this.gx0) / C), b = Math.round((z - this.gz0) / C);
     if (a < 0 || b < 0 || a >= this.nx || b >= this.nz) return 999;
@@ -317,6 +343,7 @@ export class Stage {
     const wall = (kind, i0, i1, d, h) => { /* folgt der Straße in Stücken von 4 m */
       for (let i = i0; i < i1; i += 4) { const a = at(i, d), b = at(Math.min(i + 4, i1), d); if (!clear((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.35)) continue; const ya = this.height(a[0], a[1], i), yb = this.height(b[0], b[1], i + 4); this.walls.push({ kind, ax: a[0], az: a[1], ay: ya, bx: b[0], bz: b[1], by: yb, h, i, alive: true, d }); mark(a[0], a[1], 1.2); mark(b[0], b[1], 1.2); }
     };
+    if (this.geo) nickProps(this, P, R, add, at, clear, mark, free);
     /* Start, Ziel, Zwischenzeiten */
     add('gate', this.start + 4, 0, { force: true, m: -99, v: 0 }); add('gate', this.finish, 0, { force: true, m: -99, v: 1 });
     for (const s of this.splits) for (const d of [1, -1]) add('board', s, d * (this.hw[s] + 1.7), { force: true, m: 0.5, v: 0.1 });
@@ -348,7 +375,7 @@ export class Stage {
     }
     for (const c of this.crests) if (c.jump && R() < 0.8) crowd(clamp(c.s + 10, 40, n - 40), R() < 0.5 ? 1 : -1);
     /* Mauern, Zäune, Masten, Höfe */
-    let s = 120;
+    let s = this.geo ? n : 120; if (this.geo) nickBaeume(this, P, R, clear, mark, free);
     while (s < n - 160) {
       const L = Math.round(R.range(50, 150)), sd = R() < 0.5 ? 1 : -1, r = R(), i0 = Math.round(s), i1 = Math.min(n - 120, i0 + L);
       if (th === 'moor') { if (r < 0.5) { wall('mauer', i0, i1, sd * (this.hw[i0] + 2.6), 0.95); if (R() < 0.5) wall('mauer', i0, i1, -sd * (this.hw[i0] + 2.9), 0.95); } else if (r < 0.72) wall('zaun', i0, i1, sd * (this.hw[i0] + 3.2), 1.0); }
@@ -358,39 +385,56 @@ export class Stage {
       if (R() < 0.33) { const m = Math.round((i0 + i1) / 2), cnt = R.int(1, 3); for (let q = 0; q < cnt; q++) add('haus', m + q * 17 - 10, -sd * (this.hw[m] + R.range(8.5, 15)), { m: 5.5, occ: 6.5, v: R(), ry: R.pick([0, Math.PI / 2, Math.PI]) + R.range(-0.15, 0.15) }); if (th === 'wald' || th === 'schnee') add('holz', m + 28, -sd * (this.hw[m] + 4.6), { m: 2.6, occ: 2.4, v: R() }); if (R() < 0.6) add('van', m - 22, -sd * (this.hw[m] + 4.8), { m: 2, occ: 3, v: R() }); }
       s += L + R.range(30, 190);
     }
-    const pSide = R() < 0.5 ? 1 : -1; this.poles = [];
+    const pSide = R() < 0.5 ? 1 : -1; this.geo || (this.poles = []);
     let pole = null;
-    for (let i = 70; i < n - 60; i += 34) { if (vnoise(i / 420, 1.1, this.def.seed + 71) < 0.42) { pole = null; continue; } const p = add('mast', i, pSide * (this.hw[i] + 4.4 + vnoise(i / 60, 2, 5) * 2), { m: 2.5, occ: 0.6 }); if (p && pole && Math.hypot(p.x - pole.x, p.z - pole.z) < 60) this.poles.push([pole, p]); pole = p; }
+    for (let i = this.geo ? n :  70; i < n - 60; i += 34) { if (vnoise(i / 420, 1.1, this.def.seed + 71) < 0.42) { pole = null; continue; } const p = add('mast', i, pSide * (this.hw[i] + 4.4 + vnoise(i / 60, 2, 5) * 2), { m: 2.5, occ: 0.6 }); if (p && pole && Math.hypot(p.x - pole.x, p.z - pole.z) < 60) this.poles.push([pole, p]); pole = p; }
     /* Felsen */
-    const rk = th === 'sued' ? 0.30 : th === 'schnee' ? 0.10 : 0.16;
+    const rk = this.geo ? 0 :  th === 'sued' ? 0.30 : th === 'schnee' ? 0.10 : 0.16;
     for (let i = 60; i < n - 50; i += 5) for (const sg of [1, -1]) if (R() < rk) add('fels', i, sg * (this.hw[i] + R.range(1.9, 9)), { m: 1.5, occ: 0.9, scale: R.range(0.35, 1.15), v: R(), ry: R() * 6 });
     /* Bäume, Büsche, Kraut */
-    const forest = (x, z) => this.forest(x, z);
-    const kinds = { wald: ['fichte', 'kiefer', 'birke', 'fichte'], sued: ['zypresse', 'olive', 'pinie', 'olive'], moor: ['kiefer', 'eiche', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'] }[th];
+    const x0 = (i, sg) => at(i, sg * (this.hw[i] + 6));
+    if (this.geo)
+      for (let i = 12; i < n - 6; i++)
+        for (let sg of [1, -1]) {
+          let k = NICK.klasse(...x0(i, sg));
+          if (k > 5 || R() < 0.25) continue;
+          add("gras", i, sg * (this.hw[i] + R.range(0.6, 3.6)), { m: 0.4, occ: 0.1, force: !0, scale: R.range(0.35, 0.8), v: R(), ry: R() * 3 });
+        }
+    let  forest = (x, z) => this.forest(x, z);
+    const kinds = { wald: ['fichte', 'kiefer', 'birke', 'fichte'], sued: ['zypresse', 'olive', 'pinie', 'olive'], moor: ['kiefer', 'eiche', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'eiche', 'birke', 'kiefer'] }[th];
     for (let i = 12; i < n - 6; i += 2) for (const sg of [1, -1]) {
       const near = th === 'sued' ? 3.4 : 3.3;
-      for (let q = 0; q < 2; q++) {
+      for (let q = 0; q < (this.geo ? 4 : 2); q++) {
         const d = this.hw[i] + near + Math.pow(R(), 1.7) * 38, [x, z] = at(i, sg * d);
         const F = forest(x, z), pr = F * (q ? 0.42 : 0.5) * (d < this.hw[i] + 6 ? 0.6 : 1);
-        if (R() < pr) { const kv = vnoise(x / 60, z / 60, 91), k = kinds[clamp(Math.floor((kv * 0.8 + R() * 0.45) * 3.3), 0, 3)]; add(k, i, sg * d, { m: near - 0.4, occ: 1.15, scale: R.range(0.72, 1.25), v: R(), ry: R() * 3 }); }
-        else if (R() < 0.17) add(th === 'schnee' ? 'buschS' : R() < 0.5 ? 'busch' : 'farn', i, sg * (this.hw[i] + R.range(1.7, 9)), { m: 1.1, occ: 0.5, scale: R.range(0.6, 1.2), v: R(), ry: R() * 3 });
+        if (R() < pr) { const kv = vnoise(x / 60, z / 60, 91), k = this.geo
+                ? NICK.klasse(x, z) === 2
+                  ? R() < 0.88 ? "fichte" : "kiefer"
+                  : kv + R() * 0.5 > 1.04 ? "birke" : R() < 0.2 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
+                :  kinds[clamp(Math.floor((kv * 0.8 + R() * 0.45) * 3.3), 0, 3)]; add(k, i, sg * d, { m: near - 0.4, occ: 1.15, scale: R.range(0.72, 1.25), v: R(), ry: R() * 3 }); }
+        else if (R() < 0.17 && (!this.geo || F > 0)) add(th === 'schnee' ? 'buschS' : R() < 0.5 ? 'busch' : 'farn', i, sg * (this.hw[i] + R.range(1.7, 9)), { m: 1.1, occ: 0.5, scale: R.range(0.6, 1.2), v: R(), ry: R() * 3 });
       }
-      if (th !== 'schnee' && R() < 0.62) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
+      if (th !== 'schnee' && R() < 0.62 && (!this.geo || ![6, 7, 10].includes(NICK.klasse(...x0(i, sg))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
       /* tiefe Baumgruppen */
       if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }
     /* Kollisionsraster */
-    const CR = this.CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, fichteS: 0.24, birkeS: 0.18, mast: 0.17 };
+    const CR = this.CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, linde: 0.3,  fichteS: 0.24, birkeS: 0.18, mast: 0.17 };
     this.col = new Map(); this.CS = 12;
     const put = (x, z, o) => { const k = Math.floor(x / 12) * 100003 + Math.floor(z / 12); let l = this.col.get(k); if (!l) this.col.set(k, l = []); if (!l.includes(o)) l.push(o); };
-    for (const p of P) {
+    for (const o of this.waende || []) {
+      let l = Math.max(1, Math.ceil(Math.hypot(o.bx - o.ax, o.bz - o.az) / 5));
+      for (let u = 0; u <= l; u++) put(lerp(o.ax, o.bx, u / l), lerp(o.az, o.bz, u / l), o);
+    }
+    for (let  p of P) {
       let c = null;
       if (CR[p.type]) c = { t: 'c', r: CR[p.type] * p.s, h: 6, hard: 1, m: Infinity };
       else if (p.type === 'fels' && p.s > 0.5) c = { t: 'c', r: 0.62 * p.s, h: 0.75 * p.s, hard: 1, m: 1100 * p.s * p.s * p.s, rock: 1 };
       else if (p.type === 'bale') c = { t: 'c', r: 0.62, h: 1.1, hard: 0.25, m: 230, brk: 2.4 };
       else if (p.type === 'arrow') c = { t: 'c', r: 0.22, h: 1.2, hard: 0.2, m: 9, brk: 0.2 };
       else if (p.type === 'board') c = { t: 'c', r: 0.22, h: 1.2, hard: 0.2, m: 9, brk: 0.2 };
-      else if (p.type === 'holz') c = { t: 'c', r: 1.5, h: 1.7, hard: 0.9, m: Infinity };
+      else if (p.type === "pfosten") c = { t: "c", r: 0.12, h: 1, hard: 0.1, m: 5, brk: 0.15 };
+      else if (p.type ===  'holz') c = { t: 'c', r: 1.5, h: 1.7, hard: 0.9, m: Infinity };
       else if (p.type === 'van' || p.type === 'tent') c = { t: 'c', r: p.type === 'van' ? 1.5 : 1.8, h: 2, hard: 0.8, m: Infinity };
       else if (p.type === 'haus') { /* vier Wände */ const w = 4.2, l = 5.6, cs = Math.cos(p.ry), sn = Math.sin(p.ry), pt = (a, b) => [p.x + a * cs + b * sn, p.z - a * sn + b * cs]; const q = [pt(-w, -l), pt(w, -l), pt(w, l), pt(-w, l)]; for (let j = 0; j < 4; j++) { const a = q[j], b = q[(j + 1) % 4], o = { t: 's', ax: a[0], az: a[1], bx: b[0], bz: b[1], y: p.y, h: 4, hard: 1 }; for (let u = 0; u <= 1; u += 0.25) put(lerp(a[0], b[0], u), lerp(a[1], b[1], u), o); } }
       else if (p.type === 'gate') for (const sg of [1, -1]) { const [x, z] = at(p.i, sg * (this.hw[p.i] + 1.5)); put(x, z, { t: 'c', x, z, y: p.y, r: 0.3, h: 4, hard: 0.9, m: Infinity }); }
@@ -403,7 +447,7 @@ export class Stage {
   buildShade() {
     const C = this.cell, S = this.shade = new Float32Array(this.nx * this.nz), sun = this.tod.sun, q = 1 / Math.max(0.35, sun[1]);
     const k = 1; this.shadeK = k;
-    const big = { fichte: 1, kiefer: 0.8, birke: 0.7, zypresse: 0.7, olive: 0.7, pinie: 0.9, eiche: 1.1, fichteS: 1, birkeS: 0.5, haus: 1.6 };
+    const big = { fichte: 1, kiefer: 0.8, birke: 0.7, zypresse: 0.7, olive: 0.7, pinie: 0.9, eiche: 1.1, linde: 1.1,  fichteS: 1, birkeS: 0.5, haus: 1.6 };
     this.shadeSrc = [];
     for (const p of this.props) {
       const b = big[p.type]; if (!b) continue;

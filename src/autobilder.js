@@ -1,0 +1,56 @@
+/* erzeugt: je Auto Lackbild, Maske (Glas, Bremslicht, Scheinwerfer) und Felge */
+import luchs from './autos/auto_luchs.webp';
+import luchsM from './autos/auto_luchs_m.png';
+import luchsR from './autos/rad_luchs.webp';
+import faina from './autos/auto_faina.webp';
+import fainaM from './autos/auto_faina_m.png';
+import fainaR from './autos/rad_faina.webp';
+import otter from './autos/auto_otter.webp';
+import otterM from './autos/auto_otter_m.png';
+import otterR from './autos/rad_otter.webp';
+import badger from './autos/auto_badger.webp';
+import badgerM from './autos/auto_badger_m.png';
+import badgerR from './autos/rad_badger.webp';
+import tarvas from './autos/auto_tarvas.webp';
+import tarvasM from './autos/auto_tarvas_m.png';
+import tarvasR from './autos/rad_tarvas.webp';
+import stoat from './autos/auto_stoat.webp';
+import stoatM from './autos/auto_stoat_m.png';
+import stoatR from './autos/rad_stoat.webp';
+import shrew from './autos/auto_shrew.webp';
+import shrewM from './autos/auto_shrew_m.png';
+import shrewR from './autos/rad_shrew.webp';
+import lumikko from './autos/auto_lumikko.webp';
+import lumikkoM from './autos/auto_lumikko_m.png';
+import lumikkoR from './autos/rad_lumikko.webp';
+import calabrone from './autos/auto_calabrone.webp';
+import calabroneM from './autos/auto_calabrone_m.png';
+import calabroneR from './autos/rad_calabrone.webp';
+import belette from './autos/auto_belette.webp';
+import beletteM from './autos/auto_belette_m.png';
+import beletteR from './autos/rad_belette.webp';
+import skarv from './autos/auto_skarv.webp';
+import skarvM from './autos/auto_skarv_m.png';
+import skarvR from './autos/rad_skarv.webp';
+import cicala from './autos/auto_cicala.webp';
+import cicalaM from './autos/auto_cicala_m.png';
+import cicalaR from './autos/rad_cicala.webp';
+import tatzel from './autos/auto_tatzel.webp';
+import tatzelM from './autos/auto_tatzel_m.png';
+import tatzelR from './autos/rad_tatzel.webp';
+
+export const FOTO_BILD = {
+  luchs: [luchs, luchsM, luchsR],
+  faina: [faina, fainaM, fainaR],
+  otter: [otter, otterM, otterR],
+  badger: [badger, badgerM, badgerR],
+  tarvas: [tarvas, tarvasM, tarvasR],
+  stoat: [stoat, stoatM, stoatR],
+  shrew: [shrew, shrewM, shrewR],
+  lumikko: [lumikko, lumikkoM, lumikkoR],
+  calabrone: [calabrone, calabroneM, calabroneR],
+  belette: [belette, beletteM, beletteR],
+  skarv: [skarv, skarvM, skarvR],
+  cicala: [cicala, cicalaM, cicalaR],
+  tatzel: [tatzel, tatzelM, tatzelR],
+};

@@ -20,7 +20,28 @@ export const TYRES = {
 
 export const RALLIES = [
   {
-    id: 'kivimets', name: 'Kivimets', land: 'Nadelwald, Seen, Kuppen', theme: 'wald',
+    id: "nicklgut",
+      name: "Nicklgut",
+      land: "Niederbayern, 94496 Ortenburg: echte Straßen",
+      theme: "bayern",
+      surf: "schotter",
+      alt: "asphalt",
+      off: "wiese",
+      tyre: "asphalt",
+      geo: 1,
+      path: { w: [0.6, 0.8, 1.5, 2, 2, 1.4, 0.8], limit: 1.3, straight: [20, 140], s0: 0.32, crest: 0.45, width: [2.7, 3.2] },
+      hills: { a: 1, l: 560, a2: 1, l2: 150, grade: 0.3 },
+      water: 0,
+      forest: 0.5,
+      stages: [
+        { name: "Nicklgut", geo: "e1", len: 3289, seed: 94496, tod: "tag", wx: "klar", tyre: "asphalt" },
+        { name: "Eichetberg", geo: "e2", len: 4216, seed: 94497, tod: "morgen", wx: "wolkig", tyre: "schotter" },
+        { name: "Neustift", geo: "e3", len: 4769, seed: 94498, tod: "tag", wx: "wechselhaft", tyre: "asphalt" },
+        { name: "Isarhofen", geo: "e4", len: 4097, seed: 94499, tod: "abend", wx: "klar", tyre: "asphalt" },
+      ],
+    },
+    {
+      id:  'kivimets', name: 'Kivimets', land: 'Nadelwald, Seen, Kuppen', theme: 'wald',
     surf: 'schotter', off: 'wiese', tyre: 'schotter',
     path: { w: [0.2, 0.3, 0.8, 1.6, 2.4, 2.4, 1.6], limit: 1.15, straight: [25, 170], s0: 0.28, crest: 0.55, width: [2.9, 3.5] },
     hills: { a: 16, l: 420, a2: 5.5, l2: 130, grade: 0.11 }, water: 0.30, forest: 0.86,

@@ -40,7 +40,7 @@ export function rockTex(col, seed) {
 }
 /* Fahrbahn: u quer über die Straße, v längs, Alpha an den Rändern ausgefranst */
 export function roadTex(kind, seed) {
-  const S = 512, P = { schotter: [0x9b8f80, 18], staub: [0xbdb09c, 16], asphalt: [0x6c6a68, 9], schnee: [0xe3eaf2, 9], schlamm: [0x655a4f, 18] }[kind];
+  const S = 512, P = { schotter: [0x9b8f80, 18], staub: [0xbdb09c, 16], asphalt: [0x6c6a68, 9], asphaltL: [8222322, 8],  schnee: [0xe3eaf2, 9], schlamm: [0x655a4f, 18] }[kind];
   const [c, g] = base(S, P[0], P[1], seed, 8, 6), R = rng(seed), q = px(P[0]);
   const track = (u, w, col, a) => { const x = u * S, r = w * S, gr = g.createLinearGradient(x - r, 0, x + r, 0); gr.addColorStop(0, C(...col, 0)); gr.addColorStop(0.35, C(...col, a)); gr.addColorStop(0.65, C(...col, a)); gr.addColorStop(1, C(...col, 0)); g.fillStyle = gr; g.fillRect(x - r, 0, 2 * r, S); };
   if (kind === 'schotter' || kind === 'staub') {
@@ -59,12 +59,18 @@ export function roadTex(kind, seed) {
     for (let i = 0; i < 500; i++) { g.fillStyle = R() < 0.4 ? C(150, 160, 172, 0.5) : C(255, 255, 255, 0.7); g.fillRect(R() * S, R() * S, R.range(1, 2.4), R.range(1, 2)); }
   } else {
     track(0.33, 0.11, [84, 82, 80], 0.45); track(0.67, 0.11, [84, 82, 80], 0.45); track(0.05, 0.12, [164, 156, 144], 0.55); track(0.95, 0.12, [164, 156, 144], 0.55);
-    for (let i = 0; i < 14000; i++) { const k = R.range(70, 150); g.fillStyle = C(k, k * 0.98, k * 0.94, 0.45); g.fillRect(R() * S, R() * S, 1.2, 1.2); }
-    for (let i = 0; i < 5; i++) { const x = R.range(0.12, 0.75) * S, y = R() * S, w = R.range(32, 100), h = R.range(36, 120); wrap(g, S, x, y, 124, () => { g.fillStyle = C(66, 65, 66, 0.62); g.fillRect(0, 0, w, h); g.strokeStyle = C(38, 36, 36, 0.7); g.lineWidth = 1.2; g.strokeRect(0, 0, w, h); }); }
-    for (let i = 0; i < 15; i++) { let x = R() * S, y = R() * S; const pts = [[0, 0]]; let a = R() * 6, X = 0, Y = 0; for (let k = 0; k < 9; k++) { a += R.range(-0.9, 0.9); X += Math.cos(a) * 16; Y += Math.sin(a) * 16; pts.push([X, Y]); } wrap(g, S, x, y, 150, () => { g.strokeStyle = C(34, 32, 32, 0.75); g.lineWidth = 1; g.beginPath(); pts.forEach((p, j) => j ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }); }
+    for (let i = 0; i < 14000; i++) { const k = R.range(70, 150); g.fillStyle = C(k, k * 0.98, k * 0.94, 0.45); g.fillRect(R() * S, R() * S, 1.2, 1.2); } let glatt = kind === "asphaltL";
+    if (glatt) 
+    for (let i = 0; i < 1; i++) {
+        // Flickstreifen aus Bitumen, laengs
+        let x = R.range(0.15, 0.85) * 512;
+        ((g.strokeStyle = C(70, 68, 66, 0.3)), (g.lineWidth = R.range(2, 4)), g.beginPath(), g.moveTo(x, 0), g.bezierCurveTo(x + 9, 170, x - 9, 340, x, 512), g.stroke());
+      }
+    for (let i = 0; i < (glatt ? 0 : 5); i++) { const x = R.range(0.12, 0.75) * S, y = R() * S, w = R.range(32, 100), h = R.range(36, 120); wrap(g, S, x, y, 124, () => { g.fillStyle = C(66, 65, 66, 0.62); g.fillRect(0, 0, w, h); g.strokeStyle = C(38, 36, 36, 0.7); g.lineWidth = 1.2; g.strokeRect(0, 0, w, h); }); }
+    for (let i = 0; i < (glatt ? 5 : 15); i++) { let x = R() * S, y = R() * S; const pts = [[0, 0]]; let a = R() * 6, X = 0, Y = 0; for (let k = 0; k < 9; k++) { a += R.range(-0.9, 0.9); X += Math.cos(a) * 16; Y += Math.sin(a) * 16; pts.push([X, Y]); } wrap(g, S, x, y, 150, () => { g.strokeStyle = C(34, 32, 32, 0.75); g.lineWidth = 1; g.beginPath(); pts.forEach((p, j) => j ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }); }
   }
   /* Ränder ausfransen */
-  const im = g.getImageData(0, 0, S, S), d = im.data, ew = kind === 'asphalt' ? 0.055 : 0.13;
+  const im = g.getImageData(0, 0, S, S), d = im.data, ew = kind .startsWith("asphalt") ? 0.055 : 0.13;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S, e = Math.min(u, 1 - u), n = fbm(x / S * 16, y / S * 16, seed + 9, 3, 16, 16), a = smooth(ew * 0.35, ew, e + (n - 0.5) * ew * 1.5); d[(y * S + x) * 4 + 3] = a * 255; }
   /* Alpha getrennt ablegen: Farbe bleibt voll, damit nichts dunkel ausblutet */
   const t = new THREE.DataTexture(new Uint8Array(d.buffer.slice(0)), S, S, THREE.RGBAFormat); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
@@ -104,7 +110,34 @@ export function plantCanvas(kind, seed) {
     case 'kiefer': { const c = canvas(128, 256), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 40, 0, 256); gr.addColorStop(0, '#b06b3c'); gr.addColorStop(0.5, '#8c5b3d'); gr.addColorStop(1, '#574536'); g.strokeStyle = gr; g.lineWidth = 7; g.beginPath(); g.moveTo(64, 256); g.quadraticCurveTo(60 + R.range(-8, 8), 140, 64, 36); g.stroke(); g.lineWidth = 2.6; for (let i = 0; i < 9; i++) { const y = 42 + i * 9, s = i % 2 ? 1 : -1; g.strokeStyle = '#94603c'; g.beginPath(); g.moveTo(63, y + 10); g.lineTo(63 + s * R.range(18, 38), y - 3); g.stroke(); } const p = [0x3f6340, 0x4c7347, 0x345538, 0x5d8052]; for (const b of [[64, 24, 24], [40, 42, 21], [90, 40, 22], [28, 66, 17], [98, 70, 19], [62, 56, 24], [44, 88, 15], [84, 98, 13]]) leafBlob(g, R, b[0] + R.range(-4, 4), b[1], b[2], p, 1.2); return c; }
     case 'birke': return broad(R, { bark: birk, tw: 6, trunk: 0.26, depth: 4, leaves: 1, r: 15, pal: [0x688a48, 0x7a9c55, 0x567840, 0x8ea766], mark: 1, dens: 0.62, fill: [[0, 0.30, 0.20], [-0.12, 0.46, 0.17], [0.14, 0.5, 0.17]] });
     case 'birkeS': return broad(R, { bark: r => r() < 0.6 ? '#d9dbe0' : '#8f8d92', tw: 5, trunk: 0.24, depth: 5, leaves: 1, r: 8, pal: [0xdfe7f1, 0xf2f6fc, 0xb8c4d4], mark: 1, dens: 0.42 });
-    case 'eiche': return broad(R, { w: 224, bark: brown, tw: 11, trunk: 0.20, depth: 4, leaves: 1, r: 23, pal: [0x4f6a36, 0x5f7b40, 0x425a30, 0x748650], dens: 0.7, fill: [[0, 0.34, 0.27], [-0.2, 0.44, 0.19], [0.21, 0.42, 0.20]] });
+    case "linde": {
+      // Dichter Laubbaum mit geschlossener Krone (Buche, Linde, Ahorn)
+      let c = canvas(208, 256),
+        g = c.getContext("2d"),
+        p = R.pick([
+          [4615732, 5470008, 3891246, 6520903],
+          [4348464, 5337907, 3557932, 6191426],
+        ]),
+        br = (x, y, X, Y, w) => ((g.strokeStyle = R() < 0.5 ? "#5d5446" : "#6d6352"), (g.lineWidth = w), (g.lineCap = "round"), g.beginPath(), g.moveTo(x, y), g.lineTo(X, Y), g.stroke());
+      (br(104, 256, 103, 170, 9), br(103, 180, 70, 128, 5), br(103, 176, 138, 120, 5), br(103, 172, 104, 90, 6));
+      for (let k = 0; k < 34; k++) {
+        let a = R() * 6.283,
+          q = Math.sqrt(R()),
+          x = 104 + Math.cos(a) * q * 74,
+          y = 104 + Math.sin(a) * q * 82;
+        leafBlob(g, R, x, y, R.range(15, 25), p, 0.85);
+      }
+      for (let k = 0; k < 22; k++) {
+        let a = (k / 22) * 6.283 + R.range(-0.1, 0.1);
+        leafBlob(g, R, 104 + Math.cos(a) * R.range(72, 88), 106 + Math.sin(a) * R.range(78, 92), R.range(8, 15), p, 0.9);
+      }
+      // Licht von oben, Schatten unten
+      let l = g.createLinearGradient(0, 14, 0, 206);
+      (l.addColorStop(0, "rgba(214,226,140,0.20)"), l.addColorStop(0.4, "rgba(120,140,70,0.0)"), l.addColorStop(1, "rgba(8,18,12,0.46)"));
+      ((g.globalCompositeOperation = "source-atop"), (g.fillStyle = l), g.fillRect(0, 0, 208, 256), (g.globalCompositeOperation = "source-over"));
+      return c;
+    }
+    case  'eiche': return broad(R, { w: 224, bark: brown, tw: 11, trunk: 0.20, depth: 4, leaves: 1, r: 23, pal: [0x4f6a36, 0x5f7b40, 0x425a30, 0x748650], dens: 0.7, fill: [[0, 0.34, 0.27], [-0.2, 0.44, 0.19], [0.21, 0.42, 0.20]] });
     case 'olive': return broad(R, { w: 208, bark: grey, tw: 11, trunk: 0.17, depth: 3, leaves: 1, r: 25, pal: [0x788a6c, 0x8c9c7e, 0x64765a, 0xa2b096], dens: 0.75, fill: [[0, 0.50, 0.27], [-0.21, 0.58, 0.18], [0.21, 0.56, 0.18]] });
     case 'pinie': { const c = canvas(224, 256), g = c.getContext('2d'); g.lineCap = 'round'; g.strokeStyle = '#7b5a41'; g.lineWidth = 9; g.beginPath(); g.moveTo(110, 256); g.quadraticCurveTo(118, 170, 112, 100); g.stroke(); g.lineWidth = 4; for (const x of [-70, -38, 30, 66]) { g.beginPath(); g.moveTo(112, 134); g.quadraticCurveTo(112 + x * 0.5, 104, 112 + x, 78); g.stroke(); } const p = [0x51682f, 0x627a3a, 0x43572b, 0x758a46]; for (let i = 0; i < 15; i++) leafBlob(g, R, 30 + i * 11.6, 72 - Math.sin(i / 14 * 3.14) * 34 + R.range(-6, 6), 22, p, 1); return c; }
     case 'zypresse': { const c = canvas(72, 256), g = c.getContext('2d'); g.fillStyle = '#54432f'; g.fillRect(32, 220, 8, 36); const p = [0x32482c, 0x3e5733, 0x2a3e28]; for (let i = 0; i < 30; i++) { const t = i / 29; leafBlob(g, R, 36 + R.range(-3, 3), 12 + t * 218, 5 + 17 * Math.sin(Math.min(1, t * 1.35 + 0.05) * 1.75), p, 0.9); } return c; }
@@ -116,7 +149,7 @@ export function plantCanvas(kind, seed) {
 }
 export function groupCanvas(theme, seed) {
   const R = rng(seed), W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d');
-  const k = { wald: ['fichte', 'kiefer', 'birke', 'fichte', 'fichte'], sued: ['olive', 'pinie', 'zypresse', 'olive'], moor: ['eiche', 'kiefer', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'] }[theme];
+  const k = { wald: ['fichte', 'kiefer', 'birke', 'fichte', 'fichte'], sued: ['olive', 'pinie', 'zypresse', 'olive'], moor: ['eiche', 'kiefer', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'linde', 'fichte', 'linde', 'linde', 'eiche'] }[theme];
   const im = {}; for (const q of new Set(k)) im[q] = [plantCanvas(q, seed + 3), plantCanvas(q, seed + 8)];
   for (let row = 0; row < 3; row++) { const n = 9 - row; for (let i = 0; i < n; i++) { const s = R.pick(im[R.pick(k)]), h = R.range(150, 225) * (0.86 + row * 0.07), w = s.width / s.height * h; g.globalAlpha = 1; g.drawImage(s, (i + 0.5) / n * (W - 70) + 35 - w / 2 + R.range(-14, 14), H - h, w, h); } g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(20,28,24,${0.26 - row * 0.11})`; if (row < 2) g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
   return c;
@@ -131,7 +164,7 @@ export function fanCanvas() { const c = canvas(928, 424); if (fanImg) c.getConte
 export const ATLAS = { size: 512, wandA: [0, 0, 192, 128], wandB: [192, 0, 192, 128], dach: [384, 0, 128, 128], tuer: [0, 128, 64, 96], holz: [64, 128, 128, 96], enden: [192, 128, 96, 96], fels: [288, 128, 96, 96], heu: [384, 128, 128, 96], pfeilL: [0, 224, 96, 64], pfeilR: [96, 224, 96, 64], start: [0, 288, 512, 56], ziel: [0, 344, 512, 56], mauer: [0, 400, 256, 72], metall: [256, 400, 128, 72], band: [384, 400, 128, 32], tafel: [192, 224, 96, 64], plane: [288, 224, 112, 64], van: [400, 224, 112, 64], brett: [384, 432, 128, 40], dunkel: [0, 480, 32, 32], weiss: [32, 480, 32, 32], rot: [64, 480, 32, 32], bandeA: [96, 480, 208, 32], bandeB: [304, 480, 208, 32] };
 export function atlasCanvas(theme) {
   const S = 512, c = canvas(S, S), g = c.getContext('2d'), R = rng(77);
-  const T = { wald: { w: 0x8e3b2c, f: '#efe8d8', d: 0x4c4640 }, sued: { w: 0xd8cfc0, f: '#5e7f86', d: 0xb4623f }, moor: { w: 0xc9c7bd, f: '#3d4a44', d: 0x5c6168 }, schnee: { w: 0x6d4a33, f: '#e8e2d2', d: 0xe9f0f8 } }[theme];
+  const T = { wald: { w: 0x8e3b2c, f: '#efe8d8', d: 0x4c4640 }, sued: { w: 0xd8cfc0, f: '#5e7f86', d: 0xb4623f }, moor: { w: 0xc9c7bd, f: '#3d4a44', d: 0x5c6168 }, schnee: { w: 0x6d4a33, f: '#e8e2d2', d: 0xe9f0f8 }, bayern: { w: 0xdfd4cb, f: '#efe8d8', d: 0x8e4e3a } }[theme];
   const noise = (r, col, amp) => { const [n] = base(64, col, amp, 3 + r[0], 8, 3); g.drawImage(n, r[0], r[1], r[2], r[3]); };
   for (const [k, two] of [['wandA', 0], ['wandB', 1]]) {
     const r = ATLAS[k]; noise(r, T.w, 14); g.save(); g.beginPath(); g.rect(...r); g.clip();
@@ -145,12 +178,12 @@ export function atlasCanvas(theme) {
   r = ATLAS.tuer; g.fillStyle = T.f; g.fillRect(...r); g.fillStyle = theme === 'sued' ? '#4f6a55' : '#5b4431'; g.fillRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 6); g.fillStyle = 'rgba(0,0,0,0.3)'; for (let y = 14; y < 90; y += 26) g.fillRect(r[0] + 14, r[1] + y, 36, 18);
   r = ATLAS.holz; noise(r, 0x6d543a, 22); for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '30,22,14' : '170,140,100'},0.3)`; g.fillRect(r[0] + R() * 100, r[1] + R() * r[3], R.range(14, 60), 1.4); }
   r = ATLAS.enden; g.fillStyle = '#3a2d20'; g.fillRect(...r); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const X = r[0] + 12 + x * 24, Y = r[1] + 12 + y * 24; g.fillStyle = '#5c452f'; g.beginPath(); g.arc(X, Y, 11.6, 0, 7); g.fill(); g.fillStyle = R.pick(['#d1ac76', '#c49a64', '#dcbc8a']); g.beginPath(); g.arc(X, Y, 9.6, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,80,40,0.55)'; g.lineWidth = 1; for (const q of [3, 6]) { g.beginPath(); g.arc(X, Y, q, 0, 7); g.stroke(); } }
-  r = ATLAS.fels; noise(r, { wald: 0x85837c, sued: 0xa89e90, moor: 0x77796f, schnee: 0x8b919b }[theme], 40); for (let i = 0; i < 16; i++) { g.strokeStyle = 'rgba(30,28,26,0.4)'; g.beginPath(); const X = r[0] + R() * 90, Y = r[1] + R() * 90; g.moveTo(X, Y); g.lineTo(X + R.range(-20, 20), Y + R.range(-14, 14)); g.stroke(); } if (theme === 'schnee') { g.fillStyle = 'rgba(240,246,253,0.95)'; g.fillRect(r[0], r[1], r[2], 34); }
+  r = ATLAS.fels; noise(r, { wald: 0x85837c, sued: 0xa89e90, moor: 0x77796f, schnee: 0x8b919b , bayern: 11116175  }[theme], 40); for (let i = 0; i < 16; i++) { g.strokeStyle = 'rgba(30,28,26,0.4)'; g.beginPath(); const X = r[0] + R() * 90, Y = r[1] + R() * 90; g.moveTo(X, Y); g.lineTo(X + R.range(-20, 20), Y + R.range(-14, 14)); g.stroke(); } if (theme === 'schnee') { g.fillStyle = 'rgba(240,246,253,0.95)'; g.fillRect(r[0], r[1], r[2], 34); }
   r = ATLAS.heu; noise(r, 0xc4a553, 26); for (let i = 0; i < 260; i++) { g.strokeStyle = R() < 0.5 ? 'rgba(236,212,136,0.6)' : 'rgba(110,84,34,0.5)'; g.beginPath(); const X = r[0] + R() * 120, Y = r[1] + R() * 90; g.moveTo(X, Y); g.lineTo(X + R.range(-8, 8), Y + R.range(-4, 4)); g.stroke(); }
   for (const [k, s] of [['pfeilL', 1], ['pfeilR', -1]]) { r = ATLAS[k]; g.save(); g.beginPath(); g.rect(...r); g.clip(); g.fillStyle = '#f2e24a'; g.fillRect(...r); g.fillStyle = '#1f2126'; g.translate(r[0] + 48, r[1] + 32); g.scale(s, 1); for (const o of [-26, 14]) { g.beginPath(); g.moveTo(o + 14, -26); g.lineTo(o - 10, 0); g.lineTo(o + 14, 26); g.lineTo(o + 26, 26); g.lineTo(o + 3, 0); g.lineTo(o + 26, -26); g.fill(); } g.restore(); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [k, t, a, b] of [['start', 'START', '#2d7a4f', '#f6f1e2'], ['ziel', 'ZIEL', '#d4452b', '#f6f1e2']]) { r = ATLAS[k]; g.fillStyle = a; g.fillRect(...r); g.fillStyle = 'rgba(0,0,0,0.14)'; for (let x = 0; x < 512; x += 40) { g.beginPath(); g.moveTo(x, r[1] + 56); g.lineTo(x + 22, r[1] + 56); g.lineTo(x + 42, r[1]); g.lineTo(x + 20, r[1]); g.fill(); } g.fillStyle = b; g.font = 'italic 800 46px "Saira Extra Condensed", sans-serif'; g.fillText(t, 256, r[1] + 31); g.font = 'italic 700 26px "Saira Extra Condensed", sans-serif'; g.fillText('McKENNA\u2019S', 92, r[1] + 30); g.fillText('RALLYE 1995', 420, r[1] + 30); }
-  r = ATLAS.mauer; const mc = { wald: 0x7f7a70, sued: 0xb3aa9b, moor: 0x7d7d73, schnee: 0x858a92 }[theme]; g.fillStyle = C(...px(mc).map(v => v * 0.45)); g.fillRect(...r); for (let y = 0; y < 5; y++) { let x = -R() * 20; while (x < 256) { const w = R.range(14, 36), k9 = R.range(0.74, 1.16), q = px(mc).map(v => v * k9); g.save(); g.beginPath(); g.rect(...r); g.clip(); g.fillStyle = C(...q); g.fillRect(x + 1, r[1] + y * 14.4 + 1, w - 2, 12.2); g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(x + 1, r[1] + y * 14.4 + 1, w - 2, 2.4); g.restore(); x += w; } } if (theme === 'schnee') { g.fillStyle = '#eef4fb'; g.fillRect(r[0], r[1], r[2], 12); }
+  r = ATLAS.mauer; const mc = { wald: 0x7f7a70, sued: 0xb3aa9b, moor: 0x7d7d73, schnee: 0x858a92 , bayern: 11445655  }[theme]; g.fillStyle = C(...px(mc).map(v => v * 0.45)); g.fillRect(...r); for (let y = 0; y < 5; y++) { let x = -R() * 20; while (x < 256) { const w = R.range(14, 36), k9 = R.range(0.74, 1.16), q = px(mc).map(v => v * k9); g.save(); g.beginPath(); g.rect(...r); g.clip(); g.fillStyle = C(...q); g.fillRect(x + 1, r[1] + y * 14.4 + 1, w - 2, 12.2); g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(x + 1, r[1] + y * 14.4 + 1, w - 2, 2.4); g.restore(); x += w; } } if (theme === 'schnee') { g.fillStyle = '#eef4fb'; g.fillRect(r[0], r[1], r[2], 12); }
   r = ATLAS.metall; const gm = g.createLinearGradient(0, r[1], 0, r[1] + 72); ['#aab0b4', '#dfe3e5', '#878d92', '#c9ced1', '#757b80'].forEach((q, i) => gm.addColorStop(i / 4, q)); g.fillStyle = gm; g.fillRect(...r); for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(120,70,40,0.25)'; g.fillRect(r[0] + R() * 122, r[1] + R() * 60, R.range(1, 6), R.range(2, 12)); }
   r = ATLAS.band; for (let x = 0; x < 128; x += 16) { g.fillStyle = (x / 16) % 2 ? '#f4f0e4' : '#d4452b'; g.fillRect(r[0] + x, r[1], 16, 32); }
   r = ATLAS.tafel; g.fillStyle = '#f0ead8'; g.fillRect(...r); g.fillStyle = '#d4452b'; g.beginPath(); g.arc(r[0] + 48, r[1] + 32, 25, 0, 7); g.fill(); g.fillStyle = '#f0ead8'; g.beginPath(); g.arc(r[0] + 48, r[1] + 32, 18, 0, 7); g.fill(); g.fillStyle = '#22252b'; g.fillRect(r[0] + 46, r[1] + 19, 4, 14); g.fillRect(r[0] + 46, r[1] + 30, 12, 4);
@@ -158,7 +191,7 @@ export function atlasCanvas(theme) {
   r = ATLAS.van; g.fillStyle = '#d9d6cc'; g.fillRect(...r); g.fillStyle = '#20262e'; g.fillRect(r[0] + 4, r[1] + 9, 22, 20); g.fillRect(r[0] + 32, r[1] + 9, 26, 18); g.fillStyle = '#d4452b'; g.fillRect(r[0], r[1] + 37, 112, 8); g.fillStyle = '#2d7a4f'; g.fillRect(r[0], r[1] + 45, 112, 3); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(r[0] + 29, r[1] + 4, 1.4, 56); g.fillRect(r[0] + 62, r[1] + 4, 1.4, 56);
   r = ATLAS.brett; noise(r, 0x8d7a5e, 26); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(r[0], r[1] + 19, 128, 2);
   g.fillStyle = '#23211f'; g.fillRect(...ATLAS.dunkel); g.fillStyle = '#efeadd'; g.fillRect(...ATLAS.weiss); g.fillStyle = '#c93f28'; g.fillRect(...ATLAS.rot);
-  for (const [k, t, a, b, e] of [['bandeA', 'McKENNA\u2019S  RALLYE 1995', '#efeadd', '#b83222', '#2d6a8a'], ['bandeB', 'BRUMM      TIRIL      BRUMM', '#2b6b48', '#f3edda', '#e0a52c']]) { r = ATLAS[k]; g.fillStyle = a; g.fillRect(...r); g.fillStyle = e; g.fillRect(r[0], r[1] + 28, r[2], 4); g.fillStyle = b; g.font = 'italic 800 25px "Saira Extra Condensed", sans-serif'; g.fillText(t, r[0] + r[2] / 2, r[1] + 15); }
+  for (const [k, t, a, b, e] of [['bandeA', 'McKENNA\u2019S  RALLYE 1995', '#efeadd', '#b83222', '#2d6a8a'], ['bandeB', "MICHELIN    CASTROL    BOSCH", '#2b6b48', '#f3edda', '#e0a52c']]) { r = ATLAS[k]; g.fillStyle = a; g.fillRect(...r); g.fillStyle = e; g.fillRect(r[0], r[1] + 28, r[2], 4); g.fillStyle = b; g.font = 'italic 800 25px "Saira Extra Condensed", sans-serif'; g.fillText(t, r[0] + r[2] / 2, r[1] + 15); }
   return c;
 }
 
@@ -179,9 +212,9 @@ export function skyCanvas(theme, tod, seed) {
   g.putImageData(im, 0, 0);
   const R = rng(seed); if (tod === 'nacht') { for (let i = 0; i < 520; i++) { g.fillStyle = C(220, 228, 255, R.range(0.25, 0.95)); g.fillRect(R() * W, R() * H * 0.72, R() < 0.12 ? 2 : 1.1, 1.1); } for (let k = 0; k < 3; k++) for (let x = 0; x < W; x += 3) { const y = H * 0.38 + Math.sin(x / W * 6.283 * (1 + k) + k * 2) * 26 + k * 12, h = 60 + 46 * vnoise(x / 14, k, 3), a = 0.13 * smooth(0.35, 0.8, vnoise(x / W * 6, k * 3, 8, 6)); const gr = g.createLinearGradient(0, y - h, 0, y); gr.addColorStop(0, C(70, 200, 160, 0)); gr.addColorStop(0.8, C(110, 230, 170, a)); gr.addColorStop(1, C(110, 230, 170, 0)); g.fillStyle = gr; g.fillRect(x, y - h, 3, h); } }
   /* Bergketten im Dunst */
-  const mt = { wald: [[14, 0.7], [9, 0.45]], sued: [[62, 0.60], [38, 0.42], [20, 0.26]], moor: [[40, 0.55], [22, 0.3]], schnee: [[66, 0.5], [36, 0.3]] }[theme], hz = q.hor, tint = { wald: [70, 96, 92], sued: [112, 114, 120], moor: [92, 98, 88], schnee: [176, 192, 214] }[theme], nk = tod === 'nacht' || tod === 'dichtN' ? 0.18 : tod === 'abend' || tod === 'dichtA' ? 0.8 : 1;
+  const mt = { wald: [[14, 0.7], [9, 0.45]], sued: [[62, 0.60], [38, 0.42], [20, 0.26]], moor: [[40, 0.55], [22, 0.3]], schnee: [[66, 0.5], [36, 0.3]], bayern: [[24, 0.66], [13, 0.42]] }[theme], hz = q.hor, tint = { wald: [70, 96, 92], sued: [112, 114, 120], moor: [92, 98, 88], schnee: [176, 192, 214] , bayern: [78, 100, 92]  }[theme], nk = tod === 'nacht' || tod === 'dichtN' ? 0.18 : tod === 'abend' || tod === 'dichtA' ? 0.8 : 1;
   mt.forEach(([h, mix], k) => { for (let x = 0; x < W; x++) { const n = fbm(x / W * 8, k * 9.1, seed + 60, 6, 8), y = H - 6 - h * (0.25 + 1.25 * n * n * 1.6), col = [0, 1, 2].map(j => lerp(tint[j] * nk, hz[j], mix)); g.fillStyle = C(...col); g.fillRect(x, y, 1, H - y); if (theme === 'schnee' || (theme === 'sued' && k === 0)) { const s2 = fbm(x / W * 64, k + 4, seed, 3, 64); g.fillStyle = C(...hz.map(v => Math.min(255, v * 1.05)), theme === 'schnee' ? 0.75 : 0.18); g.fillRect(x, y, 1, h * 0.35 * s2); } } });
-  if (theme === 'wald' || theme === 'moor') for (let x = 0; x < W; x += 2) { const h = 5 + 6 * vnoise(x / 4, 1, seed, 256) + 5 * vnoise(x / 40, 5, seed), col = tint.map((v, j) => lerp(v * 0.72 * nk, hz[j], 0.32)); g.fillStyle = C(...col); g.fillRect(x, H - h, 2.2, h); }
+  if (theme === 'wald' || theme === 'moor' || theme === "bayern" ) for (let x = 0; x < W; x += 2) { const h = 5 + 6 * vnoise(x / 4, 1, seed, 256) + 5 * vnoise(x / 40, 5, seed), col = tint.map((v, j) => lerp(v * 0.72 * nk, hz[j], 0.32)); g.fillStyle = C(...col); g.fillRect(x, H - h, 2.2, h); }
   return { c, hor: q.hor.map(v => v / 255), mid: q.mid.map(v => v / 255), top: q.top.map(v => v / 255) };
 }
 export function waterTex() { const S = 128, [c, g] = base(S, 0x5a7480, 14, 5, 8, 4), R = rng(4); for (let i = 0; i < 220; i++) { g.strokeStyle = R() < 0.5 ? 'rgba(200,220,228,0.25)' : 'rgba(30,48,58,0.25)'; const x = R() * S, y = R() * S, l = R.range(6, 22); wrap(g, S, x, y, 24, () => { g.beginPath(); g.moveTo(-l / 2, 0); g.quadraticCurveTo(0, -2, l / 2, 0); g.stroke(); }); } return toTex(c); }

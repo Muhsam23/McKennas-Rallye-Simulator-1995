@@ -1,0 +1,111 @@
+# Quellen und Lizenzen
+
+Nicht kommerzielles Fanprojekt. Marken- und Sponsorennamen gehören ihren jeweiligen Inhabern.
+Fotos, Geodaten und Klänge wurden zugeschnitten, entzerrt, eingefärbt oder neu zusammengesetzt.
+Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stammt (SA: Weitergabe unter gleichen Bedingungen, NC: nicht kommerziell).
+
+## Strecke Nicklgut
+
+- [Luftbild DOP20, Geländemodell DGM1, Gebäude LoD2 (bearbeitet)](https://geodaten.bayern.de/opengeodata/) – Bayerische Vermessungsverwaltung – www.geodaten.bayern.de – CC BY 4.0
+- [Straßen, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
+## Subaru Impreza 555
+
+- [1996 Subaru Impreza World Rally Championship Car (49379464848)](https://commons.wikimedia.org/wiki/File:1996_Subaru_Impreza_World_Rally_Championship_Car_%2849379464848%29.jpg) – David Merrett from Daventry, England – CC BY 2.0
+- [Colin McRae's 1995 World Championship winning Subaru Impreza](https://www.flickr.com/photos/40628036@N00/2811134882) – bjmullan – CC BY-SA 2.0
+- [Colin McRae's 1995 World Championship winning Subaru Impreza](https://www.flickr.com/photos/40628036@N00/2810299281) – bjmullan – CC BY-SA 2.0
+
+## Lancia Delta Integrale
+
+- [Lancia Delta (35695183843)](https://commons.wikimedia.org/wiki/File:Lancia_Delta_%2835695183843%29.jpg) – Thomas Vogt from Paderborn, Deutschland – CC BY-SA 2.0
+- [Rally Bohemia 2012 (historic show, SS24 Sychrov) - Lancia HF Integrale](https://commons.wikimedia.org/wiki/File:Rally_Bohemia_2012_%28historic_show,_SS24_Sychrov%29_-_Lancia_HF_Integrale.JPG) – Miloslav Rejha – CC BY-SA 3.0
+- [Autoitalia Brooklands 30th April 2011 DSC 5621 (5673840052)](https://commons.wikimedia.org/wiki/File:Autoitalia_Brooklands_30th_April_2011_DSC_5621_%285673840052%29.jpg) – Tony Harrison from Farnborough, UK – CC BY-SA 2.0
+
+## Citroën Saxo Kit Car
+
+- [Cuglieri-La Madonnina 2009 78](https://commons.wikimedia.org/wiki/File:Cuglieri-La_Madonnina_2009_78.jpg) – Lou6977 – CC BY-SA 4.0
+- [Cuglieri-La Madonnina 2009 79](https://commons.wikimedia.org/wiki/File:Cuglieri-La_Madonnina_2009_79.jpg) – Lou6977 – CC BY-SA 4.0
+
+## Opel Kadett GT/E
+
+- [Opel Kadett GTE, ADAC Deutschland Klassik 2025, Heddesheim (20250726-P1048630)](https://commons.wikimedia.org/wiki/File:Opel_Kadett_GTE,_ADAC_Deutschland_Klassik_2025,_Heddesheim_%2820250726-P1048630%29.jpg) – Matti Blume – CC BY-SA 4.0
+- [204 SENECI ANGELO TOBIA CIATTI LUISA 8° OPEL KADETT GTE SCUDERIA BRESCIA CORSE A.S.D](https://www.flickr.com/photos/43788191@N00/48219407522) – Uberto – CC BY-NC-SA 2.0
+- [Opel Kadett GT/E - M. Robert](https://www.flickr.com/photos/27067946@N00/14254731756) – jfhweb – CC BY-NC-SA 2.0
+
+## Peugeot 205 T16
+
+- [Peugeot 205 Turbo 16 Rallye Evo1 01](https://commons.wikimedia.org/wiki/File:Peugeot_205_Turbo_16_Rallye_Evo1_01.jpg) – Arnaud 25 – CC BY-SA 4.0
+- [Peugeot 205 T16 (2)](https://commons.wikimedia.org/wiki/File:Peugeot_205_T16_%282%29.jpg) – Jorjum – CC BY-SA 3.0
+- [Peugeot 205 T16 (9)](https://commons.wikimedia.org/wiki/File:Peugeot_205_T16_%289%29.jpg) – Jorjum – CC BY-SA 3.0
+
+## Mini Cooper S
+
+- [Mini Cooper S (9168904261)](https://commons.wikimedia.org/wiki/File:Mini_Cooper_S_%289168904261%29.jpg) – order_242 from Chile – CC BY-SA 2.0
+- [1963 Morris Mini Cooper S Monte Carlo Rally](https://commons.wikimedia.org/wiki/File:1963_Morris_Mini_Cooper_S_Monte_Carlo_Rally.jpg) – Calreyn88 – CC BY-SA 4.0
+
+## Alpine A110
+
+- [Paris - Retromobile 2012 - Renault Alpine - 017](https://commons.wikimedia.org/wiki/File:Paris_-_Retromobile_2012_-_Renault_Alpine_-_017.jpg) – Thesupermat – CC BY-SA 3.0
+- [Paris - Retromobile 2012 - Renault Alpine - 019](https://commons.wikimedia.org/wiki/File:Paris_-_Retromobile_2012_-_Renault_Alpine_-_019.jpg) – Thesupermat – CC BY-SA 3.0
+- [10 Renault Alpine A110 1600 S](https://commons.wikimedia.org/wiki/File:10_Renault_Alpine_A110_1600_S.jpg) – Herodotptlomeu – CC BY-SA 4.0
+
+## Lancia Stratos HF
+
+- [Lancia Stratos - Flickr - andrewbasterfield](https://commons.wikimedia.org/wiki/File:Lancia_Stratos_-_Flickr_-_andrewbasterfield.jpg) – Andrew Basterfield – CC BY-SA 2.0
+- [Xornada de portas abertas do ciclo de automoción do instituto da Xunqueira (98013)](https://commons.wikimedia.org/wiki/File:Xornada_de_portas_abertas_do_ciclo_de_automoci%C3%B3n_do_instituto_da_Xunqueira_%2898013%29.jpg) – Estevoaei – CC BY-SA 4.0
+
+## Ford Escort RS1800
+
+- [Ford Escort RS1800 (1975)](https://commons.wikimedia.org/wiki/File:Ford_Escort_RS1800_%281975%29.jpg) – Andrea Boano – CC BY 4.0
+- [DSC 0120 (10859620855)](https://commons.wikimedia.org/wiki/File:DSC_0120_%2810859620855%29.jpg) – Darren Garlick – CC BY-SA 2.0
+- [Castelo Branco Classic Auto DSC 2488 (17533054421)](https://commons.wikimedia.org/wiki/File:Castelo_Branco_Classic_Auto_DSC_2488_%2817533054421%29.jpg) – _morgado – CC BY 2.0
+
+## Audi quattro
+
+- [Audi Quattro A2 (1984) (52566757588)](https://commons.wikimedia.org/wiki/File:Audi_Quattro_A2_%281984%29_%2852566757588%29.jpg) – Charles from Port Chester, New York – CC BY 2.0
+- [Audi quattro A2 Group B model year 1983](https://commons.wikimedia.org/wiki/File:Audi_quattro_A2_Group_B_model_year_1983.jpg) – Audi Sverige – CC BY 3.0
+
+## Lancia 037
+
+- [Lancia 037 Martini rear](https://commons.wikimedia.org/wiki/File:Lancia_037_Martini_rear.jpg) – Vllmtt – CC BY-SA 4.0
+- [6rallyuk037](https://commons.wikimedia.org/wiki/File:6rallyuk037.jpg) – Lfvissimi – CC BY-SA 4.0
+- [Espiritu de montjuic-2012 (2)](https://commons.wikimedia.org/wiki/File:Espiritu_de_montjuic-2012_%282%29.JPG) – Alberto-g-rovi – CC BY-SA 3.0
+
+## Porsche 911 SC RS
+
+- [1984 Porsche 911 SCRS Rothmans Racing at the FOS21](https://commons.wikimedia.org/wiki/File:1984_Porsche_911_SCRS_Rothmans_Racing_at_the_FOS21.jpg) – MrWalkr – CC BY-SA 4.0
+- [2006FOS Porsche911rally](https://commons.wikimedia.org/wiki/File:2006FOS_Porsche911rally.jpg) – Brian Snelson from Hockley, Essex, England – CC BY 2.0
+
+## MG Metro 6R4
+
+- [1985 MG Metro 6R4 3.0 Front](https://commons.wikimedia.org/wiki/File:1985_MG_Metro_6R4_3.0_Front.jpg) – Vauxford – CC BY-SA 4.0
+- [Metro 6r4 rally car at the British motoring heritage museum gaydon](https://commons.wikimedia.org/wiki/File:Metro_6r4_rally_car_at_the_British_motoring_heritage_museum_gaydon.jpg) – Paul brown from england – CC BY-SA 2.0
+- [Metro 6r4 rally car at the British motoring heritage museum gaydon (1)](https://commons.wikimedia.org/wiki/File:Metro_6r4_rally_car_at_the_British_motoring_heritage_museum_gaydon_%281%29.jpg) – Paul brown from england – CC BY-SA 2.0
+
+## Begleitfahrzeuge (VW T3, VW T4)
+
+- [1980 Volkswagen T3 Kleinbus (16785843881)](https://commons.wikimedia.org/wiki/File:1980_Volkswagen_T3_Kleinbus_%2816785843881%29.jpg) – Niels de Wit from Lunteren, The Netherlands – CC BY 2.0
+- [1990 Volkswagen Multivan (12881834245)](https://commons.wikimedia.org/wiki/File:1990_Volkswagen_Multivan_%2812881834245%29.jpg) – Kieran White from Manchester, England – CC BY 2.0
+- [Bilen](https://commons.wikimedia.org/wiki/File:Bilen.jpg) – Jero27 – CC BY 3.0
+- [Elbriot 2014 – DRK Altona Einsatzleitung 01](https://commons.wikimedia.org/wiki/File:Elbriot_2014_%E2%80%93_DRK_Altona_Einsatzleitung_01.jpg) – Frank Schwichtenberg – CC BY-SA 3.0
+- [FCB-Kleinbus](https://commons.wikimedia.org/wiki/File:FCB-Kleinbus.JPG) – Mattes – Public domain
+- [Radio Bremen VW Transporter](https://commons.wikimedia.org/wiki/File:Radio_Bremen_VW_Transporter.jpg) – Pujanak – Public domain
+
+## Zuschauer
+
+- [2026-05-16 Moscow motorcycle parade, spectators (Gesichter weichgezeichnet)](https://commons.wikimedia.org) – Retired electrician – CC0 1.0
+
+## Klang
+
+- [Motoren (Stunt Rally 3, erzeugt mit engine-sim)](https://github.com/stuntrally/stuntrally3) – CryHam – CC BY 4.0
+- [Blech, Schrammen, Erde, Schaltung (Freesound, über Stunt Rally)](https://freesound.org/people/Halleck/) – Halleck – CC BY 4.0
+- [Aufprall (Freesound, über Stunt Rally)](https://github.com/stuntrally/stuntrally3) – Artninja, CGEffex – CC BY 4.0
+- [Aufprall (Freesound, über Stunt Rally)](https://github.com/stuntrally/stuntrally3) – barrigan, The_Matt_Freeman – CC BY 3.0
+- [Wasser und Matsch (Freesound, über Stunt Rally)](https://freesound.org/people/CGEffex/sounds/98335/) – CGEffex, justinbw – CC BY 4.0
+- [Turbolader nach fuchslienshroud.wav (Freesound, über Stunt Rally)](https://freesound.org/people/shimsewn/sounds/87606/) – shimsewn, CryHam – CC BY 4.0
+- [Schotter, Gras, Reifenquietschen, Federung (über Stunt Rally)](https://vdrift.net) – VDrift – GPL
+- [Schnee, Eis, Regen, Sturm, Donner, Wischer, Steinschlag, Jubel (Freesound)](https://freesound.org) – Bidone, Magdaadga, CHallSmith, Berwitz, Tristan, DBlover, csengeri, Yoyodaman234, kev_durr, qubodup, kyles – CC0 1.0
+
+## Technik
+
+- [three.js](https://threejs.org) – MIT

@@ -90,3 +90,4 @@ export function fmtTime(t, dec = 2) {
 export function fmtDelta(d) { return (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2).replace('.', ','); }
 export const hex = c => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 export const rgb = (c, k = 1) => `rgb(${Math.round(clamp(c[0] * k, 0, 1) * 255)},${Math.round(clamp(c[1] * k, 0, 1) * 255)},${Math.round(clamp(c[2] * k, 0, 1) * 255)})`;
+export const HANDY = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
