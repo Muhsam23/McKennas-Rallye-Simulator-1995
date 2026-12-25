@@ -1,16 +1,21 @@
-/* Nicklgut (94496 Ortenburg): Gelände, Luftbild und Landnutzung der echten Gegend rund um die vier Etappen.
+/* Nicklgut (94496 Ortenburg): Gelände, Luftbild und Landnutzung der echten Gegend rund um die Etappen, je Gebiet 5,2 km im Quadrat.
    Daten: Bayerische Vermessungsverwaltung (www.geodaten.bayern.de, CC BY 4.0) und OpenStreetMap (ODbL). */
 import * as THREE from 'three';
-import binUrl from './nicklgut.bin';
-import bildUrl from './nicklgut.webp';
+import nickBin from './nicklgut.bin';
+import nickWebp from './nicklgut.webp';
+import hausBin from './hausbach.bin';
+import hausWebp from './hausbach.webp';
+import schlossBin from './schloss.bin';
+import schlossWebp from './schloss.webp';
 import { HANDY, clamp, lerp, vnoise } from './util.js';
 import { canvas } from './tex.js';
 import { RAD } from './stage.js';
 
-export const NICK = {
-  roh: binUrl,
-  bild: bildUrl,
+const gebiet = (roh, bild, o = {}) => ({
+  roh,
+  bild,
   ok: 0,
+  ...o,
   async laden() {
     const s = atob(this.roh.slice(this.roh.indexOf(',') + 1)),
       b = new Uint8Array(s.length);
@@ -89,6 +94,8 @@ export const NICK = {
     this.ok = 1;
   },
   tex() {
+    /* nur das Luftbild des aktiven Gebiets im Grafikspeicher halten */
+    for (const k in KARTEN) if (KARTEN[k] !== this && KARTEN[k].t) KARTEN[k].t.dispose();
     if (this.t) return this.t;
     let q = this.img;
     if (HANDY) {
@@ -127,6 +134,40 @@ export const NICK = {
   wald(x, z) {
     const k = this.klasse(x, z);
     return k === 2 || k === 3 ? 1 : 0;
+  },
+  // Hof- und Marktflächen grau statt erdig
+  hof(x, z) {
+    if (!this.pflaster) return 0;
+    const { gx0, gz0, c, nx, nz } = this.J;
+    if (!this.HK) {
+      const F = (this.HK = new Uint8Array(nx * nz));
+      for (let k = 0; k < F.length; k++) F[k] = this.K[k] === 6 || this.K[k] === 10 ? 1 : 0;
+      for (const h of this.haeuser) {
+        const r = Math.min(h.r, 25) + 9;
+        for (let b = Math.ceil((h.z - r - gz0) / c); b <= (h.z + r - gz0) / c; b++)
+          for (let a = Math.ceil((h.x - r - gx0) / c); a <= (h.x + r - gx0) / c; a++) if (a >= 0 && b >= 0 && a < nx && b < nz && Math.hypot(gx0 + a * c - h.x, gz0 + b * c - h.z) < r) F[b * nx + a] = 1;
+      }
+    }
+    const a = Math.round((x - gx0) / c),
+      b = Math.round((z - gz0) / c);
+    return a < 0 || b < 0 || a >= nx || b >= nz ? 0 : this.HK[b * nx + a];
+  },
+  // Blickachse zum Schloss: Baum der Höhe h würde es verdecken
+  sperrt(st, x, z, h) {
+    const b = this.blick;
+    if (!b) return false;
+    this.ziel ??= st.height(b.x, b.z, -1) + b.h;
+    const y = st.height(x, z, -1) + h;
+    for (const i of b.von) {
+      const ex = b.x - st.x[i],
+        ez = b.z - st.z[i],
+        l = Math.hypot(ex, ez),
+        t = ((x - st.x[i]) * ex + (z - st.z[i]) * ez) / l;
+      if (t < 4 || t > l - 8) continue;
+      const q = Math.abs((x - st.x[i]) * ez - (z - st.z[i]) * ex) / l;
+      if (q < 3 + (b.r * t) / l && y > st.y[i] + 1.4 + ((this.ziel - st.y[i] - 1.4) * t) / l) return true;
+    }
+    return false;
   },
   // Etappe: Weg, Kurvenliste, Breite, Belag
   weg(def) {
@@ -234,10 +275,14 @@ export const NICK = {
     els.push({ t: 's', len: n - s, s0: s, s1: n });
     return { path: { n, k, x, z, h }, els, y, w, al };
   },
-};
+});
+
+export const KARTEN = { nicklgut: gebiet(nickBin, nickWebp), hausbach: gebiet(hausBin, hausWebp, { pflaster: 1 }), schloss: gebiet(schlossBin, schlossWebp, { pflaster: 1, stadt: 1, blick: { x: -112, z: -1179, h: 9, r: 26, von: [262, 280, 300, 340, 400, 470, 540, 610, 680, 860, 890, 920] } }) };
+export const ladeKarten = () => Promise.all(Object.values(KARTEN).map(k => k.laden()));
 
 export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
-  const J = NICK.J,
+  const NICK = st.nick,
+    J = NICK.J,
     n = st.n;
   // Haeuser: Grundriss freihalten, Waende als Hindernisse
   st.waende = [];
@@ -251,6 +296,42 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
     let nah = st.distAt(h.x, h.z) < 90 + h.r,
       eng = 0,
       W = [];
+    // zu nahe Häuser bis 3 m von der Fahrbahn abrücken
+    if (nah && NICK.pflaster && !h.ger) {
+      h.ger = 1;
+      for (let k = 0; k < 4; k++) {
+        let m = 2.1,
+          vx = 0,
+          vz = 0;
+        for (const f of h.f)
+          f.P.forEach((p, i) => {
+            const q = f.P[(i + 1) % f.P.length],
+              l = Math.hypot(q[0] - p[0], q[2] - p[2]);
+            for (let t = 0; t < 1; t += Math.min(1, 1.5 / (l + 0.01))) {
+              const x = lerp(p[0], q[0], t),
+                z = lerp(p[2], q[2], t),
+                j = st.nearest(x, z),
+                dx = x - st.x[j],
+                dz = z - st.z[j],
+                e = Math.hypot(dx, dz) || 1;
+              if (e - st.hw[j] < m) {
+                m = e - st.hw[j];
+                vx = dx / e;
+                vz = dz / e;
+              }
+            }
+          });
+        const w = 2.1 - m;
+        if (w < 0.02 || w > 3) break;
+        h.x += vx * w;
+        h.z += vz * w;
+        for (const f of h.f)
+          for (const p of f.P) {
+            p[0] += vx * w;
+            p[2] += vz * w;
+          }
+      }
+    }
     if (nah)
       for (const f of h.f) {
         if (f.dach && h.art !== 3) continue;
@@ -322,11 +403,11 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
         b = i;
       }
     }
-    if (bd > (/Neustift|Blindham|Isarhofen/.test(name) ? 230 : 115)) continue;
+    if (bd > (/Neustift|Blindham|Isarhofen|Holzkirchen/.test(name) ? 230 : 115)) continue;
     let i = b;
     for (; i > 60 && Math.hypot(st.x[i] - x, st.z[i] - z) < Math.max(bd + 25, 120);) i -= 2;
     i = Math.max(st.start + 20, i);
-    schild({ art: 'ort', name, gross: /Neustift|Blindham/.test(name) }, i, -(st.hw[i] + 1.5));
+    schild({ art: 'ort', name, gross: /Neustift|Blindham|Holzkirchen|Hausbach/.test(name) }, i, -(st.hw[i] + 1.5));
   }
   for (const [x, z] of J.halt) {
     if (st.distAt(x, z) > 30) continue;
@@ -368,11 +449,13 @@ export const nickArt = b =>
       : [vnoise(b.x / 40, b.z / 40, 7) > 0.76 ? 'birke' : vnoise(b.x / 9, b.z / 9, 8) > 0.72 ? 'eiche' : 'linde', clamp(0.42 + b.r * 0.14, 0.5, 1.35)];
 
 export const nickBaeume = (st, P, R, clear, mark, free) => {
+  const NICK = st.nick;
   st.fern = new Map();
   for (const b of NICK.baeume) {
-    const d = st.distAt(b.x, b.z);
+    const d = st.distAt(b.x, b.z),
+      [ty, s] = nickArt(b);
+    if (NICK.blick && NICK.sperrt(st, b.x, b.z, 15 * s)) continue;
     if (d < 62) {
-      const [ty, s] = nickArt(b);
       if (!clear(b.x, b.z, ty === 'busch' ? 1 : 1.2) || !free(b.x, b.z, 0.5)) continue;
       P.push({ type: ty, x: b.x, y: st.height(b.x, b.z, -1), z: b.z, ry: R() * 3, s, i: st.nearest(b.x, b.z), d: 0, v: R() });
       mark(b.x, b.z, 0.8);

@@ -15,7 +15,8 @@ import { canvas, toTex, loadFans } from './tex.js';
 import { mirrorRT } from './cockpit.js';
 import QUELLEN from './quellen.json';
 import { FOTO, ladeAutofotos } from './fotos.js';
-import { NICK } from './nicklgut.js';
+import { ladeKarten } from './nicklgut.js';
+import { Musik, SENDER } from './musik.js';
 
 const RIVALS = [['E. Kallasmaa', 'Tarvas'], ['T. Brusca', 'Cicala'], ['O. Hjelmeland', 'Skarv'], ['M. Sinclair', 'Lumikko'], ['H. Tarn', 'Lumikko'], ['L. Abarrán', 'Tarvas'], ['B. Corvol', 'Tatzel'], ['A. Reschke', 'Tatzel'], ['P. Lumme', 'Skarv']], OLDIES = ['Luchs', 'Belette', 'Otter', 'Stoat', 'Calabrone', 'Luchs', 'Badger', 'Faina', 'Stoat'], rcar = (k, i, ci) => CARS[ci].retro ? (CARS[ci].id === 'shrew' ? 'Shrew' : OLDIES[i]) : k;
 const LEVELS = [{ name: 'Amateur', a: 1.36, b: 1.68 }, { name: 'Profi', a: 1.23, b: 1.48 }, { name: 'Meister', a: 1.14, b: 1.32 }];
@@ -24,10 +25,13 @@ const touch = matchMedia('(pointer: coarse)').matches, load = (k, d) => { try { 
 
 const opt0 = load('opt', {}); if (opt0.camv !== 2) { opt0.cam = Math.max(0, (opt0.cam || 0) - 1); opt0.camv = 2; } if (!opt0.carv) { opt0.car = N95; opt0.carv = 1; }
 const app = window.nk = {
-  opt: Object.assign({ res: 1, auto: 0, assist: 1, dmg: 1, level: 0, snd: 0, voice: 0, cam: 0, autogas: 0, lead: 1, car: 0, rn: 2, rkeep: 0, rgrid: 0, wx: 0, vol: 0 }, opt0), best: load('best', {}), camp: load('camp', null), state: 'menu', t: 0, cache: {}, models: {},
+  opt: Object.assign({ res: 1, auto: 0, assist: 1, dmg: 1, level: 0, snd: 0, voice: 0, cam: 0, autogas: 0, lead: 1, car: 0, rn: 2, rkeep: 0, rgrid: 0, wx: 0, vol: 0, mus: 0, radio: 1, sender: 0 }, opt0), best: load('best', {}), camp: load('camp', null), state: 'menu', t: 0, cache: {}, models: {},
   setup: { tyre: 'schotter', spring: 0, ride: 0, gear: 0, brake: 0, diff: 0 },
 };
 const cv = $('#gl'), snd = app.snd = new Sound();
+let radT = 0;
+const mus = app.mus = new Musik(app.opt, (n, t) => { if (!['race', 'replay'].includes(app.state)) return; $('#rad').innerHTML = n ? `<b>${n}</b>${t}` : 'Radio aus'; radT = 3; });
+const radio = n => { mus.taste(n); save('opt', app.opt); };
 /* Alte Spielstände: Rallyes waren durchnummeriert, vorn ist Nicklgut dazugekommen */
 (() => {
   let alt = ['kivimets', 'sarrasco', 'aldrach', 'hjelmfjell'],
@@ -48,6 +52,23 @@ const cv = $('#gl'), snd = app.snd = new Sound();
     app.camp.v = 2;
     save('camp', app.camp);
   }
+  /* zwei neue Etappen vorn in Nicklgut: Bestzeiten und laufende Rallye mitnehmen */
+  if (app.opt.etv !== 2) {
+    const B = {};
+    for (const k in app.best) {
+      const q = k.split('.');
+      if (q[0] === 'nicklgut') q[1] = +q[1] + 2;
+      B[q.join('.')] = app.best[k];
+    }
+    app.best = B;
+    save('best', B);
+    if (app.camp && app.camp.ri === 0 && app.camp.si > 0) {
+      app.camp.si += 2;
+      save('camp', app.camp);
+    }
+    app.opt.etv = 2;
+    save('opt', app.opt);
+  }
 })(); snd.on = !app.opt.snd; snd.voice = !app.opt.voice; snd.vol = [0.9, 0.55, 0.3][app.opt.vol || 0]; snd.load(); const ui = app.ui = new UI(app);
 const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.autoClear = true; ren.setClearColor(0x9aa7ad);
 const cam = new THREE.PerspectiveCamera(60, 1.6, 0.06, 900), scene = new THREE.Scene(); app.ren = ren; app.cam = cam; app.scene = scene; app.Snd = Sound;
@@ -62,6 +83,7 @@ const keys = {}, pad = { on: false }, tc = { steer: 0, gas: 0, brake: 0, hand: 0
 const inp = { steer: 0, throttle: 0, brake: 0, hand: 0, analog: false };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey) { if (e.code !== 'ControlLeft') return; } const drive = ['race', 'replay', 'count'].includes(app.state); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Backspace'].includes(e.code)) e.preventDefault(); snd.init();
+  if (e.code === 'KeyM') { if (!e.repeat) act('KeyM'); return; }
   if (!drive || !ui.root.hidden) { if (ui.key(e.code === 'Space' ? ' ' : e.code === 'NumpadEnter' ? 'Enter' : { KeyW: 'ArrowUp', KeyS: 'ArrowDown', KeyA: 'ArrowLeft', KeyD: 'ArrowRight' }[e.code] || e.key)) e.preventDefault(); return; }
   if (!e.repeat) act(e.code); keys[e.code] = 1;
 });
@@ -70,13 +92,14 @@ for (const e of ['touchend', 'pointerup', 'click', 'keydown']) document.addEvent
 addEventListener('pageshow', () => snd.ruhen(false)); addEventListener('focus', () => snd.ruhen(false));
 document.addEventListener('visibilitychange', () => { snd.ruhen(document.hidden); if (document.hidden) { if (app.state === 'race' && !app.test) pause(); snd.hush(); } });
 function act(c) {
+  const z = /^(?:Digit|Numpad)([1-9])$/.exec(c); if (z) return radio(+z[1]); if (c === 'KeyR') return radio(0);
   if (app.state === 'replay') { if (c === 'KeyC') app.rep.cam = (app.rep.cam + 1) % (CAMS.length + 1); else if (['Escape', 'Enter', 'Space', 'KeyP'].includes(c)) endReplay(); return; }
-  if (c === 'Escape' || c === 'KeyP') pause(); else if (c === 'KeyC') nextCam(); else if (c === 'KeyR') recover(); else if (c === 'KeyM') { snd.setOn(!snd.on); app.opt.snd = snd.on ? 0 : 1; save('opt', app.opt); }
+  if (c === 'Escape' || c === 'KeyP') pause(); else if (c === 'KeyC') nextCam(); else if (c === 'Backspace') recover(); else if (c === 'KeyM') { snd.setOn(!snd.on); app.opt.snd = snd.on ? 0 : 1; save('opt', app.opt); }
   else if (app.veh && !app.veh.auto) { if (c === 'ShiftLeft' || c === 'KeyE' || c === 'ShiftRight') app.veh.shift(1); if (c === 'ControlLeft' || c === 'KeyQ') app.veh.shift(-1); }
 }
 function readPad() {
   const g = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(p => p && p.connected && p.axes.length >= 2); pad.on = false; if (!g) return; const b = i => g.buttons[i]?.value || 0, ax = g.axes[0]; const edge = (i, f) => { const p = b(i) > 0.5; if (p && !(pad['b' + i])) f(); pad['b' + i] = p; };
-  if (ui.root.hidden) { edge(0, () => app.veh && !app.veh.auto && app.veh.shift(1)); edge(2, () => app.veh && !app.veh.auto && app.veh.shift(-1)); edge(3, () => act('KeyC')); edge(9, () => act('Escape')); edge(8, () => act('KeyR')); } else { edge(12, () => ui.key('ArrowUp')); edge(13, () => ui.key('ArrowDown')); edge(14, () => ui.key('ArrowLeft')); edge(15, () => ui.key('ArrowRight')); edge(0, () => ui.key('Enter')); edge(1, () => ui.key('Escape')); }
+  if (ui.root.hidden) { edge(0, () => app.veh && !app.veh.auto && app.veh.shift(1)); edge(2, () => app.veh && !app.veh.auto && app.veh.shift(-1)); edge(3, () => act('KeyC')); edge(9, () => act('Escape')); edge(8, () => act('Backspace')); edge(12, () => radio(0)); edge(14, () => { mus.weiter(-1); save('opt', app.opt); }); edge(15, () => { mus.weiter(1); save('opt', app.opt); }); } else { edge(12, () => ui.key('ArrowUp')); edge(13, () => ui.key('ArrowDown')); edge(14, () => ui.key('ArrowLeft')); edge(15, () => ui.key('ArrowRight')); edge(0, () => ui.key('Enter')); edge(1, () => ui.key('Escape')); }
   const d = Math.abs(ax) < 0.09 ? 0 : (ax - Math.sign(ax) * 0.09) / 0.91; if (Math.abs(d) > 0 || b(7) > 0.03 || b(6) > 0.03 || b(1) > 0.5) pad.act = 90; if (pad.act > 0) { pad.act--; pad.on = true; pad.s = -Math.sign(d) * Math.pow(Math.abs(d), 1.5); pad.g = b(7); pad.b = b(6); pad.h = b(1) > 0.5 || b(5) > 0.5 ? 1 : 0; }
 }
 function readInput() {
@@ -93,7 +116,7 @@ function initTouch() {
   for (const [id, k] of [['#tgas', 'gas'], ['#tbrake', 'brake'], ['#thand', 'hand']]) { const b = $(id); b.addEventListener('pointerdown', e => { app.usedTouch = true; snd.init(); tc[k] = 1; b.classList.add('on'); b.setPointerCapture?.(e.pointerId); }); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(q, () => { tc[k] = 0; b.classList.remove('on'); }); }
   $('#tup').addEventListener('pointerdown', () => app.veh?.shift(1)); $('#tdn').addEventListener('pointerdown', () => app.veh?.shift(-1));
 }
-for (const [id, c] of [['#bpause', 'Escape'], ['#bcam', 'KeyC'], ['#brec', 'KeyR']]) $(id).onclick = () => act(c);
+for (const [id, c] of [['#bpause', 'Escape'], ['#bcam', 'KeyC'], ['#brec', 'Backspace']]) $(id).onclick = () => act(c); $('#brad').onclick = () => { const o = app.opt; if (!o.radio) radio(1); else if (o.sender >= SENDER.length - 1) radio(0); else radio(o.sender + 2); };
 
 /* ---------- Szene ---------- */
 const mkShadow = (() => { const c = canvas(64, 128), g = c.getContext('2d'); g.filter = 'blur(5px)'; g.fillStyle = '#000'; g.beginPath(); g.roundRect ? g.roundRect(11, 12, 42, 104, 9) : g.rect(11, 12, 42, 104); g.fill(); const tx = toTex(c, { clampS: 1, clampT: 1 }); return () => { const NX = 5, NZ = 9, geo = new THREE.BufferGeometry(), p = new Float32Array(NX * NZ * 3), u = [], ix = []; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { u.push(i / (NX - 1), j / (NZ - 1)); if (i < NX - 1 && j < NZ - 1) { const a = j * NX + i; ix.push(a, a + NX, a + 1, a + 1, a + NX, a + NX + 1); } } geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); geo.setIndex(ix); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 2; m.NX = NX; m.NZ = NZ; scene.add(m); return m; }; })();
@@ -201,7 +224,7 @@ const snapDmg = d => ({ p: { ...d.p }, tyre: [...d.tyre], wheelOff: [...d.wheelO
 function recover() { const v = app.veh, r = app.run; if (app.state !== 'race' || r.count > 0 || r.done || v.dmg.dead) return; if (v.upside > 0.5 && Math.abs(v.p.d) > 25 && v.pos[1] - v.cgH > app.stage.water - 0.5) { v.flip(); if (!app.race) r.pen += 8; r.resets++; msg(app.race ? 'Wieder auf den Rädern' : 'Wieder auf den Rädern, plus 8 s', 2.2, true); return; } let s = clamp(v.p.s - 2, app.stage.start, app.stage.finish - 5); if (Math.abs(v.p.d) > 30) s = r.lastS || s; if (app.race) s = freeSpot(s, pc); v.place(s); r.offD = 0; r.lastS = s; for (let i = 0; i < 4; i++) if (v.dmg.tyre[i] < 0) v.dmg.tyre[i] = 0; if (!app.race) r.pen += 8; r.resets++; camS.init = true; msg(app.race ? 'Helfer schieben' : 'Helfer schieben, plus 8 s', 2.2, true); }
 /* freie Stelle, damit niemand in ein anderes Auto gestellt wird */
 function freeSpot(s, C) { for (let k = 0; k < 14; k++) { if (app.cars.every(o => o === C || Math.abs(o.v.p.s - s) > 7)) break; s -= 7; } return Math.max(4, s); }
-function pause() { if (app.state !== 'race') return; app.state = 'pause'; snd.hush(); $('#touch').hidden = true; for (const k in keys) keys[k] = 0; ui.page({ cls: 'over', title: 'Pause', sub: `${esc(app.stage.rally.name)}, ${esc(app.stage.def.name)}`, back: resume, items: [{ label: 'Weiterfahren', main: 1, go: resume }, { label: 'Auf die Strecke stellen', info: app.race ? '' : 'plus 8 s', go: () => { resume(); recover(); } }, { label: 'Kamera', opts: CAMS.map(c => CAMN[c]), get: () => app.opt.cam, set: v => { app.opt.cam = v; save('opt', app.opt); } }, { label: 'Ton', opts: ['an', 'aus'], get: () => app.opt.snd, set: v => { app.opt.snd = v; snd.setOn(!v); save('opt', app.opt); } }, ...(app.mode === 'einzel' || app.race ? [{ label: 'Neu starten', go: restart }] : []), { label: 'Aufgeben', go: () => { app.veh.dmg.dead = false; app.mode === 'einzel' || app.race ? menu() : finish(true); } }], side: mapEl(app.stage, app.cars.map(C => [C.v.p.s, C === pc, Math.abs(C.v.p.d) > 15 ? C.v.pos : 0])) }); }
+function pause() { if (app.state !== 'race') return; app.state = 'pause'; snd.hush(); $('#touch').hidden = true; for (const k in keys) keys[k] = 0; ui.page({ cls: 'over', title: 'Pause', sub: `${esc(app.stage.rally.name)}, ${esc(app.stage.def.name)}`, back: resume, items: [{ label: 'Weiterfahren', main: 1, go: resume }, { label: 'Auf die Strecke stellen', info: app.race ? '' : 'plus 8 s', go: () => { resume(); recover(); } }, { label: 'Kamera', opts: CAMS.map(c => CAMN[c]), get: () => app.opt.cam, set: v => { app.opt.cam = v; save('opt', app.opt); } }, { label: 'Ton', opts: ['an', 'aus'], get: () => app.opt.snd, set: v => { app.opt.snd = v; snd.setOn(!v); save('opt', app.opt); } }, { label: 'Radio', opts: ['aus', ...SENDER.map((s, i) => 'Sender ' + (i + 1))], get: () => app.opt.radio ? app.opt.sender + 1 : 0, set: v => { if (v) app.opt.radio = 1, mus.sender(v - 1); else app.opt.radio = 0; save('opt', app.opt); } }, ...(app.mode === 'einzel' || app.race ? [{ label: 'Neu starten', go: restart }] : []), { label: 'Aufgeben', go: () => { app.veh.dmg.dead = false; app.mode === 'einzel' || app.race ? menu() : finish(true); } }], side: mapEl(app.stage, app.cars.map(C => [C.v.p.s, C === pc, Math.abs(C.v.p.d) > 15 ? C.v.pos : 0])) }); }
 function resume() { app.state = 'race'; ui.clear(); $('#touch').hidden = !touch; snd.init(); camS.init = true; }
 async function restart() { if (app.race) { const { ri, si, ci } = app.pre; await startStage(ri, si, ci, new Damage(CARS[ci])); return; } const d = loadDmg(CARS[app.ci], JSON.parse(app.dmg0)); setCar(app.ci, d, { ...app.setup }); beginRun(); }
 
@@ -231,7 +254,7 @@ function raceStep(dt) {
   if (!r.done && s >= st.finish && Math.abs(v.p.d) < 14) { r.done = true; r.endT = 0; snd.beep(true); ui.set('#count', app.race ? 'Platz ' + (ordered().indexOf(pc) + 1) : fmtTime(r.t + r.pen)); }
   if (r.done) { r.endT += dt; if (r.endT > (app.race ? 3.6 : 2.6)) finish(false); return; }
   if (v.dmg.dead && sp < 1.2) { r.deadT = (r.deadT || 0) + dt; if (r.deadT > 3) finish(true); }
-  const deep = st.water > -999 ? st.water - (v.pos[1] - v.cgH) : 0; r.hintT = (r.hintT || 0) - dt; if (r.hintT <= 0 && (v.upside > 1.6 || deep > 0.7)) { r.hintT = 7; const how = touch ? 'Zurückstellen antippen' : 'Taste R'; msg(deep > 0.7 ? `Im Wasser: ${how}` : `Auf dem Dach: ${how}`, 3); } if (r.count <= 0 && sp < 0.6 && (inp.throttle > 0.5 || inp.brake > 0.5) && !v.dmg.dead) { r.stuck += dt; if (r.stuck > 2.4) { msg(touch ? 'Festgefahren: Zurückstellen antippen' : 'Festgefahren: R stellt zurück', 2.4); r.stuck = 0; } } else r.stuck = 0;
+  const deep = st.water > -999 ? st.water - (v.pos[1] - v.cgH) : 0; r.hintT = (r.hintT || 0) - dt; if (r.hintT <= 0 && (v.upside > 1.6 || deep > 0.7)) { r.hintT = 7; const how = touch ? 'Zurückstellen antippen' : 'Rücktaste'; msg(deep > 0.7 ? `Im Wasser: ${how}` : `Auf dem Dach: ${how}`, 3); } if (r.count <= 0 && sp < 0.6 && (inp.throttle > 0.5 || inp.brake > 0.5) && !v.dmg.dead) { r.stuck += dt; if (r.stuck > 2.4) { msg(touch ? 'Festgefahren: Zurückstellen antippen' : 'Festgefahren: Rücktaste stellt zurück', 2.4); r.stuck = 0; } } else r.stuck = 0;
 }
 function hudStep() {
   if (snd.stumm && app.run.t > 1 && app.t > (app.tz || 0)) { app.tz = app.t + 9; msg(touch ? 'Für Ton den Bildschirm antippen' : 'Für Ton eine Taste drücken', 2.5); }
@@ -283,7 +306,7 @@ function replayCam(dt) {
 function standings() { const c = app.camp; return [...RIVALS.map(([n, k], i) => ({ n, c: rcar(k, i, c.ci), t: c.tot[i] || 0, i })), { n: 'Du', c: CARS[c.ci].name.split(' ')[0], t: c.tot.me, me: 1 }].sort((a, b) => a.t - b.t); }
 function afterStage() {
   const c = app.camp, R = RALLIES[c.ri]; if (c.si < R.stages.length) { service(); return; } const S = standings(), pos = S.findIndex(q => q.me) + 1; if (!c.scored) { S.forEach((q, i) => { const k = q.me ? 'me' : q.i; c.pts[k] = (c.pts[k] || 0) + POINTS[i]; }); c.scored = 1; save('camp', c); } const last = c.mode === 'rallye' || c.ri >= RALLIES.length - 1;
-  ui.page({ cls: 'res', title: pos === 1 ? `Sieg in ${R.name}` : `Rallye ${R.name}: Platz ${pos}`, sub: 'Gesamtwertung nach vier Etappen', side: table(S), items: [{ label: last && c.mode === 'rallye' ? 'Zum Menü' : 'Punktestand', main: 1, go: () => c.mode === 'rallye' ? endCamp() : points(last) }] });
+  ui.page({ cls: 'res', title: pos === 1 ? `Sieg in ${R.name}` : `Rallye ${R.name}: Platz ${pos}`, sub: 'Gesamtwertung', side: table(S), items: [{ label: last && c.mode === 'rallye' ? 'Zum Menü' : 'Punktestand', main: 1, go: () => c.mode === 'rallye' ? endCamp() : points(last) }] });
 }
 function points(last) { const c = app.camp, L = [...RIVALS.map(([n, k], i) => ({ n, c: rcar(k, i, c.ci), p: c.pts[i] || 0 })), { n: 'Du', c: CARS[c.ci].name.split(' ')[0], p: c.pts.me || 0, me: 1 }].sort((a, b) => b.p - a.p), pos = L.findIndex(q => q.me) + 1; ui.page({ cls: 'res', title: last ? (pos === 1 ? 'Meister 1995' : `Meisterschaft: Platz ${pos}`) : 'Meisterschaft', sub: last ? "Endstand nach fünf Rallyes" : `Nächste Rallye: ${RALLIES[c.ri + 1].name}`, side: `<table>${L.map((q, i) => `<tr class="${q.me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(q.n)}</td><td class="c">${q.c}</td><td>${q.p} Punkte</td></tr>`).join('')}</table>`, items: [{ label: last ? 'Zum Menü' : 'Weiter', main: 1, go: () => { if (last) endCamp(); else { Object.assign(c, { ri: c.ri + 1, si: 0, tot: { me: 0 }, dmg: null, scored: 0, dirt: 0 }); save('camp', c); prep(); } } }] }); }
 function endCamp() { app.camp = null; save('camp', null); menu(); }
@@ -294,13 +317,14 @@ function service() {
 }
 
 /* ---------- Menüs ---------- */
-const ETAPPE = i => `Etappe ${i + 1} von 4`;
+const ETAPPE = (ri, i) => `Etappe ${i + 1} von ${RALLIES[ri].stages.length}`;
 function backdrop(ri = 0, si = 0, ci = app.opt.car) { setStage(ri, si); app.dirt = 0; setCar(ci, null, app.setup); app.veh.place(app.stage.start + 16); app.veh.hold = true; app.shade = 1; app.state = 'menu'; ui.showHud(false); $('#touch').hidden = true; snd.hush(); for (let i = 0; i < 30; i++) app.veh.update(1 / 60, { steer: 0, throttle: 0, brake: 0, hand: 0, analog: true }); }
 function menu() {
-  app.mode = null; backdrop(app.bg ?? 0, 1); app.orb = app.orb || 0.7; const c = app.camp; ui.page({ logo: 1, cls: 'home', items: [...(c ? [{ label: 'Weiterfahren', info: `${RALLIES[c.ri].name}, Etappe ${Math.min(c.si + 1, 4)}`, main: 1, go: contCamp }] : []), { label: 'Rennen gegen KI', info: 'alle zugleich', main: !c, go: () => rallyMenu(ri => { app.eri = ri; stageMenu('race'); }) }, { label: 'Meisterschaft', info: "alle fünf Rallyes", go: () => carMenu(ci => newCamp('meister', 0, ci)) }, { label: 'Rallye', info: 'vier Etappen mit Service', go: () => rallyMenu(ri => carMenu(ci => newCamp('rallye', ri, ci), ri)) }, { label: 'Einzelne Etappe', info: 'allein auf Zeit', go: () => rallyMenu(ri => { app.eri = ri; stageMenu('einzel'); }) }, { label: 'Optionen', go: options }, { label: 'Steuerung', go: help }], foot: legend() });
+  app.mode = null; backdrop(app.bg ?? 0, 1); app.orb = app.orb || 0.7; const c = app.camp; ui.page({ logo: 1, cls: 'home', items: [...(c ? [{ label: 'Weiterfahren', info: `${RALLIES[c.ri].name}, Etappe ${Math.min(c.si + 1, RALLIES[c.ri].stages.length)}`, main: 1, go: contCamp }] : []), { label: 'Rennen gegen KI', info: 'alle zugleich', main: !c, go: () => rallyMenu(ri => { app.eri = ri; stageMenu('race'); }) }, { label: 'Meisterschaft', info: "alle fünf Rallyes", go: () => carMenu(ci => newCamp('meister', 0, ci)) }, { label: 'Rallye', info: 'mit Service', go: () => rallyMenu(ri => carMenu(ci => newCamp('rallye', ri, ci), ri)) }, { label: 'Einzelne Etappe', info: 'allein auf Zeit', go: () => rallyMenu(ri => { app.eri = ri; stageMenu('einzel'); }) }, { label: 'Optionen', go: options }, { label: 'Steuerung', go: help }], foot: legend() });
 }
-function legend() { const k = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`; return `<table class="leg">${touch ? k('Links ziehen', 'Lenken') + k('Rechts', 'Gas, Bremse, Handbremse') + k('Oben rechts', 'Kamera, auf die Strecke, Pause') : k('Pfeile, WASD', 'Lenken, Gas, Bremse') + k('Leertaste', 'Handbremse') + k('E und Q', 'Hoch und runter schalten') + k('C', 'Kamera wechseln') + k('R', 'Zurück auf die Strecke') + k('M', 'Ton') + k('Esc', 'Pause') + k('Gamepad', 'Stick lenkt, RT Gas, LT Bremse')}</table>`; }
-function contCamp() { const c = app.camp; app.mode = c.mode; app.dirt = c.dirt || 0; if (c.si >= 4) { setStage(c.ri, 3); app.ci = c.ci; setCar(c.ci, null, app.setup); app.veh.place(app.stage.finish + 30); app.state = 'finish'; afterStage(); return; } if (c.si > 0 && !c.srv) { setStage(c.ri, c.si - 1); service(); } else prep(); }
+function legend() { const k = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`; return `<table class="leg">${touch ? k('Links ziehen', 'Lenken') + k('Rechts', 'Gas, Bremse, Handbremse') + k('Oben rechts', 'Radio, Kamera, auf die Strecke, Pause') : k('Pfeile, WASD', 'Lenken, Gas, Bremse') + k('Leertaste', 'Handbremse') + k('E und Q', 'Hoch und runter schalten') + k('C', 'Kamera wechseln') + k('Rücktaste', 'Zurück auf die Strecke') + k('R', 'Radio an und aus') + k('1 bis 9', 'Radiosender') + k('M', 'Ton') + k('Esc', 'Pause') + k('Gamepad', 'Stick lenkt, RT Gas, LT Bremse')}</table>`; }
+function contCamp() { const c = app.camp; app.mode = c.mode; app.dirt = c.dirt || 0; const N = RALLIES[c.ri].stages.length; if (c.si >= N) { setStage(c.ri, N - 1); app.ci = c.ci; setCar(c.ci, null, app.setup); app.veh.place(app.stage.finish + 30); app.state = 'finish'; afterStage(); return; } if (c.si > 0 && !c.srv) { setStage(c.ri, c.si - 1); service(); } else prep(); }
+const belag = (st, s) => { if (!st.geo) return st.surfMain.name + (s.mixed ? ' und Asphalt' : ''); const a = st.alt.reduce((n, v) => n + (v > 0.5), 0) / st.n, [x, y] = [st.surfAlt?.name || 'Asphalt', st.surfMain.name]; return a > 0.97 ? x : a > 0.5 ? `${x} und ${y}` : a > 0.03 ? `${y} und ${x}` : y; };
 /* Reifen der Etappe: Nicklgut wechselt zwischen Schotter und Asphalt */
 function reifenFuer(ri, si) {
   return RALLIES[ri].stages[si]?.tyre || RALLIES[ri].tyre;
@@ -323,13 +347,13 @@ function stageMenu(mode = app.mode || 'einzel') {
 }
 function prep() { /* Abstimmung vor dem Start */
   const solo = app.mode === 'einzel' || app.mode === 'race', race = app.mode === 'race', c = solo ? null : app.camp, ri = c ? c.ri : app.pre.ri, si = c ? c.si : app.pre.si, ci = c ? c.ci : app.pre.ci, R = RALLIES[ri], s = R.stages[si]; setStage(ri, si, race); const D = c && c.dmg ? loadDmg(CARS[ci], c.dmg) : new Damage(CARS[ci]); const dirt = app.dirt; setCar(ci, D, app.setup); app.dirt = dirt; app.veh.place(app.stage.start - 6); app.veh.hold = true; app.shade = 1; app.state = 'menu'; ui.showHud(false); app.orb = 0.8; const st = app.stage, O = app.opt, row = (label, k, names) => ({ label, opts: names, get: () => app.setup[k] + (names.length - 1) / 2, set: v => { app.setup[k] = v - (names.length - 1) / 2; } }), op = (label, k, opts, f) => ({ label, opts, get: () => O[k], set: v => { O[k] = v; save('opt', O); f?.(); } }), wxName = () => { const w = wxFor(st, WXSEL[O.wx][0]); app.world.weather = new Weather(st, w); return WX[w].name; };
-  const sub = () => `${R.name}, ${race ? 'Rennen gegen KI' : ETAPPE(si)}<br>${km(st)} km, ${TOD[s.tod].name}, ${st.surfMain.name}${s.mixed ? ' und Asphalt' : ''}<br>Wetter: ${wxName()}`;
+  const sub = () => `${R.name}, ${race ? 'Rennen gegen KI' : ETAPPE(ri, si)}<br>${km(st)} km, ${TOD[s.tod].name}, ${belag(st, s)}<br>Wetter: ${wxName()}`;
   ui.page({ cls: 'prep', title: s.name, sub: sub(), back: c ? menu : () => stageMenu(app.mode), items: [{ label: race ? 'Rennen starten' : 'Etappe starten', cls: 'go', main: 1, go: () => { if (touch) goFull(); startStage(ri, si, ci, D); } }, ...(race ? [op('Gegner', 'rn', RN.map(n => n === 1 ? 'einer' : String(n))), op('Stärke', 'level', LEVELS.map(l => l.name)), op('Startplatz', 'rgrid', ['ganz hinten', 'Mitte', 'ganz vorne']), op('Feld', 'rkeep', ['zusammen', 'frei'])] : []), op('Wetter', 'wx', WXSEL.map(w => w[1]), () => { $('.sub').innerHTML = sub(); }), { label: 'Reifen', opts: Object.values(TYRES).map(t => t.name), get: () => Object.keys(TYRES).indexOf(app.setup.tyre), set: v => { app.setup.tyre = Object.keys(TYRES)[v]; } }, row('Federung', 'spring', ['sehr weich', 'weich', 'mittel', 'hart', 'sehr hart']), row('Bodenfreiheit', 'ride', ['tief', 'eher tief', 'mittel', 'eher hoch', 'hoch']), row('Übersetzung', 'gear', ['sehr kurz', 'kurz', 'mittel', 'lang', 'sehr lang']), row('Bremsbalance', 'brake', ['stark hinten', 'hinten', 'mittel', 'vorne', 'stark vorne']), row('Sperrwirkung', 'diff', ['offen', 'gering', 'mittel', 'stark', 'sehr stark']), op('Getriebe', 'auto', ['Automatik', 'Handschaltung'])], side: mapEl(st) });
 }
 function goFull() { const d = document.documentElement; try { (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d)?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {} }
 function tonprobe() { snd.probe(); const z = () => { for (const e of document.querySelectorAll('#ui .it')) if (e.firstElementChild?.textContent === 'Tonprobe') e.querySelector('small').textContent = snd.zustand(); }; z(); setTimeout(z, 900); }
-function options() { const O = app.opt, o = (label, k, opts, f) => ({ label, opts, get: () => O[k], set: v => { O[k] = v; save('opt', O); f?.(v); } }); ui.page({ title: 'Optionen', back: menu, items: [o('Gegner', 'level', LEVELS.map(l => l.name)), o('Lenkhilfe', 'assist', ['gering', 'mittel', 'stark']), o('Getriebe', 'auto', ['Automatik', 'Handschaltung']), o('Schaden', 'dmg', ['milde', 'realistisch', 'gnadenlos']), o('Bildauflösung', 'res', ['480 Zeilen', '640 Zeilen', 'voll', '240 Zeilen, grobe Pixel'], resize), o('Ansagen kommen', 'lead', ['spät', 'normal', 'früh']), o('Beifahrerstimme', 'voice', ['an', 'aus'], v => { snd.voice = !v; }), o('Ton', 'snd', ['an', 'aus'], v => snd.setOn(!v)), o('Lautstärke', 'vol', ['laut', 'mittel', 'leise'], v => snd.setVol([0.9, 0.55, 0.3][v])), { label: 'Tonprobe', info: ' ', go: tonprobe }, ...(touch ? [o('Gas auf dem Handy', 'autogas', ['selbst dosieren', 'automatisch'])] : [])] }); }
-function help() { const k = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`; ui.page({ title: 'Steuerung', back: menu, cls: 'help', items: [{ html: `<table class="keys">${touch ? k('Links ziehen', 'Lenken') + k('Rechts', 'Gas, Bremse, Handbremse') + k('Oben rechts', 'Kamera, auf die Strecke, Pause') : k('Pfeile, WASD', 'Lenken, Gas, Bremse') + k('Leertaste', 'Handbremse') + k('E und Q', 'Hoch und runter schalten') + k('C', 'Kamera') + k('R', 'Zurück auf die Strecke') + k('M', 'Ton') + k('Esc', 'Pause') + k('Gamepad', 'Stick lenkt, RT Gas, LT Bremse, B Handbremse')}</table>` }, { label: 'Quellen', go: quellen }] }); }
+function options() { const O = app.opt, o = (label, k, opts, f) => ({ label, opts, get: () => O[k], set: v => { O[k] = v; save('opt', O); f?.(v); } }); ui.page({ title: 'Optionen', back: menu, items: [o('Gegner', 'level', LEVELS.map(l => l.name)), o('Lenkhilfe', 'assist', ['gering', 'mittel', 'stark']), o('Getriebe', 'auto', ['Automatik', 'Handschaltung']), o('Schaden', 'dmg', ['milde', 'realistisch', 'gnadenlos']), o('Bildauflösung', 'res', ['480 Zeilen', '640 Zeilen', 'voll', '240 Zeilen, grobe Pixel'], resize), o('Ansagen kommen', 'lead', ['spät', 'normal', 'früh']), o('Beifahrerstimme', 'voice', ['an', 'aus'], v => { snd.voice = !v; }), o('Ton', 'snd', ['an', 'aus'], v => snd.setOn(!v)), o('Lautstärke', 'vol', ['laut', 'mittel', 'leise'], v => snd.setVol([0.9, 0.55, 0.3][v])), o('Musik', 'mus', ['laut', 'mittel', 'leise', 'aus']), { label: 'Tonprobe', info: ' ', go: tonprobe }, ...(touch ? [o('Gas auf dem Handy', 'autogas', ['selbst dosieren', 'automatisch'])] : [])] }); }
+function help() { const k = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`; ui.page({ title: 'Steuerung', back: menu, cls: 'help', items: [{ html: `<table class="keys">${touch ? k('Links ziehen', 'Lenken') + k('Rechts', 'Gas, Bremse, Handbremse') + k('Oben rechts', 'Radio, Kamera, auf die Strecke, Pause') : k('Pfeile, WASD', 'Lenken, Gas, Bremse') + k('Leertaste', 'Handbremse') + k('E und Q', 'Hoch und runter schalten') + k('C', 'Kamera') + k('Rücktaste', 'Zurück auf die Strecke') + k('R', 'Radio an und aus') + k('1 bis 9', 'Radiosender') + k('M', 'Ton') + k('Esc', 'Pause') + k('Gamepad', 'Stick lenkt, RT Gas, LT Bremse, B Handbremse, Steuerkreuz Radio')}</table>` }, { label: 'Quellen', go: quellen }] }); }
 /* Quellenseite, Inhalt aus quellen.json */
 function quellen() {
   ui.page({
@@ -347,7 +371,7 @@ function quellen() {
 /* ---------- Schleife ---------- */
 const camV = new THREE.Vector3(), camO = new THREE.Vector3(); let lastT = 0;
 function frame(dt) {
-  app.t += dt; const S = app.state; snd.wache(dt); readyPadMenu();
+  app.t += dt; const S = app.state; snd.wache(dt); mus.takt(dt, S, snd.on ? snd.vol / 0.9 * (snd.duck < 1 ? 0.62 : 1) : 0); snd.radio = mus.v.radio; if (radT > 0 && (radT -= dt) <= 0) $('#rad').textContent = ''; readyPadMenu();
   if (S === 'race') { raceStep(dt); if (app.state === 'race') hudStep(); } else if (S === 'replay') replayStep(dt); else if (S === 'finish' && app.veh) { if (app.race) { app.run.t += dt; advance(dt, { steer: 0, throttle: 0, brake: 1, hand: 1, analog: true }, app.run.t); for (const C of app.cars) { applyEvents(C); effects(C, dt); } fieldLogic(dt); } else { app.veh.update(dt, { steer: 0, throttle: 0, brake: 1, hand: 1, analog: true }); app.veh.events.length = 0; } }
   if (!app.world || S === 'load') return; for (const C of app.cars) poseCar(C, dt); const s2 = app.state;
   if (s2 === 'race' || s2 === 'pause') driveCam(s2 === 'pause' ? 0 : dt, CAMS[app.opt.cam]); else if (s2 === 'replay') replayCam(dt); else { app.orb = (app.orb ?? 0.7) + dt * 0.10; const h = app.stage.h[clamp(app.veh.p.i, 0, app.stage.n - 1)], wide = !app.portrait; const res = ui.root.classList.contains('res'); if (res) orbitCam(h + app.orb, 1.9, wide ? 8.4 : 8.2, wide ? 1.75 : 0.35, 38, wide ? 0.4 : 0); else orbitCam(h + app.orb, 1.45, wide ? 6.4 : 7.6, wide ? 0.55 : -0.55, 38, wide ? -1.35 : 0); }
@@ -360,4 +384,4 @@ app.frame = frame; app.start = startStage; app.api = { menu, service, finish, ra
 World.prototype.unhide = function () { for (const [me, i, M] of this.hid || []) { me.setMatrixAt(i, M); me.instanceMatrix.needsUpdate = true; } this.hid = []; for (const l of this.st.col.values()) for (const o of l) o.gone = false; };
 const hide0 = World.prototype.hide; World.prototype.hide = function (o) { const r = this.inst.get(o); if (r) { const M = new THREE.Matrix4(); r[0].getMatrixAt(r[1], M); if (M.elements[13] > -900) (this.hid = this.hid || []).push([r[0], r[1], M]); } hide0.call(this, o); };
 $('#rep .rx').onclick = endReplay; $('#rep .rc').onclick = () => { app.rep.cam = (app.rep.cam + 1) % (CAMS.length + 1); camS.init = true; };
-(async () => { try { await Promise.all([document.fonts.load('800 40px "Saira Extra Condensed"'), document.fonts.load('600 20px "Saira Extra Condensed"'), document.fonts.load('20px "Jersey 15"'), document.fonts.load('40px "Jersey 25"'), document.fonts.load('10px "Jersey 10"'), loadFans(), ladeAutofotos(), NICK.laden()]); } catch (e) {} resize(); if (touch) document.body.classList.add('touch'); initTouch(); document.documentElement.style.setProperty('--wheel', `url(${wheelSprite()})`); await new Promise(r => setTimeout(r, 40)); menu(); $('#load').hidden = true; app.ready = true; requestAnimationFrame(loop); })();
+(async () => { try { await Promise.all([document.fonts.load('800 40px "Saira Extra Condensed"'), document.fonts.load('600 20px "Saira Extra Condensed"'), document.fonts.load('20px "Jersey 15"'), document.fonts.load('40px "Jersey 25"'), document.fonts.load('10px "Jersey 10"'), loadFans(), ladeAutofotos(), ladeKarten()]); } catch (e) {} resize(); if (touch) document.body.classList.add('touch'); initTouch(); document.documentElement.style.setProperty('--wheel', `url(${wheelSprite()})`); await new Promise(r => setTimeout(r, 40)); menu(); $('#load').hidden = true; app.ready = true; requestAnimationFrame(loop); })();

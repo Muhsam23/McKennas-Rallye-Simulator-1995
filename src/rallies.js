@@ -1,4 +1,4 @@
-/* Vier erfundene Rallyes mit je vier Etappen. */
+/* Rallye Nicklgut nach echten Straßen, dazu vier erfundene Rallyes mit je vier Etappen. */
 /* Kurvengrade: 0 Kehre, 1 bis 6 von eng nach schnell */
 export const SURF = {
   schotter: { name: 'Schotter', mu: 0.84, kp: 0.17, ap: 0.21, fall: 0.03, roll: 0.022, rough: 0.012, dust: 1.0, col: 0x9d948a, loose: 1 },
@@ -34,6 +34,8 @@ export const RALLIES = [
       water: 0,
       forest: 0.5,
       stages: [
+        { name: "Hausbach", geo: "h1", karte: "hausbach", len: 5664, seed: 94474, tod: "tag", wx: "klar", tyre: "asphalt" },
+        { name: "Ortenburg", geo: "o1", karte: "schloss", len: 4608, seed: 94495, tod: "tag", wx: "wolkig", tyre: "asphalt" },
         { name: "Nicklgut", geo: "e1", len: 3289, seed: 94496, tod: "tag", wx: "klar", tyre: "asphalt" },
         { name: "Eichetberg", geo: "e2", len: 4216, seed: 94497, tod: "morgen", wx: "wolkig", tyre: "schotter" },
         { name: "Neustift", geo: "e3", len: 4769, seed: 94498, tod: "tag", wx: "wechselhaft", tyre: "asphalt" },

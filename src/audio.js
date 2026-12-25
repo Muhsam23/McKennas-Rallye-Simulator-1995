@@ -413,7 +413,7 @@ export class Sound {
       tv = cam2 === 'tv',
       d = (tv && o.d) || 0,
       far = 1 / (1 + Math.pow(d / 11, 1.5));
-    set(this.bus.gain, this.duck, 0.08);
+    set(this.bus.gain, this.duck * (1 - 0.28 * (this.radio || 0)), 0.08);
     let load2 = v.cut > 0 || v.shiftT > 0 ? 0 : v.thr;
     if (D.motor > 0.3 && Math.sin(v.t * 37) + Math.sin(v.t * 23.3) > 1.75 - D.motor * 1.2) {
       load2 = 0;

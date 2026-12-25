@@ -1,6 +1,6 @@
 import { rng, vnoise, fbm, clamp, lerp, sat, smooth, HANDY } from './util.js';
 import { RALLIES, SURF, TOD } from './rallies.js';
-import { NICK, nickProps, nickBaeume } from './nicklgut.js';
+import { KARTEN, nickProps, nickBaeume } from './nicklgut.js';
 
 const RAD = [8.8, 13.5, 21, 33, 52, 85, 140];
 export { RAD };
@@ -74,7 +74,8 @@ export class Stage {
     this.rally = rally; this.def = def; this.theme = rally.theme; this.tod = TOD[def.tod]; this.wet = 0; this.wx = { rain: 0, snow: 0 };
     this.surfMain = SURF[rally.surf]; this.surfAlt = rally.alt ? SURF[rally.alt] : this.surfMain; this.surfOff = SURF[rally.off];
     let seed = def.seed, path, els; if (rally.geo) {
-      let g = (this.geo = NICK.weg(def));
+      this.nick = KARTEN[def.karte || 'nicklgut'];
+      let g = (this.geo = this.nick.weg(def));
       ((path = g.path), (els = g.els), (this.tries = 0));
       this.tod = { ...this.tod, fog: HANDY ? [this.tod.fog[0], this.tod.fog[1] + 60] : [this.tod.fog[0] * 1.5, 860] };
     } 
@@ -90,7 +91,7 @@ export class Stage {
     this.buildWidth(); this.buildHeight(); this.buildGrid(); this.buildNotes(); this.buildProps(); this.buildShade();
   }
 
-  natural(x, z) { if (this.geo) return NICK.hoehe(x, z); 
+  natural(x, z) { if (this.geo) return this.nick.hoehe(x, z); 
     const H = this.rally.hills, s = this.def.seed % 977;
     let y = (fbm(x / H.l + 31.7, z / H.l + 11.3, s, 3) - 0.5) * 2 * H.a;
     y += (fbm(x / H.l2 + 5.1, z / H.l2 + 71.9, s + 5, 3) - 0.5) * 2 * H.a2;
@@ -233,10 +234,10 @@ export class Stage {
   }
   /* Höhe eines Netzknotens, außerhalb des Rasters geht das Gelände endlos weiter */
   node(a, b) {
-    if (a >= 0 && b >= 0 && a < this.nx && b < this.nz) return this.T[b * this.nx + a]; if (this.geo) return NICK.hoehe(this.gx0 + a * this.cell, this.gz0 + b * this.cell); 
+    if (a >= 0 && b >= 0 && a < this.nx && b < this.nz) return this.T[b * this.nx + a]; if (this.geo) return this.nick.hoehe(this.gx0 + a * this.cell, this.gz0 + b * this.cell); 
     const F = this.farT || (this.farT = new Map()), k = (a + 500000) * 1000003 + b; let y = F.get(k); if (y === undefined) { if (F.size > 90000) F.clear(); y = this.natural(this.gx0 + a * this.cell, this.gz0 + b * this.cell); F.set(k, y); } return y;
   }
-  forest(x, z) { if (this.geo) return NICK.wald(x, z);
+  forest(x, z) { if (this.geo) return this.nick.wald(x, z);
     return sat((fbm(x / 170, z / 170, this.def.seed + 40, 2) - 0.5) * 3.2 + this.rally.forest); }
   distAt(x, z) {
     const C = this.cell, a = Math.round((x - this.gx0) / C), b = Math.round((z - this.gz0) / C);
@@ -396,7 +397,7 @@ export class Stage {
     if (this.geo)
       for (let i = 12; i < n - 6; i++)
         for (let sg of [1, -1]) {
-          let k = NICK.klasse(...x0(i, sg));
+          let k = this.nick.klasse(...x0(i, sg));
           if (k > 5 || R() < 0.25) continue;
           add("gras", i, sg * (this.hw[i] + R.range(0.6, 3.6)), { m: 0.4, occ: 0.1, force: !0, scale: R.range(0.35, 0.8), v: R(), ry: R() * 3 });
         }
@@ -408,13 +409,13 @@ export class Stage {
         const d = this.hw[i] + near + Math.pow(R(), 1.7) * 38, [x, z] = at(i, sg * d);
         const F = forest(x, z), pr = F * (q ? 0.42 : 0.5) * (d < this.hw[i] + 6 ? 0.6 : 1);
         if (R() < pr) { const kv = vnoise(x / 60, z / 60, 91), k = this.geo
-                ? NICK.klasse(x, z) === 2
+                ? this.nick.klasse(x, z) === 2
                   ? R() < 0.88 ? "fichte" : "kiefer"
                   : kv + R() * 0.5 > 1.04 ? "birke" : R() < 0.2 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
                 :  kinds[clamp(Math.floor((kv * 0.8 + R() * 0.45) * 3.3), 0, 3)]; add(k, i, sg * d, { m: near - 0.4, occ: 1.15, scale: R.range(0.72, 1.25), v: R(), ry: R() * 3 }); }
         else if (R() < 0.17 && (!this.geo || F > 0)) add(th === 'schnee' ? 'buschS' : R() < 0.5 ? 'busch' : 'farn', i, sg * (this.hw[i] + R.range(1.7, 9)), { m: 1.1, occ: 0.5, scale: R.range(0.6, 1.2), v: R(), ry: R() * 3 });
       }
-      if (th !== 'schnee' && R() < 0.62 && (!this.geo || ![6, 7, 10].includes(NICK.klasse(...x0(i, sg))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
+      if (th !== 'schnee' && R() < 0.62 && (!this.geo || ![6, 7, 10].includes(this.nick.klasse(...x0(i, sg))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
       /* tiefe Baumgruppen */
       if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }

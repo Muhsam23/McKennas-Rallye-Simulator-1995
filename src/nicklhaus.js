@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { canvas, toTex } from './tex.js';
 import { rng, lerp, vnoise, clamp } from './util.js';
-import { NICK } from './nicklgut.js';
 import { mat, Geo } from './world.js';
 
 const nickTex = {};
+/* Weiler auf Vilshofener Gebiet, alle anderen gehören zu Ortenburg */
+const VILSHOFEN = new Set(['Aichberg', 'Edlpoint', 'Eglsöd', 'Einöd', 'Gießhübl', 'Habernagl', 'Haimbuch', 'Hattenham', 'Hausbach', 'Holzhäuser', 'Kothwies', 'Kuffing', 'Marterberg', 'Pickling', 'Scheunöd', 'Waldhof', 'Zeitlarn']);
 
 const nickBild = k => {
   if (nickTex[k]) return nickTex[k];
@@ -80,6 +81,37 @@ const nickBild = k => {
         g.fillRect(R.range(x0 - 8, x1 + 6), y1 - 10 + R() * 14, 4, 4);
       }
     }
+  } else if (k === 'schloss') {
+    // eine Achse 3,8 m x Geschoss 4 m: hohe Sprossenfenster in hellen Rahmen
+    putz(238, 0.05);
+    g.fillStyle = 'rgba(0,0,0,0.14)';
+    g.fillRect(84, 52, 92, 150);
+    g.fillStyle = '#d9d2c2';
+    g.fillRect(86, 50, 84, 146);
+    g.fillStyle = '#2b3338';
+    g.fillRect(96, 60, 64, 126);
+    g.fillStyle = '#efece4';
+    g.fillRect(125, 60, 5, 126);
+    for (const y of [98, 140]) g.fillRect(96, y, 64, 4);
+    g.fillStyle = '#c9c1ae';
+    g.fillRect(80, 194, 96, 8);
+  } else if (k === 'kirche') {
+    // ein Rundbogenfenster je Achse über die ganze Wandhöhe
+    putz(236, 0.05);
+    const bogen = (r, f) => {
+      g.fillStyle = f;
+      g.beginPath();
+      g.moveTo(128 - r, 190 + r / 3);
+      g.lineTo(128 - r, 84);
+      g.arc(128, 84, r, Math.PI, 0);
+      g.lineTo(128 + r, 190 + r / 3);
+      g.fill();
+    };
+    bogen(36, '#cfc5b0');
+    bogen(27, '#39434a');
+    g.fillStyle = 'rgba(210,215,215,0.5)';
+    g.fillRect(126, 58, 3, 140);
+    for (let y = 78; y < 196; y += 20) g.fillRect(102, y, 52, 2);
   } else if (k === 'brett') bretter(16, 92, 138);
   else if (k === 'scheune') {
     bretter(14, 84, 122);
@@ -175,7 +207,7 @@ const nickSchild = o => {
     for (; (g.font = `bold ${s}px Arial`), g.measureText(o.name).width > 224;) s -= 2;
     g.fillText(o.name, 128, 62);
     g.font = 'bold 21px Arial';
-    g.fillText('Markt Ortenburg', 128, 112);
+    g.fillText(VILSHOFEN.has(o.name) ? 'Stadt Vilshofen' : 'Markt Ortenburg', 128, 112);
     g.fillText('Lkr. Passau', 128, 140);
   }
   return (nickTex[k] = toTex(c, { clampS: 1, clampT: 1, aniso: 8 }));
@@ -183,6 +215,7 @@ const nickSchild = o => {
 
 export const nickHaeuser = w => {
   const st = w.st,
+    NICK = st.nick,
     E = {},
     M = (w.nickM = {}),
     netz = (k, x, z) => (E[k + '|' + Math.floor(x / 384) + ',' + Math.floor(z / 384)] ??= { p: [], n: [], u: [], c: [] }),
@@ -193,6 +226,14 @@ export const nickHaeuser = w => {
       [0.99, 0.91, 0.74],
       [0.93, 0.96, 0.9],
       [1, 0.9, 0.82],
+    ],
+    markt = [
+      [1, 0.88, 0.62],
+      [0.99, 0.97, 0.9],
+      [0.98, 0.8, 0.7],
+      [0.86, 0.92, 0.82],
+      [1, 0.93, 0.76],
+      [0.86, 0.9, 0.95],
     ],
     dreieck = (e, a, b, c, n, uf, col) => {
       for (const q of [a, b, c]) {
@@ -224,13 +265,15 @@ export const nickHaeuser = w => {
     };
   st.haeuser.forEach(h => {
     const zf = vnoise(h.x * 0.37, h.z * 0.41, 3),
-      col = ton[Math.floor(zf * 997) % ton.length],
       l0 = (h.c[0] + h.c[1] + h.c[2]) / 3,
       dc = h.c.map(v => clamp(v * 1.75 + 0.02, 0.08, 1.15)),
       boden = st.height(h.x, h.z, -1),
-      eh = Math.max(2.2, h.e),
+      eh0 = Math.max(2.2, h.e),
       gross = h.r > 7.5,
-      holz = zf * 7.3 - Math.floor(zf * 7.3) < 0.5;
+      // Ortskern: verputzte Bürgerhäuser statt Scheunen
+      kern = NICK.stadt && (h.art < 2 || (h.art < 4 && eh0 > 3.4 && h.r > 5)) && st.haeuser.reduce((n, o) => n + (Math.hypot(o.x - h.x, o.z - h.z) < 45), 0) > 7,
+      col = (kern ? markt : ton)[Math.floor(zf * 997) % 6],
+      holz = !kern && zf * 7.3 - Math.floor(zf * 7.3) < 0.5;
     // Metalldaecher grau, Ziegel rot nach Luftbild
     for (const f of h.f) {
       let P = f.P,
@@ -272,33 +315,55 @@ export const nickHaeuser = w => {
           hi = Math.max(hi, d);
           top = Math.max(top, q[1]);
         }
+        // Schloss und Kirchen: Traufe je Wand aus den Eckhöhen
+        let eh = eh0;
+        if (h.art > 3) {
+          let a = -1e9,
+            b = -1e9;
+          for (const q of P) {
+            const d = q[0] * tx + q[2] * tz;
+            if (d < lo + 0.3) a = Math.max(a, q[1]);
+            if (d > hi - 0.3) b = Math.max(b, q[1]);
+          }
+          eh = Math.max(eh0, Math.min(a, b) - h.y);
+        }
         const L = hi - lo,
           y0 = h.y,
           ye = y0 + eh,
           art =
-            h.art === 0
+            h.art === 0 || (kern && eh > 3.4)
               ? L > 2.6
                 ? gross && holz
                   ? 'laden'
                   : 'fenster'
                 : 'putz'
+              : h.art === 4
+                ? L > 3
+                  ? 'schloss'
+                  : 'putz'
+              : h.art === 5
+                ? L > 4.5
+                  ? 'kirche'
+                  : 'putz'
               : h.art === 1
-                ? gross || L > 9
+                ? !kern && (gross || L > 9)
                   ? 'scheune'
                   : L > 2.4 && L < 7 && zf > 0.35
                     ? 'tor'
                     : 'putz'
-                : 'blech',
-          nu = art === 'scheune' || art === 'blech' ? L / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(L / 3.1)),
-          nv = art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(eh / 2.75)),
+                : kern
+                  ? 'putz'
+                  : 'blech',
+          nu = art === 'scheune' || art === 'blech' ? L / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(L / (art === 'schloss' ? 3.8 : art === 'kirche' ? (eh > 2.2 * L ? 20 : 5.5) : 3.1))),
+          nv = art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : art === 'schloss' ? Math.max(1, Math.round(eh / 4)) : art === 'kirche' ? Math.max(1, Math.round(eh / (eh > 2.2 * L ? 9 : 14))) : Math.max(1, Math.round(eh / 2.75)),
           uf = q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
-          giebel = h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
+          giebel = h.art === 0 ? (holz && gross ? 'brett' : 'putz') : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
           ug = q => [(q[0] * tx + q[2] * tz) / 2.4, q[1] / 2.4],
-          weiss = art === 'scheune' ? [1, 1, 1] : col;
+          weiss = art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : col;
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
           for (const t of top > ye + 0.3 ? teile(T, ye, true) : [T]) dreieck(netz(art, h.x, h.z), t[0], t[1], t[2], N, uf, weiss);
-          if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : col);
+          if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : h.art > 3 ? weiss : col);
         }
         // Sockel bis unter das Gelaende
         if (boden < y0 + 3) {

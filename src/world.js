@@ -5,7 +5,7 @@ import { Weather } from './weather.js';
 import { vanGeo, VANS } from './vans.js';
 import { nickHaeuser } from './nicklhaus.js';
 import { roadTex } from './tex.js';
-import { NICK, nickArt } from './nicklgut.js';
+import { nickArt } from './nicklgut.js';
 
 export const LIGHT = {
   morgen: { sun: [0.80, 0.73, 0.64], amb: [0.50, 0.56, 0.65], gnd: [0.32, 0.33, 0.32], over: [0.70, 0.74, 0.80], sky: 'dicht' }, tag: { sun: [0.76, 0.75, 0.72], amb: [0.51, 0.57, 0.65], gnd: [0.34, 0.35, 0.34], over: [0.73, 0.77, 0.82], sky: 'dicht' },
@@ -123,7 +123,7 @@ void main(){
   vec3 c=t.rgb;
   #ifdef ORTHO
   { vec3 o=texture2D(ortho,vO).rgb; float ol=dot(o,vec3(0.3,0.59,0.11)); float os=(max(o.r,max(o.g,o.b))-min(o.r,min(o.g,o.b)))/max(ol,0.08);
-    float ok=smoothstep(0.26,0.42,ol)*(1.0-smoothstep(0.42,0.66,os)); o=mix(o*vec3(mix(1.0,0.84,smoothstep(0.25,0.5,os)),1.0,1.0),(0.17+0.34*ol)*vec3(1.17,0.95,0.71),ok)*1.5; float di=distance(vW,cameraPosition); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.40; float g2=dot(texture2D(map,vUv*0.19).rgb,vec3(0.33,0.5,0.17))/0.40;
+    float ok=smoothstep(0.26,0.42,ol)*(1.0-smoothstep(0.42,0.66,os)); o=mix(o*vec3(mix(1.0,0.84,smoothstep(0.25,0.5,os)),1.0,1.0),mix((0.17+0.34*ol)*vec3(1.17,0.95,0.71),(0.13+0.32*ol)*vec3(1.0,0.99,0.95),vMix.y),ok)*1.5; float di=distance(vW,cameraPosition); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.40; float g2=dot(texture2D(map,vUv*0.19).rgb,vec3(0.33,0.5,0.17))/0.40;
     float kk=mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75)*mix(g2,1.0,0.55); vec3 wb=texture2D(mapB,vUv*1.13).rgb; c=mix(o*kk,wb,vMix.x*(1.0-smoothstep(120.0,300.0,di))); }
   #elif defined(TERRAIN)
   c=mix(c,texture2D(mapB,vUv*1.13).rgb,vMix.x); c=mix(c,texture2D(mapC,vUv*0.7).rgb,vMix.y);
@@ -237,15 +237,15 @@ export class World {
     const m = new THREE.ShaderMaterial({ uniforms: { map: { value: t }, map2: { value: t2 }, uOver: this.skyU.over, uFlash: this.skyU.flash, uOff: this.skyU.off, uMist: this.skyU.mist, uFogC: U.uFogC, uSun: U.uSun, uSunC: U.uSunC }, side: THREE.DoubleSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position; vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.0,1.0); gl_Position=q; }', fragmentShader: 'varying vec2 vUv; varying vec3 vP; uniform sampler2D map,map2; uniform vec3 uFogC,uSun,uSunC; uniform float uOver,uFlash,uOff,uMist; void main(){ vec4 hi=texture2D(map2,vUv+vec2(uOff*smoothstep(0.12,0.4,vUv.y),0.0)); vec3 c=mix(texture2D(map,vUv).rgb,hi.rgb,smoothstep(0.0,1.0,uOver*1.6-0.6*(1.0-hi.g))*step(0.01,uOver)); c+=uFlash*vec3(0.42,0.46,0.56)*(0.4+hi.r); vec3 d=normalize(vP); c=mix(uFogC,c,smoothstep(-0.17,0.07,d.y)*(1.0-uMist*(1.0-0.75*smoothstep(0.12,0.75,d.y)))); float s=max(dot(d,uSun),0.0); float k=smoothstep(0.35,0.7,max(uSunC.r,uSunC.g)); c+=k*uSunC*(pow(s,900.0)*1.6+pow(s,60.0)*0.35+pow(s,8.0)*0.14); gl_FragColor=vec4(c,1.0); }' });
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = -10; this.group.add(me); this.sky = me;
   }
-  mixAt(x, z, ny) { if (this.st.geo) return [NICK.wald(x, z) * 0.92, 0]; 
+  mixAt(x, z, ny) { if (this.st.geo) return [this.st.nick.wald(x, z) * 0.92, this.st.nick.hof(x, z)]; 
     const st = this.st, th = st.theme, f = st.forest(x, z), n = vnoise(x / 14, z / 14, 5), m = vnoise(x / 47, z / 47, 15);
     return [th === 'schnee' ? sat(n * 1.4 - 0.7) * 0.6 : sat(f * 0.85 + (n - 0.55) * 1.3 - 0.25 + (m - 0.5) * 0.5), smooth(th === 'sued' ? 0.86 : 0.80, th === 'sued' ? 0.70 : 0.62, ny + (n - 0.5) * 0.12) * (th === 'schnee' ? 0.8 : 1)];
   }
-  tint(x, z) { if (this.st.geo) return [...NICK.uv(x, z), 1];  const a = vnoise(x / 23, z / 23, 61), b = vnoise(x / 90, z / 90, 62); const k = 0.84 + 0.26 * a, s = this.st.theme === 'schnee' ? 0.25 : 1; return [lerp(1, k * (0.94 + 0.16 * b), s), lerp(1, k, s), lerp(1, k * (0.90 + 0.10 * (1 - b)), s)]; }
+  tint(x, z) { if (this.st.geo) return [...this.st.nick.uv(x, z), 1];  const a = vnoise(x / 23, z / 23, 61), b = vnoise(x / 90, z / 90, 62); const k = 0.84 + 0.26 * a, s = this.st.theme === 'schnee' ? 0.25 : 1; return [lerp(1, k * (0.94 + 0.16 * b), s), lerp(1, k, s), lerp(1, k * (0.90 + 0.10 * (1 - b)), s)]; }
   buildTerrain() {
     const st = this.st, { nx, nz, cell: C, T: H, D, keep } = st, N = nx * nz, Y = this.rY = new Float32Array(N);
     for (let q = 0; q < N; q++) { const d = D[q]; if (d < 14) { const i = st.I[q], u = smooth(st.hw[i] + 2.6, st.hw[i] + 6.8, d); Y[q] = lerp(Math.min(H[q], st.y[i]) - 0.7, H[q], u); } else Y[q] = H[q]; }
-    const B = 16, m = mat(st.geo ? ["TERRAIN", "ORTHO"] : ["TERRAIN"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r , ...(st.geo ? { ortho: NICK.tex() } : {}) }); this.terrMat = m;
+    const B = 16, m = mat(st.geo ? ["TERRAIN", "ORTHO"] : ["TERRAIN"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r , ...(st.geo ? { ortho: this.st.nick.tex() } : {}) }); this.terrMat = m;
     for (let bz = 0; bz < nz - 1; bz += B) for (let bx = 0; bx < nx - 1; bx += B) {
       const w = Math.min(B, nx - 1 - bx), h = Math.min(B, nz - 1 - bz); let any = false; for (let j = 0; j <= h && !any; j += 4) for (let i = 0; i <= w; i += 4) if (keep[(bz + j) * nx + bx + i]) { any = true; break; } if (!any) continue;
       const nv = (w + 1) * (h + 1), p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), mx = new Float32Array(nv * 3), ix = [];
@@ -261,7 +261,7 @@ export class World {
   }
   addMesh(me) { if (me.isInstancedMesh) me.computeBoundingSphere(); else me.geometry.computeBoundingSphere(); const s = me.isInstancedMesh ? me.boundingSphere : me.geometry.boundingSphere; me.userData.c = s.center.clone(); me.userData.r = s.radius; me.matrixAutoUpdate = false; this.group.add(me); this.meshes.push(me); }
   buildStrip() {
-    const st = this.st, m = mat(st.geo ? ["TERRAIN", "ROAD", "ORTHO"] : ["TERRAIN", "ROAD"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r, road1: this.road[0], road2: this.road[1] , ...(st.geo ? { ortho: NICK.tex() } : {}) }, { po: -1 }), CH = 96, n = st.n;
+    const st = this.st, m = mat(st.geo ? ["TERRAIN", "ROAD", "ORTHO"] : ["TERRAIN", "ROAD"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r, road1: this.road[0], road2: this.road[1] , ...(st.geo ? { ortho: this.st.nick.tex() } : {}) }, { po: -1 }), CH = 96, n = st.n;
     const off = hw => [-hw - 7, -hw - 5, -hw - 3.6, -hw - 2.4, -hw - 1.5, -hw - 0.8, -hw - 0.3, -hw * 0.98, -hw * 0.6, -hw * 0.25, hw * 0.1, hw * 0.45, hw * 0.75, hw * 0.98, hw + 0.3, hw + 0.8, hw + 1.5, hw + 2.4, hw + 3.6, hw + 5, hw + 7], W = 21;
     for (let s0 = 2; s0 < n - 3; s0 += CH) {
       const s1 = Math.min(n - 3, s0 + CH), rows = []; for (let i = s0; i < s1; i += 2) rows.push(i); rows.push(s1); const nv = rows.length * W, p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), mx = new Float32Array(nv * 3), ru = new Float32Array(nv * 3), ix = [], P = {};
@@ -273,7 +273,7 @@ export class World {
           const e = 0.35; P.d = d + e; const yl = st.heightP(x + ch * e, z - sh * e, P); P.d = d - e; const yr = st.heightP(x - ch * e, z + sh * e, P); const gd = (yl - yr) / (2 * e), gs = Math.abs(d) < hw + 5 ? st.g[i] : (st.gridT(x + sh, z + ch) - st.gridT(x - sh, z - ch)) / 2; let X = -(gd * ch + gs * sh), Z = -(-gd * sh + gs * ch); const l = 1 / Math.hypot(X, 1, Z); nn[v * 3] = X * l; nn[v * 3 + 1] = l; nn[v * 3 + 2] = Z * l;
           const t = this.tint(x, z), sd = st.shadeAt(x, z); const nr = sat(Math.abs(d) - hw + 0.5);
           if (st.geo) { /* Luftbild: Fahrbahn der echten Straße im Bankett ausblenden, Farbe von weiter außen */
-            const a = Math.abs(d), e = hw + 4.2, q = a < e ? Math.sign(d || 1) * (e + (e - a) * 0.35) : d, o = NICK.uv(st.x[i] + ch * q, st.z[i] - sh * q); col[v * 3] = o[0]; col[v * 3 + 1] = o[1]; col[v * 3 + 2] = 1;
+            const a = Math.abs(d), e = hw + 4.2, q = a < e ? Math.sign(d || 1) * (e + (e - a) * 0.35) : d, o = this.st.nick.uv(st.x[i] + ch * q, st.z[i] - sh * q); col[v * 3] = o[0]; col[v * 3 + 1] = o[1]; col[v * 3 + 2] = 1;
           } else { col[v * 3] = lerp(1, t[0], nr); col[v * 3 + 1] = lerp(1, t[1], nr); col[v * 3 + 2] = lerp(1, t[2], nr); }
           const mm = this.mixAt(x, z, l); mx[v * 3] = mm[0]; mx[v * 3 + 1] = mm[1]; mx[v * 3 + 2] = sd; const wd = hw + 0.75; ru[v * 3] = clamp(O[c] / wd * 0.5 + 0.5, -0.2, 1.2); ru[v * 3 + 1] = i / 7.5; ru[v * 3 + 2] = st.alt[i];
         }
@@ -303,13 +303,13 @@ export class World {
       for (let j = 0; j < N; j++) {
         const x = x0 + (i + R.range(0.15, 0.85)) * w,
           z = z0 + (j + R.range(0.15, 0.85)) * w;
-        if (!NICK.wald(x, z) || st.distAt(x, z) < 58) continue;
+        if (!this.st.nick.wald(x, z) || st.distAt(x, z) < 58 || this.st.nick.sperrt(st, x, z, 17)) continue;
         const e = [
           [14, 0],
           [-14, 0],
           [0, 14],
           [0, -14],
-        ].filter(([a, b]) => NICK.wald(x + a, z + b)).length;
+        ].filter(([a, b]) => this.st.nick.wald(x + a, z + b)).length;
         if (e < 2) continue;
         L[R() < 0.5 ? 0 : 1].push({ x, y: st.gridT(x, z) - 0.5, z, s: R.range(0.85, 1.15), ry: R() * 3.1, v: R(), q: R.range(1, 1.35) });
       }
@@ -342,13 +342,13 @@ export class World {
     const put = (ty, x, z, s, v) => { const y = st.gridT(x, z); if (y < st.water + 0.3) return; const o = { type: ty, x, y, z, s, v, ry: R() * 3.1, far: 1 }; (L[ty] = L[ty] || []).push(o); const r = st.CR[ty] ? st.CR[ty] * s : ty === 'fels' && s > 0.5 ? 0.62 * s : 0; if (r) { const c = ty === 'fels' ? { t: 'c', r, h: 0.75 * s, hard: 1, m: 1100 * s * s * s, rock: 1 } : { t: 'c', r, h: 6, hard: 1, m: Infinity }; Object.assign(c, { x, y, z, p: o }); st.addCol(c); cols.push(c); } };
     const out = (x, z) => st.distAt(x, z) > 62, k0 = K[Math.floor(R() * 3)], k1 = K[Math.floor(R() * 3)]; let near = [];
     for (let i = 0; i < (st.geo ? 260 : 95); i++) { const x = x0 + R() * S, z = z0 + R() * S, a = R(), s = R.range(0.72, 1.3), v = R(), F = st.forest(x, z); if (a > (st.geo ? 0 : 0.1) + F * 0.80 || !out(x, z) || near.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.4)) continue; near.push([x, z]); put( st.geo
-              ? NICK.klasse(x, z) === 2 ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
+              ? this.st.nick.klasse(x, z) === 2 ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
               : vnoise(x / 60, z / 60, 91) + R() * 0.3 > 0.62 ? k1 : k0, x, z, s, v , ); }
     for (let b of st.fern?.get(ia + "," + ib) || []) {
         let [ty, s] = nickArt(b);
         put(ty, b.x, b.z, s, R());
       }
-      for (let  i = 0; i < 46; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z))) put(th === 'schnee' ? 'buschS' : 'busch', x, z, R.range(0.6, 1.3), R()); } if (th !== 'schnee') for (let i = 0; i < 90; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z) || NICK.klasse(x, z) === 1)) put('gras', x, z, R.range(0.7, 1.4), R()); }
+      for (let  i = 0; i < 46; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z))) put(th === 'schnee' ? 'buschS' : 'busch', x, z, R.range(0.6, 1.3), R()); } if (th !== 'schnee') for (let i = 0; i < 90; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z) || this.st.nick.klasse(x, z) === 1)) put('gras', x, z, R.range(0.7, 1.4), R()); }
     for (let i = 0; i < ( st.geo ? 0 : th === 'sued' ? 14 : 5); i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z)) put('fels', x, z, R.range(0.4, 1.5), R()); }
     const n0 = this.meshes.length, q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), sc = new THREE.Vector3(), V = this.vg || (this.vg = {});
     for (const ty in L) { const v = (ia + ib) & 1, fe = ty === 'fels', G = V[ty + v] || (V[ty + v] = fe ? { g: rockGeo(5 + v * 3), m: this.atMat } : { g: crossed(...PLANT[ty], ty === 'gras' ? 1 : 2, PLANT[ty][1] < 2 ? 0.08 : 0.25), m: mat(['PLANT', 'CUT'], { map: this.plants[ty][v] }, { side: THREE.DoubleSide }) }); this.instance(L[ty], G.g, G.m, (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y - (fe ? 0.08 : 0), o.z), q, sc.set(o.s, o.s * (fe ? 1 : 0.9 + 0.2 * o.v), o.s)); const k = 0.86 + 0.24 * ((o.v * 7.3) % 1); c.setRGB(k, k, k); }, 1e7, null, st.geo ? { gras: 130, farn: 130, busch: 260 }[ty] : 0); }
