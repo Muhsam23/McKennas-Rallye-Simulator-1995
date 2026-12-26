@@ -5,17 +5,17 @@ import { clamp } from './util.js';
    unverändert abgespielt. Fehlt der Ordner, bleibt es still. */
 
 const ORT = 'musik/';
-// Datei, Anzeige, Länge in Sekunden
+// Datei, Länge in Sekunden
 export const SENDER = [
-  [['1_1', 'Eternity 420', 282.75], ['1_2', 'Weather ID', 147.33]],
-  [['2_1', 'Out of Touch', 310.83], ['2_2', 'Rhythm Is a Dancer', 345.73]],
-  [['3_1', 'Blümchen', 123.85]],
-  [['4_1', 'Gangsta’s Paradise', 318.25], ['4_2', 'Vaporrider', 108.43]],
-  [['5_1', 'Captain Jack', 257.83], ['5_2', 'Move Your Feet', 183.75]],
-  [['6_1', 'Love Is Everywhere', 172.25]],
-  [['7_1', 'Never Gonna Give You Up', 59.95]],
-  [['8_1', 'Take On Me', 318.54], ['8_2', 'Désenchantée', 189.34]],
-  [['9_1', 'Capitalism Keeps Me Warm', 58.15], ['9_2', 'Phil Collins', 118.05], ['9_3', 'Weather 1990', 120.35], ['9_4', 'Weather 1997', 117.73]],
+  [['1_1', 282.75], ['1_2', 147.33]],
+  [['2_1', 310.83], ['2_2', 345.73]],
+  [['3_1', 123.85]],
+  [['4_1', 318.25], ['4_2', 108.43]],
+  [['5_1', 257.83], ['5_2', 183.75]],
+  [['6_1', 172.25]],
+  [['7_1', 59.95]],
+  [['8_1', 318.54], ['8_2', 189.34]],
+  [['9_1', 58.15], ['9_2', 118.05], ['9_3', 120.35], ['9_4', 117.73]],
 ];
 const PEGEL = { titel: 0.8, ziel: 0.8, radio: 0.95 };
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -99,8 +99,6 @@ export class Musik {
     this.lied = i;
     a.src = ORT + l[0] + '.mp3';
     if (t > 0) a.currentTime = t;
-    this.titel = l[1];
-    this.neu = 1;
   }
   // Sender laufen weiter, während man einen anderen hört
   sender(k, vorn) {
@@ -113,16 +111,17 @@ export class Musik {
     o.sender = k;
     this.gelegt = k;
     this.fehlt.radio = this.aus = 0;
+    this.neu = 1;
     const S = SENDER[k],
       m = vorn ? null : this.st[k];
-    let t = m ? (m.t + this.uhr - m.u) % S.reduce((s, l) => s + l[2], 0) : 0,
+    let t = m ? (m.t + this.uhr - m.u) % S.reduce((s, l) => s + l[1], 0) : 0,
       i = 0;
-    while (i < S.length - 1 && t >= S[i][2]) t -= S[i++][2];
+    while (i < S.length - 1 && t >= S[i][1]) t -= S[i++][1];
     this.leg(i, t);
   }
   ort() {
     let t = this.a.radio?.currentTime || 0;
-    for (let i = 0; i < this.lied; i++) t += SENDER[this.gelegt][i][2];
+    for (let i = 0; i < this.lied; i++) t += SENDER[this.gelegt][i][1];
     return t;
   }
   start(k) {
@@ -136,7 +135,7 @@ export class Musik {
           else if (k === 'radio' && this.neu) {
             this.neu = 0;
             this.aus = 0;
-            this.zeig(this.gelegt + 1, this.titel);
+            this.zeig(this.gelegt + 1);
           }
         },
         e => {
@@ -188,7 +187,7 @@ export class Musik {
     if (n - 1 !== this.gelegt || this.frisch) {
       this.sender(n - 1);
       if (this.soll === 'radio') this.start('radio');
-    } else this.zeig(n, this.fehlt.radio ? 'kein Empfang' : this.titel);
+    } else this.zeig(n, this.fehlt.radio && 'kein Empfang');
   }
   weiter(d) {
     this.taste(((this.opt.sender + d + SENDER.length) % SENDER.length) + 1);
