@@ -52,10 +52,13 @@ td{padding:3px 0 3px 18px;white-space:nowrap}td:first-child{padding-left:0;text-
 .help{grid-template-columns:minmax(0,1fr)!important}
 .bar{display:flex;align-items:center;gap:14px;margin:4px 0}.bar span{width:6em}.bar i{width:254px;max-width:46vw;height:14px;background:repeating-linear-gradient(90deg,var(--k) 0 2px,transparent 2px 16px),linear-gradient(90deg,#3fd06a,#ffe04a 55%,#ee3a22) 0 0/254px 100%,#26324a;-webkit-mask:linear-gradient(#000,#000);position:relative}.bar i::after{content:"";position:absolute;inset:0 0 0 calc(var(--v)*16px);background:repeating-linear-gradient(90deg,var(--k) 0 2px,#2a3650 2px 16px)}
 .leg td{padding:0 0 0 16px;text-align:left;white-space:nowrap;font-size:22px;line-height:25px}.leg td:first-child{color:var(--y);text-align:right}
-@media (max-height:680px){.leg td{font-size:19px;line-height:21px}}.portrait .leg{margin-left:-6px}.portrait .leg td{font-size:19px;line-height:22px;padding-left:12px}
+@media (max-height:680px){.leg td{font-size:19px;line-height:21px}}.portrait .leg{margin-left:-6px}.portrait .leg td{font-size:19px;line-height:22px;padding-left:12px;vertical-align:top}.portrait .leg td:last-child{white-space:normal}
 .foot{position:fixed;right:calc(36px + var(--sr));bottom:calc(18px + var(--sb));font-size:27px}
 .back{position:fixed;right:calc(36px + var(--sr));top:calc(12px + var(--st));min-height:44px;font-size:28px;padding:0 4px;color:#a9c8ea}
-#hud{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
+#hud,#hud2{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}
+.zwei #hud,.zwei #hud2{inset:0 auto auto 0;width:calc(100vw/var(--hs));height:calc(50vh/var(--hs));transform-origin:0 0;transform:scale(var(--hs))}.zwei #hud2{top:50vh}.zwei #hud2::before{content:"";position:absolute;left:0;right:0;top:-3px;height:6px;background:var(--k)}
+.neben #hud,.neben #hud2{width:calc(50vw/var(--hs));height:calc(100vh/var(--hs))}.neben #hud2{top:0;left:50vw}.neben #hud2::before{left:-3px;right:auto;width:6px;top:0;height:auto;bottom:0}
+.sp1{color:var(--y)}.sp2{color:#46c8ff}.zu2 tr:first-child td{color:#fff}.zu2 td+td{padding-left:22px}
 #tl{position:absolute;left:calc(22px + var(--sl));top:calc(10px + var(--st))}
 #time{font:400 56px/.9 "Jersey 25",monospace;color:var(--y)}
 #delta{font:400 42px/.9 "Jersey 25",monospace}#delta:empty{display:none}.good{color:var(--g)}.bad{color:#ff6a4a}
@@ -73,7 +76,7 @@ td{padding:3px 0 3px 18px;white-space:nowrap}td:first-child{padding-left:0;text-
 #tacho{width:184px;height:184px;display:block}
 #gear{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:400 46px/1 "Jersey 25",monospace;color:var(--y)}#gear.hot{color:#ff6a4a}
 #kmh{position:absolute;right:calc(100% + 10px);bottom:10px;text-align:right;font:400 84px/.8 "Jersey 25",monospace;color:#fff}#kmh::after{content:"km/h";display:block;font:400 25px/1 "Jersey 15",monospace;color:#a9c8ea}
-body:not(.touch) #tr{display:none}body:not(.touch) #dm{top:calc(16px + var(--st))}.incar #sp{display:none}.touch #nt{left:43%}
+body:not(.touch) #tr{display:none}body:not(.touch) #dm{top:calc(16px + var(--st))}body:not(.zwei) .incar #sp{display:none}.touch #nt{left:43%}
 #msg{position:absolute;left:0;right:0;bottom:21%;text-align:center;font:400 42px/1 "Jersey 25",monospace}#msg.hot{color:var(--y)}
 #rad{position:absolute;left:0;right:0;bottom:14%;text-align:center;font-size:29px;line-height:1;color:#a9c8ea}#rad b{font:400 42px/.8 "Jersey 25",monospace;color:var(--y);margin-right:12px}.touch #rad{bottom:calc(178px + var(--sb))}.touch #brad{position:absolute;right:96px;top:50px}
 #count{position:absolute;left:0;right:0;margin:auto;width:max-content;top:30%;font-size:180px;line-height:.9;color:transparent;background:linear-gradient(#fff 16%,#ffe36a 42%,#ff8a1e 60%,#c81e10 86%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(4px 0 0 var(--k)) drop-shadow(-4px 0 0 var(--k)) drop-shadow(0 5px 0 var(--k)) drop-shadow(0 -4px 0 var(--k))}
@@ -84,6 +87,7 @@ body:not(.touch) #tr{display:none}body:not(.touch) #dm{top:calc(16px + var(--st)
 #tup,#tdn{right:calc(222px + var(--sr));width:64px;height:54px}#tup{bottom:calc(196px + var(--sb))}#tdn{bottom:calc(132px + var(--sb))}
 .touch #sp{right:auto;left:50%;width:138px;height:138px;margin-left:-40px;bottom:calc(6px + var(--sb))}.touch #tacho{width:138px;height:138px}.touch #gear{font-size:36px;bottom:8px}.touch #kmh{font-size:56px;right:calc(100% + 2px)}
 #rep{position:fixed;left:calc(28px + var(--sl));bottom:calc(16px + var(--sb));display:flex;gap:30px;align-items:baseline}#rep b{font:400 46px/1 "Jersey 25",monospace;color:var(--y);animation:blk 1.2s steps(1) infinite}@keyframes blk{60%{opacity:0}}#rep button{font-size:29px;min-height:44px}
+#mk{position:fixed;right:calc(36px + var(--sr));top:calc(20px + var(--st));min-height:52px;padding:4px 18px 6px;font-size:32px;color:var(--k);background:var(--y);text-shadow:none;box-shadow:0 0 0 3px var(--k),6px 6px 0 #0a1a4a}#mk:hover{background:#fff}
 /* Ladebild: Zielflagge und Leuchtbalken */
 #load{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:18px;background:linear-gradient(#050a1c,#12306e 46%,#3a1a10 47%,#0a0504)}#load::before,#load::after{content:"";position:absolute;left:0;right:0;height:64px;background:repeating-conic-gradient(#e8edf4 0 25%,#07090f 0 50%) 0 0/64px 64px;animation:flag 1s steps(8) infinite}#load::before{top:0}#load::after{bottom:0;animation-direction:reverse}@keyframes flag{to{background-position-x:64px}}
 #load span{font-size:32px;color:var(--y)}#load b{font:400 clamp(60px,13vw,140px)/.9 "Jersey 25",monospace;text-align:center}#lbar{width:320px;height:22px;background:repeating-linear-gradient(90deg,var(--k) 0 3px,transparent 3px 20px),linear-gradient(90deg,#ee3a22,#ffc81e calc(var(--n,1)*10px),#fff6b0 calc(var(--n,1)*20px),#1c2844 calc(var(--n,1)*20px))}
@@ -113,6 +117,7 @@ button:focus-visible{outline:2px dotted var(--y);outline-offset:2px}
 <div id="tup" class="ped" hidden><svg viewBox="0 0 64 54"><path d="M8 44L32 12L56 44" fill="none" stroke="#e8edf4" stroke-width="10"/></svg></div>
 <div id="tdn" class="ped" hidden><svg viewBox="0 0 64 54"><path d="M8 10L32 42L56 10" fill="none" stroke="#e8edf4" stroke-width="10"/></svg></div></div>
 <div id="dim"></div><div id="ui" hidden></div>
+<button id="mk" type="button" hidden>&#9835; Für Musik hier klicken</button>
 <div id="rep" hidden><b>Wiederholung</b><button class="rc" type="button">Kamera</button><button type="button" class="rx">Beenden</button></div>
 <div id="load"><span>Lade</span><b>McKenna&#8217;s</b><div id="lbar"></div></div>
 <script type="module">/*CODE*/</script>

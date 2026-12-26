@@ -379,13 +379,13 @@ export class Sound {
   field(l, dt, inside) {
     if (!this.rv && this.bank && l.length) this.rivals(l.map(q => q.v.spec)); if (!this.rv || !this.on) return;
     const a = (x, z, tc) => (x == null ? z : x + (z - x) * (1 - Math.exp(-dt / tc))), F = [];
-    l.forEach((q, i) => { const r = this.rv[i]; if (!r) return; const v = q.v; r.n = a(r.n, v.rpm, 0.09); r.t = a(r.t, sat(v.cut > 0 || v.shiftT > 0 ? 0 : v.thr), 0.18); r.w = a(r.w, clamp(q.vr || 0, -50, 50), 0.15); r.d = q.d; r.q = q.pan; r.g = q.d > 200 ? 0 : (1 / (1 + Math.pow(q.d / 9, 1.6))) * smooth(200, 150, q.d); F.push(r); });
+    l.forEach((q, i) => { const r = this.rv[i]; if (!r) return; const v = q.v; r.n = a(r.n, v.rpm, 0.09); r.t = a(r.t, sat(v.cut > 0 || v.shiftT > 0 ? 0 : v.thr), 0.18); r.w = a(r.w, clamp(q.vr || 0, -50, 50), 0.15); r.d = q.d; r.q = q.pan; r.k = q.k ?? 1; r.g = q.d > 200 ? 0 : (1 / (1 + Math.pow(q.d / 9, 1.6))) * smooth(200, 150, q.d); F.push(r); });
     F.sort((x, y) => x.d * (x.m ? 0.8 : 1) - y.d * (y.m ? 0.8 : 1));
     const N = HANDY ? 2 : 3, H = F.filter((r, i) => i < N && r.g > 0.004), e = Math.sqrt(H.reduce((x, r) => x + r.g * r.g, 0)), z = (inside ? 0.42 : 0.92) * Math.min(1, 0.8 / Math.max(e, 1e-3));
     for (const r of F) {
       if (!H.includes(r)) { if (r.m) this.stumme(r); continue; }
       if (!r.m) this.stimme(r);
-      r.m.set(r.n, r.t, { g: r.g * z, lp: clamp((inside ? 1500 : 4800) * Math.exp(-r.d / 90), 320, 4800), dop: r.v * (1 + r.w / 340), dt }); if (r.p.pan) this.set(r.p.pan, clamp(r.q, -0.8, 0.8), 0.08);
+      r.m.set(r.n, r.t, { g: r.g * z * r.k, lp: clamp((inside ? 1500 : 4800) * Math.exp(-r.d / 90), 320, 4800), dop: r.v * (1 + r.w / 340), dt }); if (r.p.pan) this.set(r.p.pan, clamp(r.q, -0.8, 0.8), 0.08);
     }
     const b = F.reduce((x, r) => (r.d < x.d ? r : x), F[0]), i = this.rv.indexOf(b), w = l[i]?.v.v; if (this.L && w) this.set(this.L.feld.g.gain, (0.4 / (1 + Math.pow(b.d / 6, 2))) * sat(Math.hypot(w[0], w[2]) / 22) * (inside ? 0.35 : 1), 0.08);
   }

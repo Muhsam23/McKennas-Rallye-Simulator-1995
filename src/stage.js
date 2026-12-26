@@ -77,7 +77,7 @@ export class Stage {
       this.nick = KARTEN[def.karte || 'nicklgut'];
       let g = (this.geo = this.nick.weg(def));
       ((path = g.path), (els = g.els), (this.tries = 0));
-      this.tod = { ...this.tod, fog: HANDY ? [this.tod.fog[0], this.tod.fog[1] + 60] : [this.tod.fog[0] * 1.5, 860] };
+      this.zeit(def.tod);
     } 
     for (let t = 0; t < 400 && !this.geo ; t++) {
       const R = rng(seed + t * 7919);
@@ -89,6 +89,12 @@ export class Stage {
     this.start = def.race ? 80 : 34; this.finish = this.n - 95; this.length = this.finish - this.start;
     this.splits = [0.27, 0.52, 0.77].map(f => Math.round(this.start + this.length * f));
     this.buildWidth(); this.buildHeight(); this.buildGrid(); this.buildNotes(); this.buildProps(); this.buildShade();
+  }
+  /* Tageszeit, auf echtem Gelände mit weiterer Sicht */
+  zeit(k) {
+    const t = TOD[k];
+    this.def = { ...this.def, tod: k };
+    this.tod = !this.geo ? t : { ...t, fog: HANDY ? [t.fog[0], t.fog[1] + 60] : [t.fog[0] * 1.5, 860] };
   }
 
   natural(x, z) { if (this.geo) return this.nick.hoehe(x, z); 

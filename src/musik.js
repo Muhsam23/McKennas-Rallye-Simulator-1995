@@ -31,6 +31,7 @@ export class Musik {
     this.st = SENDER.map(() => null);
     this.soll = null;
     this.lied = 0;
+    this.tot = {};
     const w = () => this.wecken();
     for (const e of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, w, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => document.hidden && this.halt());
@@ -54,14 +55,43 @@ export class Musik {
     if (!this.a.radio.getAttribute('src')) return;
     // fehlendes Lied überspringen, fehlt der ganze Sender: kein Empfang
     this.aus = (this.aus || 0) + 1;
-    if (this.aus >= SENDER[this.opt.sender].length) {
-      this.fehlt.radio = 1;
-      if (this.hand) this.zeig(this.opt.sender + 1, 'kein Empfang');
+    if (this.aus >= SENDER[this.gelegt].length) {
+      this.tot[this.gelegt] = 1;
+      if (this.hand || Object.keys(this.tot).length >= SENDER.length) {
+        this.fehlt.radio = 1;
+        if (this.hand) this.zeig(this.gelegt + 1, 'kein Empfang');
+      } else this.wechsel();
     } else this.naechstes();
   }
+  // nächstes Lied, nach dem letzten kommt ein anderer Sender
   naechstes() {
-    this.leg((this.lied + 1) % SENDER[this.opt.sender].length, 0);
+    const n = SENDER[this.gelegt].length;
+    if (this.lied + 1 >= n && !this.aus) return this.wechsel();
+    this.leg((this.lied + 1) % n, 0);
     if (this.soll === 'radio') this.start('radio');
+  }
+  wechsel() {
+    this.hand = 0;
+    this.sender(this.wuerfel(), 1);
+    if (this.soll === 'radio') this.start('radio');
+  }
+  // Zufall ohne Wiederholung: erst wenn alle neun dran waren, geht es von vorn los
+  wuerfel() {
+    const o = this.opt,
+      frei = l => l.filter(k => k !== o.sender && !this.tot[k]),
+      alle = SENDER.map((_, i) => i);
+    let l = frei(Array.isArray(o.topf) ? o.topf : alle);
+    if (!l.length) l = frei((o.topf = alle));
+    const k = l.length ? l[Math.floor(Math.random() * l.length)] : o.sender;
+    o.topf = (o.topf || alle).filter(i => i !== k);
+    return k;
+  }
+  // jedes Rennen beginnt mit einem neuen Sender
+  rennen() {
+    this.tot = {};
+    this.hand = 0;
+    this.opt.sender = this.wuerfel();
+    this.frisch = 1;
   }
   leg(i, t) {
     const a = this.el('radio'),
@@ -73,16 +103,18 @@ export class Musik {
     this.neu = 1;
   }
   // Sender laufen weiter, während man einen anderen hört
-  sender(k) {
+  sender(k, vorn) {
     const o = this.opt,
       alt = this.gelegt;
-    if (alt === k) return;
+    this.frisch = 0;
+    if (o.topf) o.topf = o.topf.filter(i => i !== k);
+    if (alt === k && !vorn) return;
     if (alt != null) this.st[alt] = { t: this.ort(), u: this.uhr };
     o.sender = k;
     this.gelegt = k;
     this.fehlt.radio = this.aus = 0;
     const S = SENDER[k],
-      m = this.st[k];
+      m = vorn ? null : this.st[k];
     let t = m ? (m.t + this.uhr - m.u) % S.reduce((s, l) => s + l[2], 0) : 0,
       i = 0;
     while (i < S.length - 1 && t >= S[i][2]) t -= S[i++][2];
@@ -153,7 +185,7 @@ export class Musik {
       return;
     }
     o.radio = 1;
-    if (n - 1 !== this.gelegt) {
+    if (n - 1 !== this.gelegt || this.frisch) {
       this.sender(n - 1);
       if (this.soll === 'radio') this.start('radio');
     } else this.zeig(n, this.fehlt.radio ? 'kein Empfang' : this.titel);
@@ -161,18 +193,25 @@ export class Musik {
   weiter(d) {
     this.taste(((this.opt.sender + d + SENDER.length) % SENDER.length) + 1);
   }
+  // der Browser hält die Musik noch zurück
+  get gesperrt() {
+    return !!(this.warte && this.soll && !this.fehlt[this.soll]);
+  }
   // jeden Frame: was soll laufen, sanft blenden
   takt(dt, zustand, laut) {
     const o = this.opt,
       g = laut * [1, 0.6, 0.32, 0][o.mus || 0];
-    let s = { menu: 'titel', finish: 'ziel', race: o.radio && 'radio', replay: o.radio && 'radio' }[zustand] || null;
+    let s = { menu: 'titel', finish: 'ziel', replay: 'ziel', race: o.radio && 'radio' }[zustand] || null;
     if (zustand === 'service') s = this.soll === 'ziel' ? 'ziel' : 'titel';
     if (zustand === 'race') this.vorn = { titel: 1, ziel: 1 };
     if (zustand === 'load') this.neu = 1;
     if (g <= 0 || document.hidden) s = null;
+    if (s === 'radio' && (this.frisch || this.gelegt == null)) {
+      this.sender(o.sender, 1);
+      if (this.soll === s) this.start(s);
+    }
     if (s !== this.soll) {
       this.soll = s;
-      if (s === 'radio' && this.gelegt == null) this.sender(o.sender);
       if (this.vorn?.[s]) {
         this.el(s).currentTime = 0;
         this.vorn[s] = 0;

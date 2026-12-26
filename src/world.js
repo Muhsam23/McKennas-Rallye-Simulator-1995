@@ -211,9 +211,19 @@ const WALLG = {
 export class World {
   constructor(st, texCache) {
     this.st = st; this.group = new THREE.Group(); this.meshes = []; this.inst = new Map(); this.debris = []; this.time = 0;
-    const L = LIGHT[st.def.tod], sd = st.tod.sun, sl = Math.hypot(...sd);
-    U.uSun.value.set(sd[0] / sl, sd[1] / sl, sd[2] / sl); U.uSunC.value.set(...L.sun); U.uAmb.value.set(...L.amb); U.uGnd.value.set(...L.gnd); U.uFog.value.set(...st.tod.fog); U.uWet.value = 0; this.L = L;
+    this.licht();
     this.initTex(texCache); this.weather = new Weather(st, st.wxKind || 'klar'); this.buildSky(); this.buildTerrain(); this.buildStrip(); this.buildProps(); this.buildWalls(); this.buildWires(); if (st.geo) nickHaeuser(this); this.buildWater(); this.buildFx();
+  }
+  licht() {
+    const st = this.st, L = (this.L = LIGHT[st.def.tod]), sd = st.tod.sun, sl = Math.hypot(...sd);
+    U.uSun.value.set(sd[0] / sl, sd[1] / sl, sd[2] / sl); U.uSunC.value.set(...L.sun); U.uAmb.value.set(...L.amb); U.uGnd.value.set(...L.gnd); U.uFog.value.set(...st.tod.fog); U.uWet.value = 0;
+  }
+  /* andere Tageszeit: neues Licht, neuer Himmel */
+  zeit() {
+    this.licht();
+    this.group.remove(this.sky);
+    for (const q of [this.sky.geometry, this.sky.material, this.sky1.t, this.sky2.t]) q.dispose();
+    this.buildSky();
   }
   initTex(cache) {
     const th = this.st.theme, get = (k, f) => cache[k] || (cache[k] = f());
@@ -356,13 +366,17 @@ export class World {
   }
   dropMesh(m, geo) { const i = this.meshes.indexOf(m); if (i >= 0) this.meshes.splice(i, 1); this.group.remove(m); if (geo) m.geometry.dispose(); else m.dispose(); }
   farUpdate(x, z, all) {
-    const F = this.farM || (this.farM = new Map()), st = this.st, S = 128, moved = !this.fp || Math.hypot(x - this.fp[0], z - this.fp[1]) > 14; const R1 = Math.min( st.geo ? 890 : 560, U.uFog.value.y + 30), R2 = 235;
+    const F = this.farM || (this.farM = new Map()), st = this.st, S = 128, O = [[x, z]]; if (this.zweit) O.push(this.zweit); const moved = !this.fp || this.fp.length !== O.length || O.some((o, i) => Math.hypot(o[0] - this.fp[i][0], o[1] - this.fp[i][1]) > 14); const R1 = Math.min( st.geo ? 890 : 560, U.uFog.value.y + 30), R2 = 235;
     if (moved || all) {
-      this.fp = [x, z]; const Q = this.fq = [], ca = Math.floor((x - st.gx0) / S), cb = Math.floor((z - st.gz0) / S), n = Math.ceil(R1 / S), D = (a, b) => Math.hypot(Math.max(0, Math.abs(st.gx0 + (a + 0.5) * S - x) - S / 2), Math.max(0, Math.abs(st.gz0 + (b + 0.5) * S - z) - S / 2));
-      for (let a = ca - n; a <= ca + n; a++) for (let b = cb - n; b <= cb + n; b++) { const d = D(a, b), k = a + ',' + b, e = F.get(k); if (d < R1 && !e) Q.push([d, a, b, 0]); if (st.geo && d < R1 && !e?.w) Q.push([d + 1, a, b, 2]); if (d < R2 && !e?.v) Q.push([d + 40, a, b, 1]); } Q.sort((p, q) => p[0] - q[0]);
+      this.fp = O.map(o => [...o]); const Q = this.fq = [], n = Math.ceil(R1 / S), D = (a, b) => Math.min(...O.map(([x, z]) => Math.hypot(Math.max(0, Math.abs(st.gx0 + (a + 0.5) * S - x) - S / 2), Math.max(0, Math.abs(st.gz0 + (b + 0.5) * S - z) - S / 2)))), da = new Set();
+      for (const o of O) { const ca = Math.floor((o[0] - st.gx0) / S), cb = Math.floor((o[1] - st.gz0) / S); for (let a = ca - n; a <= ca + n; a++) for (let b = cb - n; b <= cb + n; b++) { const d = D(a, b), k = a + ',' + b, e = F.get(k); if (da.has(k)) continue; da.add(k); if (d < R1 && !e) Q.push([d, a, b, 0]); if (st.geo && d < R1 && !e?.w) Q.push([d + 1, a, b, 2]); if (d < R2 && !e?.v) Q.push([d + 40, a, b, 1]); } } Q.sort((p, q) => p[0] - q[0]);
       for (const [k, e] of F) { const [a, b] = k.split(',').map(Number), d = D(a, b); if (e.v && d > R2 + 130) { for (const m of e.v.ms) this.dropMesh(m); for (const c of e.v.cols) st.dropCol(c); e.v = null; } if (d > R1 + 200 && !e.v) { if (e.m) this.dropMesh(e.m, true); F.delete(k); for (const m of e.w || []) this.dropMesh(m); } }
     }
-    let n = all ? 1e4 : 1; while (n-- > 0 && this.fq?.length) { const [, a, b, t] = this.fq.shift(), k = a + ',' + b; let e = F.get(k); if (!e) F.set(k, e = { m: this.farTile(a, b), v: null, w: null }); if (t === 2 && !e.w) e.w = this.farWald(a, b); if (t === 1 && !e.v) e.v = this.farPlants(a, b); }
+    let n = all ? 1e4 : O.length; while (n-- > 0 && this.fq?.length) { const [, a, b, t] = this.fq.shift(), k = a + ',' + b; let e = F.get(k); if (!e) F.set(k, e = { m: this.farTile(a, b), v: null, w: null }); if (t === 2 && !e.w) e.w = this.farWald(a, b); if (t === 1 && !e.v) e.v = this.farPlants(a, b); }
+    this.see(x, z);
+  }
+  see(x, z) {
+    const st = this.st;
     if (this.lake) { const lx = Math.round(x / 16) * 16, lz = Math.round(z / 16) * 16; if (this.lake.position.x !== lx || this.lake.position.z !== lz) { this.lake.position.set(lx, st.water, lz); this.lake.updateMatrix(); this.lake.matrixWorldNeedsUpdate = true; } }
   }
   lum(x, z) { return 1 - 0.55 * this.st.shadeAt(x, z); }
@@ -427,6 +441,11 @@ export class World {
     const f = this.st.tod.fog, wk = (1 - 0.52 * s.rain) * (1 - 0.55 * s.snow), fg = 1 - 0.80 * smooth(0, 1, s.fog); U.uFog.value.set(f[0] * wk * fg * (1 - 0.6 * s.fog), Math.max(58, f[1] * wk * fg)); U.uWet.value = this.st.theme === 'schnee' ? 0 : this.st.wet; const g = W.wx; U.uWind.value.set(g[0], W.gust, g[1]); this.skyU.over.value = smooth(0.12, 0.95, c); this.skyU.flash.value = fl; this.skyU.mist.value = sat(s.fog * 1.25 + s.rain * 0.35 + s.snow * 0.55); this.skyU.off.value += dt * 0.0022 * (0.4 + s.wind * 2); this.skyInfo = c > 0.5 ? this.sky2.s : this.sky1.s; U.uSky.value = c > 0.5 ? this.sky2.t : this.sky1.t;
     const pr = this.isRain ? s.rain : Math.max(s.snow, n ? 0.12 : 0); this.precip.visible = pr > 0.02; this.precip.geometry.setDrawRange(0, Math.floor(this.pK * sat(pr)) * (this.isRain ? 2 : 1)); this.uK.value = pr; const v = this.uFall.value.set(g[0] * (this.isRain ? 4.5 : 9), this.isRain ? -10 - 2 * pr : -1.5 - s.wind, g[1] * (this.isRain ? 4.5 : 9)), t = this.time; if (!this.isRain) { v.x += Math.sin(t * 0.7) * 0.6; v.z += Math.cos(t * 0.5) * 0.6; } this.off.addScaledVector(v, -dt); if (camVel) { this.off.addScaledVector(camVel, dt); this.uVel.value.copy(camVel); } this.uOff.value.copy(this.off);
     if (W.bolt) { if (this.boltS !== W.bolt.seed) { this.boltS = W.bolt.seed; this.drawBolt(W.bolt); } this.boltM.visible = fl > 0.25; } else this.boltM.visible = false;
+    this.umKamera(dt, cam);
+  }
+  /* Spritzer und Böen entstehen rund um die Kamera */
+  umKamera(dt, cam) {
+    const W = this.weather, s = W.s, g = W.wx;
     if (dt <= 0) return; const R = Math.random, th = this.st.theme; cam.getWorldDirection(this._d || (this._d = new THREE.Vector3())); const near = (a, b) => { const d = a + R() * (b - a), q = Math.atan2(this._d.x, this._d.z) + (R() - 0.5) * 1.5; return [cam.position.x + Math.sin(q) * d, cam.position.z + Math.cos(q) * d]; };
     if (this.isRain && s.rain > 0.05) { let k = s.rain * dt * 420; while (R() < k) { k--; const [x, z] = near(3, 17), y = this.st.height(x, z, -1); this.puffAt(x, y + 0.03, z, (R() - 0.5) * 0.7, 0.7 + R() * 0.8, (R() - 0.5) * 0.7, { c: [0.80, 0.85, 0.90], a: 0.6, s: 0.035 + R() * 0.02, g: 9, t: 0.17 }); } }
     if (W.gust > 0.32 && R() < dt * 26 * W.gust) { const [x, z] = near(5, 26), y = this.st.height(x, z, -1), gx = g[0] * 11, gz = g[1] * 11; if (th === 'schnee') this.puffAt(x, y + 0.15, z, gx, 0.2, gz, { c: [0.93, 0.96, 1], a: 0.20 * W.gust, s: 0.5, gr: 1.8, t: 1.5 }); else if (th === 'sued' && this.st.wet < 0.25) this.puffAt(x, y + 0.2, z, gx, 0.3, gz, { c: [0.76, 0.72, 0.65], a: 0.15 * W.gust, s: 0.6, gr: 2, t: 1.8 }); else { const q = R(); this.puffAt(x, y + 0.6 + R() * 3, z, gx * (0.8 + R() * 0.5), 0.6 + R(), gz * (0.8 + R() * 0.5), { c: q < 0.4 ? [0.50, 0.55, 0.28] : q < 0.75 ? [0.62, 0.50, 0.26] : [0.45, 0.33, 0.20], a: 1, s: 0.075, g: 0.7, t: 2.4 }); } }
@@ -447,12 +466,19 @@ export class World {
     if (t === 'bale') for (let i = 0; i < 24; i++) this.puffAt(x, y, z, v[0] * 0.3 + R() * 5 - 2.5, 1 + R() * 3, v[2] * 0.3 + R() * 5 - 2.5, { c: [0.85, 0.72, 0.38], a: 1, s: 0.05 + R() * 0.05, g: 5, t: 1.4 });
   }
   update(dt, cam, camVel) {
-    this.time += dt; U.uTime.value = this.time; const far = U.uFog.value.y + 6, cx = cam.position.x, cz = cam.position.z, cy = cam.position.y; this.farUpdate(cx, cz);
-    for (const m of this.meshes) { const c = m.userData.c, d = Math.hypot(c.x - cx, c.z - cz) - m.userData.r; m.visible = d < (m.userData.weit || far); }
+    this.time += dt; U.uTime.value = this.time; this.farUpdate(cam.position.x, cam.position.z); this.sichtbar(cam);
     const P = this.pt; let live = false; for (let i = 0; i < this.pN; i++) { if (P.life[i] <= 0) continue; live = true; P.life[i] -= dt; const k = i * 3, u = P.life[i] / P.max[i]; if (P.life[i] <= 0) { P.c[i * 4 + 3] = 0; continue; } P.v[k + 1] -= P.g[i] * dt; const dr = P.g[i] > 1 ? 0.4 : 1.6; P.v[k] *= 1 - dr * dt; P.v[k + 2] *= 1 - dr * dt; if (P.g[i] <= 1) P.v[k + 1] *= 1 - dr * dt; P.p[k] += P.v[k] * dt; P.p[k + 1] += P.v[k + 1] * dt; P.p[k + 2] += P.v[k + 2] * dt; P.s[i] += P.gr[i] * dt; P.c[i * 4 + 3] = P.a[i] * (u < 0.7 ? u / 0.7 : 1); }
     if (live || this._wl) for (const k of ['position', 'pc', 'ps']) this.pg.attributes[k].needsUpdate = true; this._wl = live;
     for (let i = this.debris.length - 1; i >= 0; i--) { const d = this.debris[i], m = d.m; if (d.rest > 0.6) continue; d.v[1] -= 9.81 * dt; m.position.x += d.v[0] * dt; m.position.y += d.v[1] * dt; m.position.z += d.v[2] * dt; m.rotation.x += d.w[0] * dt; m.rotation.y += d.w[1] * dt; m.rotation.z += d.w[2] * dt; const g = this.st.height(m.position.x, m.position.z, -1) + (d.h ?? 0.08); if (m.position.y < g) { m.position.y = g; d.v[1] = Math.abs(d.v[1]) * 0.32; d.v[0] *= 0.62; d.v[2] *= 0.62; for (let q = 0; q < 3; q++) d.w[q] *= 0.6; if (Math.hypot(...d.v) < 0.7) d.rest += 0.2; } }
     this.applyWeather(dt, cam, camVel);
+  }
+  sichtbar(cam) {
+    const far = U.uFog.value.y + 6, cx = cam.position.x, cz = cam.position.z;
+    for (const m of this.meshes) { const c = m.userData.c, d = Math.hypot(c.x - cx, c.z - cz) - m.userData.r; m.visible = d < (m.userData.weit || far); }
+  }
+  /* zweite Bildhälfte: alles, was an der Kamera hängt, Zeit und Wetter laufen nur einmal */
+  sicht2(dt, cam, camVel) {
+    this.sichtbar(cam); this.see(cam.position.x, cam.position.z); const o = this.off2 || (this.off2 = new THREE.Vector3()); o.addScaledVector(this.uFall.value, -dt).addScaledVector(camVel, dt); this.uVel.value.copy(camVel); this.uOff.value.copy(o); this.umKamera(dt, cam);
   }
   dispose() { const gs = new Set(), ms = new Set(); this.group.traverse(o => { if (o.geometry) gs.add(o.geometry); if (o.material) ms.add(o.material); if (o.isInstancedMesh) o.dispose(); }); gs.forEach(g => g.dispose()); ms.forEach(m => m.dispose()); this.sky1.t.dispose(); this.sky2.t.dispose(); }
 }
