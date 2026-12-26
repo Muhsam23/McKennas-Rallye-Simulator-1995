@@ -15,7 +15,7 @@ export const SENDER = [
   [['6_1', 172.25]],
   [['7_1', 59.95]],
   [['8_1', 318.54], ['8_2', 189.34]],
-  [['9_1', 58.15], ['9_2', 118.05], ['9_3', 120.35], ['9_4', 117.73]],
+  [['9_2', 118.05], ['9_3', 120.35], ['9_4', 117.73]],
 ];
 const PEGEL = { titel: 0.8, ziel: 0.8, radio: 0.95 };
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
