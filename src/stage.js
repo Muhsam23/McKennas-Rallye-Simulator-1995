@@ -1,6 +1,6 @@
 import { rng, vnoise, fbm, clamp, lerp, sat, smooth, HANDY } from './util.js';
 import { RALLIES, SURF, TOD } from './rallies.js';
-import { KARTEN, nickProps, nickBaeume } from './nicklgut.js';
+import { karteVon, nickProps, nickBaeume, schneeArt } from './nicklgut.js';
 
 const RAD = [8.8, 13.5, 21, 33, 52, 85, 140];
 export { RAD };
@@ -74,7 +74,7 @@ export class Stage {
     this.rally = rally; this.def = def; this.theme = rally.theme; this.tod = TOD[def.tod]; this.wet = 0; this.wx = { rain: 0, snow: 0 };
     this.surfMain = SURF[rally.surf]; this.surfAlt = rally.alt ? SURF[rally.alt] : this.surfMain; this.surfOff = SURF[rally.off];
     let seed = def.seed, path, els; if (rally.geo) {
-      this.nick = KARTEN[def.karte || 'nicklgut'];
+      this.nick = karteVon(def); this.schnee = rally.theme === 'schnee';
       let g = (this.geo = this.nick.weg(def));
       ((path = g.path), (els = g.els), (this.tries = 0));
       this.zeit(def.tod);
@@ -109,13 +109,17 @@ export class Stage {
     const { n } = this, P = this.rally.path, sd = this.def.seed;
     this.hw = new Float32Array(n); this.bank = new Float32Array(n); this.alt = new Float32Array(n); this.rgh = new Float32Array(n);
     if (this.geo) {
-      const g = this.geo;
+      const g = this.geo, e = g.e, marke = L => { const m = new Uint8Array(n); for (const [a, b] of L || []) m.fill(1, a, b + 1); return m; };
+      this.br = e.br?.length ? marke(e.br) : null; this.tor = marke(e.tor); this.fest = g.al;
+      /* Platz neben der Fahrbahn: zwischen Häusern und auf Brücken bleibt die echte Breite */
+      const platz = new Float32Array(n).fill(1); for (const [a, b] of [...(e.eng || []), ...(e.tor || []), ...(e.br || [])]) for (let i = Math.max(0, a - 16); i < Math.min(n, b + 17); i++) platz[i] = Math.min(platz[i], sat((i < a ? a - i : i > b ? i - b : 0) / 14 - 0.1));
+      const pf = marke(e.pf), S = this.pf = new Float32Array(n);
       for (let i = 0; i < n; i++) {
-        let a = 0; for (let j = -3; j <= 3; j++) a += g.al[clamp(i + j, 0, n - 1)];
-        this.alt[i] = a / 7;
-        this.hw[i] = g.w[i] + (this.def.race ? 1.2 : 0) + sat(Math.abs(this.k[i]) * 14 - 0.35) * 0.55;
+        let a = 0, p = 0; for (let j = -3; j <= 3; j++) { const q = clamp(i + j, 0, n - 1); a += g.al[q] || pf[q]; p += pf[q]; }
+        this.alt[i] = this.schnee ? 0 : a / 7; S[i] = this.schnee ? 0 : p / 7;
+        this.hw[i] = g.w[i] + ((this.def.race ? 1.2 : 0) + sat(Math.abs(this.k[i]) * 14 - 0.35) * 0.55) * platz[i];
         this.bank[i] = clamp(-this.k[i] * 0.7, -0.035, 0.035);
-        this.rgh[i] = lerp(0.55 + 0.9 * sat(vnoise(i / 60, 8.8, sd + 3) * 1.7 - 0.55), 0.6, this.alt[i]);
+        this.rgh[i] = lerp(lerp(0.55 + 0.9 * sat(vnoise(i / 60, 8.8, sd + 3) * 1.7 - 0.55), 0.6, this.alt[i]), 1.7, S[i]);
       }
       return;
     }
@@ -174,7 +178,7 @@ export class Stage {
   /* Querprofil der Fahrbahn relativ zur Mittellinie */
   profile(i, d) {
     const hw = this.hw[i], a = Math.abs(d), b = this.bank[i] * clamp(d, -hw, hw);
-    if (a <= hw) return b - 0.014 * a;
+    if (a <= hw || this.br?.[i]) return b - 0.014 * a;
     const o = a - hw;
     if (this.theme === 'schnee') return b - 0.05 + 0.66 * smooth(0.15, 1.5, o) - 0.10 * smooth(1.7, 3.6, o);
     if (this.theme === 'sued') return b - 0.05 - 0.10 * smooth(0, 1.4, o);
@@ -201,24 +205,31 @@ export class Stage {
       const px = this.x[i], pz = this.z[i], ch = Math.cos(this.h[i]), sh = Math.sin(this.h[i]);
       const a0 = Math.max(0, Math.ceil((px - RAD2 - this.gx0) / C)), a1 = Math.min(nx - 1, Math.floor((px + RAD2 - this.gx0) / C));
       const b0 = Math.max(0, Math.ceil((pz - RAD2 - this.gz0) / C)), b1 = Math.min(nz - 1, Math.floor((pz + RAD2 - this.gz0) / C));
-      const eL = this.profile(i, this.hw[i] + 3.6), eR = this.profile(i, -this.hw[i] - 3.6);
+      const eL = this.profile(i, this.hw[i] + 3.6), eR = this.profile(i, -this.hw[i] - 3.6), bruecke = this.br?.[i];
       for (let b = b0; b <= b1; b++) for (let c = a0; c <= a1; c++) {
         const dx = this.gx0 + c * C - px, dz = this.gz0 + b * C - pz, d2 = dx * dx + dz * dz;
         if (d2 > RAD2 * RAD2) continue;
         const q = b * nx + c, w = 1 / ((d2 + 6) * (d2 + 6) * (d2 + 6)), sd = dx * ch - dz * sh;
-        acc[q] += w * (this.y[i] + (sd > 0 ? eL : eR)); wac[q] += w;
+        if (!bruecke) { acc[q] += w * (this.y[i] + (sd > 0 ? eL : eR)); wac[q] += w; }
         if (d2 < D[q] * D[q]) { D[q] = Math.sqrt(d2); I[q] = i; }
       }
     }
     /* Haupttal des Geländes jenseits der Straße */
-    this.far = new Uint8Array(N);
+    this.far = new Uint8Array(N); const fluss = this.geo && this.nick.fluss;
     for (let b = 0; b < nz; b++) for (let c = 0; c < nx; c++) {
       const q = b * nx + c, X = this.gx0 + c * C, Z = this.gz0 + b * C, N0 = this.natural(X, Z);
-      if (I[q] < 0) { T[q] = N0; continue; }
+      if (I[q] < 0 || (fluss && this.nick.klasse(X, Z) === 9)) { T[q] = N0; if (I[q] >= 0 && this.br?.[I[q]]) T[q] = Math.min(N0, this.y[I[q]] - 1.2); continue; }
+      if (this.br?.[I[q]]) { T[q] = D[q] < this.hw[I[q]] + 3 ? Math.min(N0, this.y[I[q]] - 0.6) : N0; continue; }
       const i = I[q], hw = this.hw[i], d = D[q], road = acc[q] / wac[q];
       const sd = (X - this.x[i]) * Math.cos(this.h[i]) - (Z - this.z[i]) * Math.sin(this.h[i]);
       const u = this.geo ? smooth(hw + 3, hw + 12 + clamp(Math.abs(N0 - road) * 3, 0, 12), d) : smooth(hw + 4, clamp(Math.abs(N0 - road) * 5, 52, 106), d), bk = this.sideBank(i, sd > 0 ? 1 : -1) * smooth(hw + 2.5, hw + 8, d) * (1 - smooth(16, 42, d));
       T[q] = lerp(road, N0, u) + bk;
+    }
+    /* Flüsse: Grund unter dem Wasserspiegel absenken */
+    if (fluss) {
+      const w = new Uint8Array(N), W = this.tief = new Float32Array(N);
+      for (let b = 0; b < nz; b++) for (let c = 0; c < nx; c++) w[b * nx + c] = this.nick.klasse(this.gx0 + c * C, this.gz0 + b * C) === 9 ? 1 : 0;
+      for (let b = 1; b < nz - 1; b++) for (let c = 1; c < nx - 1; c++) { const q = b * nx + c; let s = 0; for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) s += w[q + j * nx + l]; if (s === 9) { W[q] = 1.7; T[q] -= 1.7; } }
     }
     /* entfernte Zellen ausblenden */
     const f = this.keep = new Uint8Array(N), W = Math.ceil(150 / C);
@@ -286,12 +297,18 @@ export class Stage {
   soil(x, z, p) { const y = this.heightP(x, z, p); if (this.theme !== 'schnee') return y; const o = Math.abs(p.d) - this.hw[p.i]; return o < 0.15 ? y : y - 0.36 * smooth(0.15, 1.5, o) + 0.26 * smooth(2, 6.5, o); }
   heightP(x, z, p) {
     const i = p.i, hw = this.hw[i], a = Math.abs(p.d), W0 = hw + 3.6, W1 = hw + 7;
+    if (this.br?.[i]) return a <= hw + 0.86 ? this.yAt(p.s) + this.profile(i, p.d) : this.gridT(x, z);
     if (a >= W1) return this.gridT(x, z);
     const r = this.yAt(p.s) + this.profile(i, p.d);
     if (a <= W0) return r;
     return lerp(r, this.gridT(x, z), smooth(W0, W1, a));
   }
   height(x, z, hint = -1) { if (hint < 0 && this.distAt(x, z) > 20) return this.gridT(x, z); const p = { i: 0, t: 0, s: 0, d: 0 }; this.project(x, z, hint, p); return this.heightP(x, z, p); }
+
+  /* Wasserspiegel an einem Punkt, -1e4 ohne Wasser */
+  spiegel(x, z) {
+    if (!this.tief) return this.water; const C = this.cell, a = Math.round((x - this.gx0) / C), b = Math.round((z - this.gz0) / C); if (a < 0 || b < 0 || a >= this.nx || b >= this.nz) return -1e4; const q = b * this.nx + a; return this.tief[q] > 0 ? this.T[q] + this.tief[q] : -1e4;
+  }
 
   surfaceAt(p, out) {
     const hw = this.hw[p.i], a = Math.abs(p.d), off = smooth(hw - 0.1, hw + 0.9, a), al = this.alt[p.i];
@@ -347,10 +364,10 @@ export class Stage {
       P.push(pr); mark(x, z, r); return pr;
     };
     this.walls = [];
-    const wall = (kind, i0, i1, d, h) => { /* folgt der Straße in Stücken von 4 m */
-      for (let i = i0; i < i1; i += 4) { const a = at(i, d), b = at(Math.min(i + 4, i1), d); if (!clear((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.35)) continue; const ya = this.height(a[0], a[1], i), yb = this.height(b[0], b[1], i + 4); this.walls.push({ kind, ax: a[0], az: a[1], ay: ya, bx: b[0], bz: b[1], by: yb, h, i, alive: true, d }); mark(a[0], a[1], 1.2); mark(b[0], b[1], 1.2); }
+    const wall = (kind, i0, i1, D, h) => { /* folgt der Straße in Stücken von 4 m, Abstand fest oder je Stelle */
+      const ab = typeof D === 'function' ? D : () => D; for (let i = i0; i < i1; i += 4) { const d = ab(i), a = at(i, d), b = at(Math.min(i + 4, i1), ab(Math.min(i + 4, i1))); if (!clear((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.35)) continue; const ya = this.height(a[0], a[1], i), yb = this.height(b[0], b[1], i + 4); this.walls.push({ kind, ax: a[0], az: a[1], ay: ya, bx: b[0], bz: b[1], by: yb, h, i, alive: true, d }); mark(a[0], a[1], 1.2); mark(b[0], b[1], 1.2); }
     };
-    if (this.geo) nickProps(this, P, R, add, at, clear, mark, free);
+    if (this.geo) nickProps(this, P, R, add, at, clear, mark, free, wall);
     /* Start, Ziel, Zwischenzeiten */
     add('gate', this.start + 4, 0, { force: true, m: -99, v: 0 }); add('gate', this.finish, 0, { force: true, m: -99, v: 1 });
     for (const s of this.splits) for (const d of [1, -1]) add('board', s, d * (this.hw[s] + 1.7), { force: true, m: 0.5, v: 0.1 });
@@ -361,7 +378,7 @@ export class Stage {
       const i1 = clamp(Math.round(i0), 24, n - 24), d = sd * (this.hw[i1] + 4.2), n0 = P.length;
       for (let j = -half; j < half; j += 4) {
         const i = clamp(i1 + j, 6, n - 12), a = at(i, d), b = at(i + 4, d), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1.5 || l > 7) continue; let ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; const o = Math.sign(sd), nx = uz * o, nz = -ux * o;
-        const H = q => this.height(mx + nx * q, mz + nz * q, -1), y0 = H(0); if (Math.max(Math.abs(H(0.6) - y0), Math.abs(H(1.4) - y0)) > 0.34 || y0 < this.water + 0.4 || !clear(mx, mz, 3) || !free(mx + nx, mz + nz, 1.6)) continue;
+        const H = q => this.height(mx + nx * q, mz + nz * q, -1), y0 = H(0); if (Math.max(Math.abs(H(0.6) - y0), Math.abs(H(1.4) - y0)) > 0.34 || y0 < this.water + 0.4 || (this.geo && this.nick.klasse(mx + nx, mz + nz) === 9) || !clear(mx, mz, 3) || !free(mx + nx, mz + nz, 1.6)) continue;
         const w0 = this.walls.length; wall(((i >> 2) & 1) ? 'bandeA' : 'bandeB', i, i + 4, d, 1.05); if (this.walls.length === w0) continue;
         for (const [q, pr] of [[0.55, 0.74], [1.25, 0.50]]) for (let u = 0.4; u < l - 0.25; u += 0.70) { if (R() > pr) continue; const uu = (u + R.range(-0.12, 0.12)) / l, x = lerp(a[0], b[0], uu) + nx * q, z = lerp(a[1], b[1], uu) + nz * q, yw = lerp(this.walls[w0].ay, this.walls[w0].by, uu); P.push({ type: 'fan', x, y: yw + clamp(this.height(x, z, -1) - yw, -0.22, 0.28), z, ry: Math.atan2(-nx, -nz) + R.range(-0.18, 0.18), s: R.range(0.95, 1.04), i, d, v: who() }); mark(x, z, 0.6); }
       }
@@ -404,7 +421,7 @@ export class Stage {
       for (let i = 12; i < n - 6; i++)
         for (let sg of [1, -1]) {
           let k = this.nick.klasse(...x0(i, sg));
-          if (k > 5 || R() < 0.25) continue;
+          if (k > 5 || this.schnee || R() < 0.25) continue;
           add("gras", i, sg * (this.hw[i] + R.range(0.6, 3.6)), { m: 0.4, occ: 0.1, force: !0, scale: R.range(0.35, 0.8), v: R(), ry: R() * 3 });
         }
     let  forest = (x, z) => this.forest(x, z);
@@ -417,11 +434,11 @@ export class Stage {
         if (R() < pr) { const kv = vnoise(x / 60, z / 60, 91), k = this.geo
                 ? this.nick.klasse(x, z) === 2
                   ? R() < 0.88 ? "fichte" : "kiefer"
-                  : kv + R() * 0.5 > 1.04 ? "birke" : R() < 0.2 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
-                :  kinds[clamp(Math.floor((kv * 0.8 + R() * 0.45) * 3.3), 0, 3)]; add(k, i, sg * d, { m: near - 0.4, occ: 1.15, scale: R.range(0.72, 1.25), v: R(), ry: R() * 3 }); }
+                  : this.schnee && R() < 0.55 ? "fichte" : kv + R() * 0.5 > 1.04 ? "birke" : R() < 0.2 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
+                :  kinds[clamp(Math.floor((kv * 0.8 + R() * 0.45) * 3.3), 0, 3)]; add(this.geo && this.schnee ? schneeArt(k) : k, i, sg * d, { m: near - 0.4, occ: 1.15, scale: R.range(0.72, 1.25), v: R(), ry: R() * 3 }); }
         else if (R() < 0.17 && (!this.geo || F > 0)) add(th === 'schnee' ? 'buschS' : R() < 0.5 ? 'busch' : 'farn', i, sg * (this.hw[i] + R.range(1.7, 9)), { m: 1.1, occ: 0.5, scale: R.range(0.6, 1.2), v: R(), ry: R() * 3 });
       }
-      if (th !== 'schnee' && R() < 0.62 && (!this.geo || ![6, 7, 10].includes(this.nick.klasse(...x0(i, sg))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
+      if (th !== 'schnee' && R() < 0.62 && (!this.geo || ![6, 7, 9, 10].includes(this.nick.klasse(...x0(i, sg))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
       /* tiefe Baumgruppen */
       if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }
@@ -440,14 +457,14 @@ export class Stage {
       else if (p.type === 'bale') c = { t: 'c', r: 0.62, h: 1.1, hard: 0.25, m: 230, brk: 2.4 };
       else if (p.type === 'arrow') c = { t: 'c', r: 0.22, h: 1.2, hard: 0.2, m: 9, brk: 0.2 };
       else if (p.type === 'board') c = { t: 'c', r: 0.22, h: 1.2, hard: 0.2, m: 9, brk: 0.2 };
-      else if (p.type === "pfosten") c = { t: "c", r: 0.12, h: 1, hard: 0.1, m: 5, brk: 0.15 };
+      else if (p.type === "pfosten" || p.type === 'stange') c = { t: "c", r: 0.12, h: 1, hard: 0.1, m: 5, brk: 0.15 };
       else if (p.type ===  'holz') c = { t: 'c', r: 1.5, h: 1.7, hard: 0.9, m: Infinity };
       else if (p.type === 'van' || p.type === 'tent') c = { t: 'c', r: p.type === 'van' ? 1.5 : 1.8, h: 2, hard: 0.8, m: Infinity };
       else if (p.type === 'haus') { /* vier Wände */ const w = 4.2, l = 5.6, cs = Math.cos(p.ry), sn = Math.sin(p.ry), pt = (a, b) => [p.x + a * cs + b * sn, p.z - a * sn + b * cs]; const q = [pt(-w, -l), pt(w, -l), pt(w, l), pt(-w, l)]; for (let j = 0; j < 4; j++) { const a = q[j], b = q[(j + 1) % 4], o = { t: 's', ax: a[0], az: a[1], bx: b[0], bz: b[1], y: p.y, h: 4, hard: 1 }; for (let u = 0; u <= 1; u += 0.25) put(lerp(a[0], b[0], u), lerp(a[1], b[1], u), o); } }
       else if (p.type === 'gate') for (const sg of [1, -1]) { const [x, z] = at(p.i, sg * (this.hw[p.i] + 1.5)); put(x, z, { t: 'c', x, z, y: p.y, r: 0.3, h: 4, hard: 0.9, m: Infinity }); }
       if (c) { c.x = p.x; c.z = p.z; c.y = p.y; c.p = p; put(p.x, p.z, c); }
     }
-    for (const w of this.walls) { const o = { t: 's', ax: w.ax, az: w.az, bx: w.bx, bz: w.bz, y: Math.min(w.ay, w.by), h: w.h, hard: w.kind === 'planke' ? 0.55 : w.kind.startsWith('bande') ? 0.35 : w.kind === 'zaun' ? 0.2 : 1, brk: w.kind === 'zaun' ? 1.2 : 0, w }; put(w.ax, w.az, o); put(w.bx, w.bz, o); }
+    for (const w of this.walls) { if (w.nur) continue; const o = { t: 's', ax: w.ax, az: w.az, bx: w.bx, bz: w.bz, y: Math.min(w.ay, w.by), h: w.h, hard: w.kind === 'planke' || w.kind === 'gelaender' ? 0.55 : w.kind.startsWith('bande') ? 0.35 : w.kind === 'zaun' ? 0.2 : 1, brk: w.kind === 'zaun' ? 1.2 : 0, w }; put(w.ax, w.az, o); put(w.bx, w.bz, o); }
   }
 
   /* Baumschatten auf Fahrbahn und Gelände */
@@ -469,6 +486,18 @@ export class Stage {
     const hash = this.shHash = new Map();
     for (const o of this.shadeSrc) { const kx = Math.floor(o[0] / 8), kz = Math.floor(o[1] / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const key = (kx + a) * 100003 + kz + b; let l = hash.get(key); if (!l) hash.set(key, l = []); l.push(o); } }
   }
+  /* Freie Strecke zwischen zwei Punkten bis zur nächsten Hauswand, 0..1 */
+  sicht(x0, z0, x1, z1, y, r = 0.35) {
+    if (!this.waende?.length) return 1;
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, m = this._si ||= new Set(); let f = 1; m.clear();
+    for (let i = Math.floor(Math.min(x0, x1) / 12) - 0; i <= Math.floor(Math.max(x0, x1) / 12); i++) for (let j = Math.floor(Math.min(z0, z1) / 12); j <= Math.floor(Math.max(z0, z1) / 12); j++) for (const o of this.col.get(i * 100003 + j) || []) {
+      if (o.t !== 's' || o.hard < 1 || o.y + o.h < y || m.has(o)) continue; m.add(o);
+      const ex = o.bx - o.ax, ez = o.bz - o.az, l = Math.hypot(ex, ez), D = dx * ez - dz * ex; if (Math.abs(D) < 1e-6 || l < 0.05) continue;
+      const qx = o.ax - x0, qz = o.az - z0, t = (qx * ez - qz * ex) / D, u = (qx * dz - qz * dx) / D, e = r / l;
+      if (t > 0 && u > -e && u < 1 + e) f = Math.min(f, t - r * l / Math.abs(D));
+    }
+    return Math.max(0, f);
+  }
   addCol(o) { const k = Math.floor(o.x / 12) * 100003 + Math.floor(o.z / 12); let l = this.col.get(k); if (!l) this.col.set(k, l = []); l.push(o); }
   dropCol(o) { const l = this.col.get(Math.floor(o.x / 12) * 100003 + Math.floor(o.z / 12)); if (l) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } }
   shadeAt(x, z) {
@@ -484,11 +513,11 @@ export function stageDef(ri, si) { return [RALLIES[ri], RALLIES[ri].stages[si]];
 export function lapSim(st, car, tyreFactor = 1) {
   const n = st.n, v = new Float32Array(n), g = 9.81, sf = {};
   const mu = new Float32Array(n);
-  for (let i = 0; i < n; i++) { st.surfaceAt({ i, s: i, d: 0 }, sf); mu[i] = sf.mu * tyreFactor * car.grip; const k = Math.abs(st.k[i]) * 0.86; v[i] = Math.min(car.vmax, Math.sqrt(mu[i] * g * 0.86 / Math.max(k, 1e-4))); }
+  for (let i = 0; i < n; i++) { st.surfaceAt({ i, s: i, d: 0 }, sf); mu[i] = sf.mu * tyreFactor * car.grip; let k = Math.abs(st.k[i]) * 0.86, q = 1; if (st.nick?.fest) { let m = 0; for (let j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++) m = Math.max(m, Math.abs(st.k[j])); /* enge Ecken in der Stadt */ k = Math.max(k, m * smooth(0.05, 0.1, m)); q = lerp(1, st.hw[i] < 2.5 ? 0.68 : 0.82, smooth(0.05, 0.13, m)); } v[i] = Math.min(car.vmax, q * Math.sqrt(mu[i] * g * 0.86 / Math.max(k, 1e-4))); }
   for (const c of st.crests) if (c.jump) v[c.s] = Math.min(v[c.s], 33);
   v[st.start] = 0;
   for (let i = st.start + 1; i < n; i++) { const u = Math.max(3, v[i - 1]), a = Math.min(car.power / (car.mass * u), mu[i] * g * car.traction) - 0.0004 * u * u - 0.25 - st.g[i] * g; v[i] = Math.min(v[i], Math.sqrt(Math.max(4, v[i - 1] ** 2 + 2 * a))); }
-  for (let i = n - 2; i >= st.start; i--) { const a = mu[i] * g * 0.80; v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * a)); }
+  for (let i = n - 2; i >= st.start; i--) { const a = mu[i] * g * (st.nick?.fest && st.hw[i] < 2.5 ? 0.55 : 0.80); v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * a)); }
   const T = new Float32Array(n); let t = 0;
   for (let i = st.start + 1; i < n; i++) { t += 1 / Math.max(1.5, (v[i] + v[i - 1]) / 2); T[i] = t; }
   return { v, T };

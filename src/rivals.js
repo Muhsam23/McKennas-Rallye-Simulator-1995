@@ -7,7 +7,7 @@ export class Rival {
   drive(dt, field, player, race) {
     const c = this.v, st = c.stage, sp = Math.max(0, c.speed()), s = c.p.s, I = this.inp, ci = q => clamp(Math.round(q), 0, st.n - 1); I.hand = 0;
     if (race.t < this.react) { I.steer = 0; I.throttle = race.t < 0 ? 0.7 : 0; I.brake = 0; return I; }
-    const hd = Math.atan2(c.Z[0], c.Z[2]), beta = sp > 4 ? Math.atan2(V.dot(c.v, c.X), sp) : 0, ia = ci(s + 2 + sp * 0.32), hw = st.hw[ia]; let kf = 0; for (let j = 0; j < 5; j++) kf += st.k[ci(s + 1 + sp * (0.12 + j * 0.09))] / 5;
+    const hd = Math.atan2(c.Z[0], c.Z[2]), beta = sp > 4 ? Math.atan2(V.dot(c.v, c.X), sp) : 0, /* Gasse: hintereinander, mittig, genau auf der Linie */ gasse = st.nick?.fest ? smooth(2.95, 2.5, Math.min(st.hw[ci(s)], st.hw[ci(s + 6 + sp)])) : 0; let genau = gasse; if (st.nick?.fest) { let m = 0; for (let x = -6; x <= 4 + sp * 0.9; x += 2) m = Math.max(m, Math.abs(st.k[ci(s + x)])); genau = Math.max(gasse, 0.85 * smooth(0.028, 0.055, m)); } const ia = ci(s + lerp(2 + sp * 0.32, 0.2 + sp * 0.11, genau)), hw = st.hw[ia]; let kf = 0; for (let j = 0; j < 5; j++) kf += st.k[ci(s + 1 + sp * (0.12 + j * 0.09) * lerp(1, 0.5, genau))] / 5;
     /* gelegentliche Fahrfehler */
     this.errT -= dt; if (this.errT < 0) { this.err = this.R.range(0.5, 1.4) * (1 - 0.35 * this.agg); this.errT = this.R.range(16, 46) * (1 + 0.5 * this.agg); } this.err = Math.max(0, this.err - dt * 0.7);
     let line = clamp(kf * 38, -1, 1) * (hw - 1.45) * 0.62, lim = Infinity, near = null, nd = 1e9, behind = null, bd = 1e9, beside = null; const A = this.agg, base = line;
@@ -18,22 +18,28 @@ export class Rival {
     /* Tür zumachen: ein Spurwechsel vor den Angreifer, danach Linie halten */
     this.defT -= dt; if (behind && !beside && !near && this.t == null && A > 0.45) { if (this.defT <= 0) { const inn = Math.abs(kn) > 0.014 ? Math.sign(kn) * (hw - 1.5) * 0.6 : behind.p.d; this.def = clamp(lerp(behind.p.d, inn, 0.5), -hw + 1.3, hw - 1.3); this.defT = lerp(3.4, 1.5, A); } line = lerp(line, this.def, sat((A - 0.35) * 1.15) * smooth(24, 9, bd)); }
     if (this.t != null) line = (this.rank % 2 ? 1 : -1) * (hw - 1.3);
-    line = clamp(line, -hw + 1.1, hw - 1.1); this.want = line; const qs = dt * (1.2 + sp * 0.075) * (1 + 0.55 * A * (near || behind ? 1 : 0)); this.off += clamp(line - this.off, -qs, qs);
+    if (gasse > 0 && this.t == null) { line *= 1 - 0.85 * gasse; if (near) { lim = Math.min(lim, Math.max(0, near.speed()) + (nd - 6.2) * 0.8); this.heat *= 1 - gasse; } }
+    let eng = hw - 1.1; if (st.nick?.fest) for (let x = 0; x <= 8 + sp * 1.4; x += 3) eng = Math.min(eng, st.hw[ci(s + x)] - 1.3 + x * 0.09); /* Engstelle voraus */
+    eng = Math.max(eng, 0.3); line = clamp(line, -eng, eng); this.want = line; const qs = dt * (1.2 + sp * 0.075) * (1 + 0.55 * A * (near || behind ? 1 : 0)); this.off += clamp(line - this.off, -qs, qs);
     const he = wrap(st.h[ia] - hd - beta * 0.75), le = clamp(this.off - c.p.d, -3, 3), wy = V.dot(c.w, c.Y), ff = Math.atan(c.spec.wb * kf) + kf * sp * sp * 0.0042;
-    let str = ff + he * 0.85 + Math.atan(le * 0.55 / (2.5 + sp * 0.55)) - (wy - kf * sp) * 0.07 - c.dmg.steerPull * 0.7;
+    let str = ff + he * 0.85 + Math.atan(le * lerp(0.55, 1.5, genau) / (2.5 + sp * 0.55)) - (wy - kf * sp) * 0.07 - c.dmg.steerPull * 0.7;
     /* Tempo: Profil mal Können, Schaden macht vorsichtig */
     let k = this.k * (1 + 0.10 * this.err) * (1 - 0.10 * c.dmg.p.lenkung - 0.06 * Math.max(...c.dmg.tyre)); if (race.keep && player) { const g = player.p.s - s; k *= 1 + clamp((Math.abs(g) - 35) * Math.sign(g) * 0.00050, -0.060, 0.050 + 0.025 * A); }
     /* Angriff: später bremsen, früher ans Gas, solange einer in Reichweite ist */ if (this.t == null) k *= 1 + 0.040 * A * this.heat + (beside ? 0.022 * A : 0) + (behind && !near ? 0.018 * A : 0);
-    let vt = Infinity; for (let j = 0; j < 8; j++) vt = Math.min(vt, this.prof.v[ci(s + sp * 0.10 * j + 1)] * k); vt = Math.max(vt, 5); vt = Math.min(vt, Math.max(2, lim)); if (this.t != null) { const e = race.park(this) - s; vt = Math.min(vt, Math.sqrt(Math.max(0, e) * 5)); if (e < 1.2) { I.steer = 0; I.throttle = 0; I.brake = 1; I.hand = 1; return I; } }
+    let vt = Infinity; for (let j = 0; j < 8; j++) vt = Math.min(vt, this.prof.v[ci(s + sp * 0.10 * j + 1)] * k); vt = Math.max(vt, gasse > 0.5 ? 3.6 : 5); vt = Math.min(vt, Math.max(gasse > 0.5 ? 0 : 2, lim)); if (this.t != null) { const e = race.park(this) - s; vt = Math.min(vt, Math.sqrt(Math.max(0, e) * 5)); if (e < 1.2) { I.steer = 0; I.throttle = 0; I.brake = 1; I.hand = 1; return I; } }
     const e = vt - sp, ab = Math.abs(beta), D = c.spec.drive, edge = Math.abs(c.p.d) > hw - 0.5; let q = 0; for (let j = 0; j < 4; j++) if (D[j < 2 ? 'f' : 'r'] > 0.1) q = Math.max(q, Math.abs(c.wh[j].kap) / 0.2);
     I.throttle = c.airT > 0.05 ? 0.4 : sat(e * lerp(0.5, 0.85, A) + 0.16) * (ab > 0.35 ? 0.5 : 1) * (edge ? 0.6 : 1) * clamp(1 - (q - (D.f === 0 ? 1 : 1.7)) * 0.5, sp < 6 ? 0.45 : 0.2, 1); if (D.f === 0) I.throttle *= 1 - 0.55 * smooth(0.15, 0.5, ab); I.brake = e < -0.6 ? sat(-e * 0.30) : 0;
+    this.zeit = race.t; if (!(s < this.vs + 8)) { this.vs = s; this.vz = race.t; }
     /* festgefahren: zurücksetzen, sonst Helfer */
-    if (sp < 0.9 && Math.abs(c.speed()) < 0.9 && race.t > 3 && this.t == null && this.rev <= 0) { this.stuck += dt; if (this.stuck > 1.0) { this.rev = 1.3; this.tries = (this.tries || 0) + 1; this.stuck = 0; } } else if (sp > 4) { this.stuck = 0; this.tries = 0; }
+    if (gasse > 0) { if (!(Math.abs(s - this.fs) < 1.5)) { this.fs = s; this.ft = race.t; } else if (race.t - this.ft > 3 && this.rev <= 0 && race.t > 4 && this.t == null && !(near && nd < 7.5 && race.t - this.ft < 9)) { this.rev = 1.1 + this.R() * 0.6; this.tries = (this.tries || 0) + 1; this.ft = race.t; } }
+    if (sp < 0.9 && Math.abs(c.speed()) < 0.9 && race.t > 3 && this.t == null && this.rev <= 0 && !(gasse > 0.5 && near && nd < 7.5 && this.stuck < 0.01 && (this.wart = (this.wart || 0) + dt) < 6)) { this.stuck += dt; if (this.stuck > 1.0) { this.rev = 1.3; this.tries = (this.tries || 0) + 1; this.stuck = 0; } } else if (sp > 4) { this.stuck = 0; this.tries = 0; this.wart = 0; }
     if (this.rev > 0) { this.rev -= dt; I.throttle = 0; I.brake = 1; str = -str; }
     I.steer = clamp(str / c.spec.steer, -1, 1); return I;
   }
+  /* kommt seit einer Weile nicht mehr voran */
+  lange() { return this.t == null && this.zeit - this.vz > 14; }
   /* true, wenn das Auto auf die Strecke zurückgestellt werden muss */
-  lost(st) { const c = this.v; return c.upside > 1.6 || (this.tries || 0) > 2 || Math.abs(c.p.d) > 34 || c.pos[1] < st.water + 0.1 && st.water > -999; }
+  lost(st) { const c = this.v; return c.upside > 1.6 || this.lange() || (this.tries || 0) > 2 || Math.abs(c.p.d) > 34 || c.pos[1] < st.spiegel(c.pos[0], c.pos[2]) + 0.1; }
 }
 
 /* Zusammenstoß zweier Autos als gedrehte Rechtecke in der Ebene */

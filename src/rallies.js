@@ -1,4 +1,4 @@
-/* Rallye Nicklgut nach echten Straßen, dazu vier erfundene Rallyes mit je vier Etappen. */
+/* Fünf Rallyes auf echten Straßen in Niederbayern. */
 /* Kurvengrade: 0 Kehre, 1 bis 6 von eng nach schnell */
 export const SURF = {
   schotter: { name: 'Schotter', mu: 0.84, kp: 0.17, ap: 0.21, fall: 0.03, roll: 0.022, rough: 0.012, dust: 1.0, col: 0x9d948a, loose: 1 },
@@ -22,6 +22,7 @@ export const RALLIES = [
   {
     id: "nicklgut",
       name: "Nicklgut",
+      im: "in Nicklgut",
       land: "Felder, Weiler, Hügel, Schotter",
       theme: "bayern",
       surf: "schotter",
@@ -29,10 +30,6 @@ export const RALLIES = [
       off: "wiese",
       tyre: "asphalt",
       geo: 1,
-      path: { w: [0.6, 0.8, 1.5, 2, 2, 1.4, 0.8], limit: 1.3, straight: [20, 140], s0: 0.32, crest: 0.45, width: [2.7, 3.2] },
-      hills: { a: 1, l: 560, a2: 1, l2: 150, grade: 0.3 },
-      water: 0,
-      forest: 0.5,
       stages: [
         { name: "Hausbach", geo: "h1", karte: "hausbach", len: 5664, seed: 94474, tod: "tag", wx: "klar", tyre: "asphalt" },
         { name: "Ortenburg", geo: "o1", karte: "schloss", len: 4608, seed: 94495, tod: "tag", wx: "wolkig", tyre: "asphalt" },
@@ -42,52 +39,44 @@ export const RALLIES = [
         { name: "Isarhofen", geo: "e4", len: 4097, seed: 94499, tod: "abend", wx: "klar", tyre: "asphalt" },
       ],
     },
-    {
-      id:  'kivimets', name: 'Kivimets', land: 'Nadelwald, Seen, Kuppen', theme: 'wald',
-    surf: 'schotter', off: 'wiese', tyre: 'schotter',
-    path: { w: [0.2, 0.3, 0.8, 1.6, 2.4, 2.4, 1.6], limit: 1.15, straight: [25, 170], s0: 0.28, crest: 0.55, width: [2.9, 3.5] },
-    hills: { a: 16, l: 420, a2: 5.5, l2: 130, grade: 0.11 }, water: 0.30, forest: 0.86,
+  {
+    id: 'vilshofen', name: 'Vilshofen', im: 'in Vilshofen', land: 'Donau, Altstadt, Dörfer, Bachtäler', geo: 1,
+    theme: 'bayern', surf: 'schotter', alt: 'asphalt', off: 'wiese', tyre: 'asphalt',
     stages: [
-      { name: 'Vanasilla', len: 3300, seed: 1108, tod: 'morgen', wx: 'wolkig' },
-      { name: 'Kolmjärv', len: 3900, seed: 2231, tod: 'tag', wx: 'klar' },
-      { name: 'Metsaküla', len: 3600, seed: 3307, tod: 'tag', wx: 'regen' },
-      { name: 'Hirvemäe', len: 4400, seed: 4419, tod: 'abend', wx: 'wechselhaft' },
+      { name: 'Donaubrücke', geo: 'v1', karte: 'vilshofen', len: 3362, seed: 94474, tod: 'tag', wx: 'klar' },
+      { name: 'Schweiklberg', geo: 'v2', karte: 'vilshofen', len: 3448, seed: 94475, tod: 'morgen', wx: 'wolkig' },
+      { name: 'Windorf', geo: 'w1', karte: 'windorf', len: 4676, seed: 94575, tod: 'tag', wx: 'wechselhaft' },
+      { name: 'Perlbachtal', geo: 'w2', karte: 'windorf', len: 5681, seed: 94576, tod: 'abend', wx: 'klar' },
     ],
   },
   {
-    id: 'sarrasco', name: 'Sarrasco', land: 'Staubige Bergstraßen, Steinmauern, Kehren', theme: 'sued',
-    surf: 'staub', off: 'wiese', tyre: 'schotter', alt: 'asphalt',
-    path: { w: [1.6, 1.3, 1.8, 1.9, 1.3, 0.7, 0.3], limit: 1.75, straight: [18, 105], s0: 0.34, crest: 0.22, width: [2.8, 3.2] },
-    hills: { a: 95, l: 900, a2: 12, l2: 190, grade: 0.105 }, water: 0, forest: 0.52,
+    id: 'passau', name: 'Passau', im: 'in Passau', land: 'Drei Flüsse, Altstadt, Veste, Ilz', geo: 1,
+    theme: 'bayern', surf: 'schotter', alt: 'asphalt', off: 'wiese', tyre: 'asphalt',
     stages: [
-      { name: 'Valdorna', len: 3200, seed: 5512, tod: 'tag', wx: 'klar' },
-      { name: 'Passo Cinghia', len: 3600, seed: 6627, tod: 'abend', wx: 'wolkig', mixed: 1 },
-      { name: 'Torrebianca', len: 3500, seed: 7741, tod: 'tag', wx: 'gewitter', mixed: 2 },
-      { name: 'Monte Grifo', len: 4100, seed: 8853, tod: 'morgen', wx: 'wechselhaft', mixed: 1 },
+      { name: 'Veste Oberhaus', geo: 'p1', karte: 'passau', len: 5076, seed: 94032, tod: 'tag', wx: 'klar' },
+      { name: 'Altstadt', geo: 'p2', karte: 'passau', len: 4027, seed: 94033, tod: 'abend', wx: 'wolkig' },
+      { name: 'Ilztal', geo: 'p3', karte: 'passau', len: 3221, seed: 94034, tod: 'morgen', wx: 'nebel' },
+      { name: 'Hacklberg', geo: 'p4', karte: 'passau', len: 5129, seed: 94036, tod: 'tag', wx: 'regen' },
     ],
   },
   {
-    id: 'aldrach', name: 'Aldrach Moor', land: 'Moor, Schlamm, Furten, Trockenmauern', theme: 'moor',
-    surf: 'schlamm', off: 'wiese', tyre: 'matsch',
-    path: { w: [0.6, 0.8, 1.5, 2.0, 2.0, 1.4, 0.8], limit: 1.3, straight: [20, 140], s0: 0.32, crest: 0.45, width: [2.7, 3.2] },
-    hills: { a: 34, l: 560, a2: 7, l2: 150, grade: 0.12 }, water: 0.16, forest: 0.42, ford: 1,
+    id: 'donauisar', name: 'Donau und Isar', im: 'an Donau und Isar', land: 'Burgen, Kloster, Kehren, Auwald', geo: 1,
+    theme: 'bayern', surf: 'schotter', alt: 'asphalt', off: 'wiese', tyre: 'asphalt',
     stages: [
-      { name: 'Glen Orrin', len: 3100, seed: 9161, tod: 'morgen', wx: 'nebel' },
-      { name: 'Black Cairn', len: 3700, seed: 10272, tod: 'tag', wx: 'regen' },
-      { name: 'Sallow Burn', len: 3500, seed: 11383, tod: 'tag', wx: 'wechselhaft' },
-      { name: 'Aldrach Head', len: 4200, seed: 12494, tod: 'abend', wx: 'gewitter' },
+      { name: 'Befreiungshalle', geo: 'k1', karte: 'kelheim', len: 3275, seed: 93309, tod: 'tag', wx: 'klar' },
+      { name: 'Weltenburg', geo: 'k2', karte: 'kelheim', len: 6216, seed: 93310, tod: 'morgen', wx: 'wolkig' },
+      { name: 'Bogenberg', geo: 'b1', karte: 'bogen', len: 4890, seed: 94327, tod: 'tag', wx: 'wechselhaft' },
+      { name: 'Trausnitz', geo: 'l1', karte: 'landshut', len: 3553, seed: 84028, tod: 'abend', wx: 'klar' },
     ],
   },
   {
-    id: 'hjelmfjell', name: 'Hjelmfjell', land: 'Schneewälle, Eis, Polarnacht', theme: 'schnee',
-    surf: 'schnee', off: 'tiefschnee', tyre: 'spikes',
-    path: { w: [0.4, 0.5, 1.1, 1.8, 2.3, 2.0, 1.2], limit: 1.25, straight: [25, 160], s0: 0.30, crest: 0.42, width: [3.0, 3.6] },
-    hills: { a: 38, l: 620, a2: 6, l2: 140, grade: 0.10 }, water: 0, forest: 0.68, bank: 1,
+    id: 'bayerwald', name: 'Bayerischer Wald', im: 'im Bayerischen Wald', land: 'Schnee, Eis, Bergwald, Pässe', geo: 1,
+    theme: 'schnee', surf: 'schnee', off: 'tiefschnee', tyre: 'spikes',
     stages: [
-      { name: 'Isdalen', len: 3300, seed: 13505, tod: 'morgen', wx: 'klar' },
-      { name: 'Raudvatn', len: 3700, seed: 14616, tod: 'tag', wx: 'schneefall' },
-      { name: 'Storskog', len: 3800, seed: 15727, tod: 'nacht', wx: 'klar' },
-      { name: 'Hjelmtind', len: 4300, seed: 16838, tod: 'nacht', wx: 'schneesturm' },
+      { name: 'Ruselberg', geo: 'r1', karte: 'rusel', len: 4791, seed: 94469, tod: 'tag', wx: 'klar', schnee: 1 },
+      { name: 'Arbersee', geo: 'a1', karte: 'arber', len: 5206, seed: 94252, tod: 'morgen', wx: 'wolkig', schnee: 1 },
+      { name: 'Dreisessel', geo: 'd1', karte: 'dreisessel', len: 5782, seed: 94089, tod: 'abend', wx: 'regen', schnee: 1 },
+      { name: 'Sonnenwald', geo: 'j1', karte: 'brotjackl', len: 5637, seed: 94572, tod: 'nacht', wx: 'klar', schnee: 1 },
     ],
   },
 ];

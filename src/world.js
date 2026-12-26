@@ -3,9 +3,9 @@ import { rng, fbm, vnoise, clamp, lerp, sat, smooth, hex, HANDY } from './util.j
 import * as T from './tex.js';
 import { Weather } from './weather.js';
 import { vanGeo, VANS } from './vans.js';
-import { nickHaeuser } from './nicklhaus.js';
+import { nickHaeuser, nickBruecken } from './nicklhaus.js';
 import { roadTex } from './tex.js';
-import { nickArt } from './nicklgut.js';
+import { nickArt, schneeArt } from './nicklgut.js';
 
 export const LIGHT = {
   morgen: { sun: [0.80, 0.73, 0.64], amb: [0.50, 0.56, 0.65], gnd: [0.32, 0.33, 0.32], over: [0.70, 0.74, 0.80], sky: 'dicht' }, tag: { sun: [0.76, 0.75, 0.72], amb: [0.51, 0.57, 0.65], gnd: [0.34, 0.35, 0.34], over: [0.73, 0.77, 0.82], sky: 'dicht' },
@@ -40,7 +40,7 @@ varying vec2 vUv; varying vec3 vC; varying vec3 vW;
 attribute vec3 color; attribute vec3 mixw; varying vec2 vMix;
 #endif
 #ifdef ORTHO
-varying vec2 vO;
+varying vec2 vO; varying float vWas;
 #endif
 #ifdef VFARBE
 attribute vec3 farbe;
@@ -81,7 +81,7 @@ void main(){
   #ifdef TERRAIN
   vC=(mix(uGnd,uAmb,n.y*0.5+0.5)*(1.0-0.42*mixw.z)+uSunC*l*(1.0-min(1.0,mixw.z*1.75)))
   #ifdef ORTHO
-  *color.z; vO=color.xy;
+  ; vWas=color.z-1.0; vO=color.xy;
   #else
   *color;
   #endif
@@ -110,7 +110,10 @@ ${GL_FOG}
 uniform sampler2D mapB,mapC; varying vec2 vMix; uniform float uWet;
 #endif
 #ifdef ORTHO
-uniform sampler2D ortho; varying vec2 vO;
+uniform sampler2D ortho,wmap,road3; varying vec2 vO; varying float vWas; uniform float uTime; uniform vec3 uAmb;
+#ifndef ROAD
+uniform sampler2D uSky;
+#endif
 #endif
 #ifdef ROAD
 uniform sampler2D road1,road2; varying vec3 vR; uniform sampler2D uSky;
@@ -121,7 +124,10 @@ void main(){
   if(t.a<0.42) discard; t.rgb/=t.a;
   #endif
   vec3 c=t.rgb;
-  #ifdef ORTHO
+  #if defined(ORTHO) && defined(SCHNEE)
+  { vec3 o=min(texture2D(ortho,vO).rgb*vec3(1.16,1.17,1.19),vec3(0.97)); float di=distance(vW,cameraPosition); o=mix(max(o,vec3(0.79,0.835,0.89)*(0.80+0.5*clamp(o.g,0.2,0.6))),o,smoothstep(70.0,420.0,di)); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.93;
+    c=mix(o*mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75),texture2D(mapB,vUv*1.13).rgb*0.94,vMix.x*(1.0-smoothstep(90.0,260.0,di))); }
+  #elif defined(ORTHO)
   { vec3 o=texture2D(ortho,vO).rgb; float ol=dot(o,vec3(0.3,0.59,0.11)); float os=(max(o.r,max(o.g,o.b))-min(o.r,min(o.g,o.b)))/max(ol,0.08);
     float ok=smoothstep(0.26,0.42,ol)*(1.0-smoothstep(0.42,0.66,os)); o=mix(o*vec3(mix(1.0,0.84,smoothstep(0.25,0.5,os)),1.0,1.0),mix((0.17+0.34*ol)*vec3(1.17,0.95,0.71),(0.13+0.32*ol)*vec3(1.0,0.99,0.95),vMix.y),ok)*1.5; float di=distance(vW,cameraPosition); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.40; float g2=dot(texture2D(map,vUv*0.19).rgb,vec3(0.33,0.5,0.17))/0.40;
     float kk=mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75)*mix(g2,1.0,0.55); vec3 wb=texture2D(mapB,vUv*1.13).rgb; c=mix(o*kk,wb,vMix.x*(1.0-smoothstep(120.0,300.0,di))); }
@@ -133,11 +139,22 @@ void main(){
   #endif
   vec3 lit=vC+lamps(vW);
   #ifdef ROAD
-  vec4 a=texture2D(road1,vR.xy), b=texture2D(road2,vR.xy); vec4 r=mix(a,b,vR.z); c=mix(c,r.rgb*(1.0-0.32*uWet),r.a);
+  vec4 a=texture2D(road1,vR.xy), b=texture2D(road2,vR.xy); vec4 r=mix(a,b,min(vR.z,1.0));
+  #ifdef ORTHO
+  if(vR.z>1.001) r=mix(r,texture2D(road3,vR.xy),smoothstep(0.35,0.65,vR.z-1.0));
+  #endif
+  c=mix(c,r.rgb*(1.0-0.32*uWet),r.a);
   #endif
   c*=lit;
+  #ifdef SCHNEE
+  c=mix(c,vec3(0.70)+0.28*(1.0-exp(-(c-0.70)/0.42)),step(vec3(0.70),c));
+  #endif
   #ifdef ROAD
   if(uWet>0.0){ vec3 e=normalize(vW-cameraPosition); float g=uWet*r.a*(0.10+0.55*pow(1.0-abs(e.y),5.0))*(0.35+0.65*smoothstep(0.45,0.25,r.g)); c=mix(c,uFogC*1.02,clamp(g,0.0,0.6)); }
+  #endif
+  #ifdef ORTHO
+  if(vWas>0.01){ vec2 n=texture2D(wmap,vW.xz*0.05+vec2(uTime*0.012,uTime*0.008)).rg+texture2D(wmap,vW.xz*0.11-vec2(uTime*0.014,0.0)).rg-0.75; vec3 v=normalize(vW-cameraPosition); float fe=1.0-smoothstep(60.0,420.0,distance(vW,cameraPosition))*0.75; vec3 r=vec3(v.x+n.x*0.22*fe,abs(v.y)+0.02,v.z+n.y*0.22*fe); vec3 sk=texture2D(uSky,vec2(atan(r.x,r.z)/3.14159,clamp(asin(clamp(normalize(r).y,0.0,1.0))/1.1,0.01,0.98))).rgb;
+    vec3 g=mix(vec3(0.13,0.17,0.15),texture2D(ortho,vO).rgb,0.35)*(uAmb*1.3+uSunC*0.25); c=mix(c,mix(g,sk,0.16+0.62*pow(1.0-abs(v.y),3.0))+lamps(vW)*0.12,smoothstep(0.35,0.62,vWas)); }
   #endif
   gl_FragColor=vec4(fogIt(c,vW,cameraPosition),1.0);
 }`;
@@ -197,6 +214,8 @@ const GEOS = {
         g.build()
       );
     }, 
+  /* Schneestangen an der Winterstraße */
+  stange: () => { const g = new Geo(); g.box(-0.028, -0.4, -0.028, 0.028, 2.15, 0.028, 'holz'); g.box(-0.031, 1.75, -0.031, 0.031, 2.05, 0.031, 'band'); return g.build(); },
   tent: () => { const g = new Geo(), w = 2.2, l = 2.6, h = 2.3; g.quad([w, h, l], [w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, l], 'plane'); g.quad([-w, h, -l], [-w, h, l], [0, h + 1.1, l], [0, h + 1.1, -l], 'plane'); g.quad([w, h, -l], [w, h, l], [0, h + 1.1, l], [0, h + 1.1, -l], 'dunkel'); g.quad([-w, h, l], [-w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, l], 'dunkel'); g.quad([-w, h, l], [w, h, l], [0, h + 1.1, l], [0, h + 1.1, l], 'plane'); g.quad([w, h, -l], [-w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, -l], 'plane'); for (const x of [-w, w]) for (const z of [-l, l]) g.box(x - 0.05, -0.4, z - 0.05, x + 0.05, h, z + 0.05, 'metall'); g.box(-1.4, 0.7, -0.5, 1.4, 0.78, 0.5, 'weiss'); g.box(-0.5, 0.78, -0.2, 0.3, 1.1, 0.25, 'dunkel'); return g.build(); },
   van: v => vanGeo(v),
 };
@@ -205,6 +224,7 @@ const WALLG = {
   bandeA: bande('bandeA'), bandeB: bande('bandeB'),
   mauer: () => { const g = new Geo(); g.quad([0, -0.7, 0.24], [1, -0.7, 0.24], [1, 0.85, 0.17], [0, 0.85, 0.17], 'mauer'); g.quad([1, -0.7, -0.24], [0, -0.7, -0.24], [0, 0.85, -0.17], [1, 0.85, -0.17], 'mauer'); g.quad([0, 0.85, 0.17], [1, 0.85, 0.17], [1, 0.85, -0.17], [0, 0.85, -0.17], 'mauer', 1, (r => [r[0], r[3] - 0.026, r[2], r[3]])(g.uv('mauer'))); g.quad([1, -0.7, 0.24], [1, -0.7, -0.24], [1, 0.85, -0.17], [1, 0.85, 0.17], 'mauer', 0.2); g.quad([0, -0.7, -0.24], [0, -0.7, 0.24], [0, 0.85, 0.17], [0, 0.85, -0.17], 'mauer', 0.2); return g.build(); },
   planke: () => { const g = new Geo(); for (const s of [1, -1]) { const q = (a, b) => s > 0 ? g.quad([0, a, 0.05], [1, a, 0.05], [1, b, 0.05], [0, b, 0.05], 'metall') : g.quad([1, a, -0.05], [0, a, -0.05], [0, b, -0.05], [1, b, -0.05], 'metall'); q(0.36, 0.70); } g.quad([0, 0.7, 0.05], [1, 0.7, 0.05], [1, 0.7, -0.05], [0, 0.7, -0.05], 'metall'); g.box(0.10, -0.5, -0.09, 0.125, 0.62, 0.0, 'dunkel'); return g.build(); },
+  gelaender: () => { const g = new Geo(); for (const y of [0.12, 0.98]) g.box(0, y, -0.035, 1, y + 0.07, 0.035, 'metall'); for (let k = 0; k < 16; k++) g.box(k / 16 + 0.028, 0.15, -0.012, k / 16 + 0.032, 1.0, 0.012, 'metall'); g.box(0, -0.35, -0.05, 0.016, 1.08, 0.05, 'metall'); return g.build(); },
   zaun: () => { const g = new Geo(); g.box(0.0, -0.5, -0.06, 0.03, 1.05, 0.06, 'holz'); g.box(0.5, -0.5, -0.06, 0.53, 1.05, 0.06, 'holz'); for (const y of [0.42, 0.82]) g.box(0, y, 0.06, 1, y + 0.12, 0.10, 'brett'); return g.build(); },
 };
 
@@ -233,6 +253,7 @@ export class World {
     this.road = [get('s' + this.st.rally.surf, () => T.roadTex(this.st.rally.surf, 21)), this.st.geo
             ? get("sasphaltL", () => roadTex("asphaltL", 22))
             : get('s' + (this.st.rally.alt || this.st.rally.surf), () => T.roadTex(this.st.rally.alt || this.st.rally.surf, 22))];
+    if (this.st.geo) this.ortho = () => ({ ortho: this.st.nick.tex(), wmap: get('wasser', () => T.waterTex()), road3: get('spflaster', () => roadTex('pflaster', 23)) });
     this.atlas = get('a' + th, () => T.toTex(T.atlasCanvas(th), { aniso: 8 }));
     const kinds = { wald: ['fichte', 'kiefer', 'birke', 'busch', 'farn', 'gras'], sued: ['zypresse', 'olive', 'pinie', 'busch', 'farn', 'gras'], moor: ['kiefer', 'eiche', 'birke', 'busch', 'farn', 'gras'], bayern: ["fichte", "kiefer", "linde", "eiche", "birke", "busch", "farn", "gras"],  schnee: ['fichteS', 'birkeS', 'buschS'] }[th];
     this.plants = {}; for (const k of kinds) this.plants[k] = [0, 1].map(v => get('p' + k + v, () => T.toTex(T.plantCanvas(k, 31 + v * 17), { pre: 1, clampS: 1, clampT: 1 })));
@@ -251,41 +272,41 @@ export class World {
     const st = this.st, th = st.theme, f = st.forest(x, z), n = vnoise(x / 14, z / 14, 5), m = vnoise(x / 47, z / 47, 15);
     return [th === 'schnee' ? sat(n * 1.4 - 0.7) * 0.6 : sat(f * 0.85 + (n - 0.55) * 1.3 - 0.25 + (m - 0.5) * 0.5), smooth(th === 'sued' ? 0.86 : 0.80, th === 'sued' ? 0.70 : 0.62, ny + (n - 0.5) * 0.12) * (th === 'schnee' ? 0.8 : 1)];
   }
-  tint(x, z) { if (this.st.geo) return [...this.st.nick.uv(x, z), 1];  const a = vnoise(x / 23, z / 23, 61), b = vnoise(x / 90, z / 90, 62); const k = 0.84 + 0.26 * a, s = this.st.theme === 'schnee' ? 0.25 : 1; return [lerp(1, k * (0.94 + 0.16 * b), s), lerp(1, k, s), lerp(1, k * (0.90 + 0.10 * (1 - b)), s)]; }
+  tint(x, z) { if (this.st.geo) return [...this.st.nick.uv(x, z), this.st.nick.fluss && this.st.nick.klasse(x, z) === 9 ? 2 : 1];  const a = vnoise(x / 23, z / 23, 61), b = vnoise(x / 90, z / 90, 62); const k = 0.84 + 0.26 * a, s = this.st.theme === 'schnee' ? 0.25 : 1; return [lerp(1, k * (0.94 + 0.16 * b), s), lerp(1, k, s), lerp(1, k * (0.90 + 0.10 * (1 - b)), s)]; }
   buildTerrain() {
-    const st = this.st, { nx, nz, cell: C, T: H, D, keep } = st, N = nx * nz, Y = this.rY = new Float32Array(N);
-    for (let q = 0; q < N; q++) { const d = D[q]; if (d < 14) { const i = st.I[q], u = smooth(st.hw[i] + 2.6, st.hw[i] + 6.8, d); Y[q] = lerp(Math.min(H[q], st.y[i]) - 0.7, H[q], u); } else Y[q] = H[q]; }
-    const B = 16, m = mat(st.geo ? ["TERRAIN", "ORTHO"] : ["TERRAIN"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r , ...(st.geo ? { ortho: this.st.nick.tex() } : {}) }); this.terrMat = m;
+    const st = this.st, { nx, nz, cell: C, T: H, D, keep } = st, N = nx * nz, Y = this.rY = new Float32Array(N), br = st.br, W = st.tief;
+    for (let q = 0; q < N; q++) { const d = D[q]; if (W && W[q]) Y[q] = H[q] + W[q]; else if (d < 14 && !br?.[st.I[q]]) { const i = st.I[q], u = smooth(st.hw[i] + 2.6, st.hw[i] + 6.8, d); Y[q] = lerp(Math.min(H[q], st.y[i]) - 0.7, H[q], u); } else Y[q] = H[q]; }
+    const B = 16, m = mat(st.geo ? ["TERRAIN", "ORTHO", ...(st.schnee ? ['SCHNEE'] : [])] : ["TERRAIN"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r , ...(st.geo ? this.ortho() : {}) }); this.terrMat = m;
     for (let bz = 0; bz < nz - 1; bz += B) for (let bx = 0; bx < nx - 1; bx += B) {
       const w = Math.min(B, nx - 1 - bx), h = Math.min(B, nz - 1 - bz); let any = false; for (let j = 0; j <= h && !any; j += 4) for (let i = 0; i <= w; i += 4) if (keep[(bz + j) * nx + bx + i]) { any = true; break; } if (!any) continue;
       const nv = (w + 1) * (h + 1), p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), mx = new Float32Array(nv * 3), ix = [];
       for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) {
         const k = j * (w + 1) + i, a = bx + i, b = bz + j, q = b * nx + a, x = st.gx0 + a * C, z = st.gz0 + b * C;
         p[k * 3] = x; p[k * 3 + 1] = Y[q]; p[k * 3 + 2] = z;
-        const gx = (H[b * nx + Math.min(nx - 1, a + 1)] - H[b * nx + Math.max(0, a - 1)]) / (2 * C), gz = (H[Math.min(nz - 1, b + 1) * nx + a] - H[Math.max(0, b - 1) * nx + a]) / (2 * C), l = 1 / Math.hypot(gx, 1, gz); nn[k * 3] = -gx * l; nn[k * 3 + 1] = l; nn[k * 3 + 2] = -gz * l;
+        const h = W ? k => H[k] + W[k] : k => H[k], gx = (h(b * nx + Math.min(nx - 1, a + 1)) - h(b * nx + Math.max(0, a - 1))) / (2 * C), gz = (h(Math.min(nz - 1, b + 1) * nx + a) - h(Math.max(0, b - 1) * nx + a)) / (2 * C), l = 1 / Math.hypot(gx, 1, gz); nn[k * 3] = -gx * l; nn[k * 3 + 1] = l; nn[k * 3 + 2] = -gz * l;
         uv[k * 2] = x / 7; uv[k * 2 + 1] = z / 7; const t = this.tint(x, z), sh = Math.min(0.55, st.shade[q] * 0.85); col[k * 3] = t[0]; col[k * 3 + 1] = t[1]; col[k * 3 + 2] = t[2]; const mm = this.mixAt(x, z, l); mx[k * 3] = mm[0]; mx[k * 3 + 1] = mm[1]; mx[k * 3 + 2] = sh;
       }
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1, q = (bz + j) * nx + bx + i; if (!(keep[q] || keep[q + 1] || keep[q + nx])) continue; const lim = Math.max(D[q], D[q + 1], D[q + nx], D[q + nx + 1]); if (lim < 5.2) continue; ix.push(a, c, b, b, c, d); }
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * (w + 1) + i, b = a + 1, c = a + w + 1, d = c + 1, q = (bz + j) * nx + bx + i; if (!(keep[q] || keep[q + 1] || keep[q + nx])) continue; const lim = Math.max(D[q], D[q + 1], D[q + nx], D[q + nx + 1]); if (lim < 5.2 && !(br && (br[st.I[q]] || br[st.I[q + 1]] || br[st.I[q + nx]] || br[st.I[q + nx + 1]]))) continue; ix.push(a, c, b, b, c, d); }
       if (!ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('mixw', new THREE.BufferAttribute(mx, 3)); g.setIndex(ix); this.addMesh(new THREE.Mesh(g, m));
     }
   }
   addMesh(me) { if (me.isInstancedMesh) me.computeBoundingSphere(); else me.geometry.computeBoundingSphere(); const s = me.isInstancedMesh ? me.boundingSphere : me.geometry.boundingSphere; me.userData.c = s.center.clone(); me.userData.r = s.radius; me.matrixAutoUpdate = false; this.group.add(me); this.meshes.push(me); }
   buildStrip() {
-    const st = this.st, m = mat(st.geo ? ["TERRAIN", "ROAD", "ORTHO"] : ["TERRAIN", "ROAD"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r, road1: this.road[0], road2: this.road[1] , ...(st.geo ? { ortho: this.st.nick.tex() } : {}) }, { po: -1 }), CH = 96, n = st.n;
+    const st = this.st, m = mat(st.geo ? ["TERRAIN", "ROAD", "ORTHO", ...(st.schnee ? ['SCHNEE'] : [])] : ["TERRAIN", "ROAD"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r, road1: this.road[0], road2: this.road[1] , ...(st.geo ? this.ortho() : {}) }, { po: -1 }), CH = 96, n = st.n;
     const off = hw => [-hw - 7, -hw - 5, -hw - 3.6, -hw - 2.4, -hw - 1.5, -hw - 0.8, -hw - 0.3, -hw * 0.98, -hw * 0.6, -hw * 0.25, hw * 0.1, hw * 0.45, hw * 0.75, hw * 0.98, hw + 0.3, hw + 0.8, hw + 1.5, hw + 2.4, hw + 3.6, hw + 5, hw + 7], W = 21;
     for (let s0 = 2; s0 < n - 3; s0 += CH) {
       const s1 = Math.min(n - 3, s0 + CH), rows = []; for (let i = s0; i < s1; i += 2) rows.push(i); rows.push(s1); const nv = rows.length * W, p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), mx = new Float32Array(nv * 3), ru = new Float32Array(nv * 3), ix = [], P = {};
       rows.forEach((i, r) => {
-        const hw = st.hw[i], ch = Math.cos(st.h[i]), sh = Math.sin(st.h[i]), k = st.k[i], O = off(hw);
+        const hw = st.hw[i], ch = Math.cos(st.h[i]), sh = Math.sin(st.h[i]), k = st.k[i], O = off(hw), B = st.br?.[i], y0 = (x, z, P) => (B ? st.y[i] + st.profile(i, P.d) : st.heightP(x, z, P)); if (B) for (let c = 0; c < W; c++) O[c] = clamp(O[c], -hw - 0.85, hw + 0.85);
         for (let c = 0; c < W; c++) {
           let d = O[c]; if (Math.abs(k) > 0.02 && d * k > 0) d = Math.sign(d) * Math.min(Math.abs(d), 0.93 / Math.abs(k)); const x = st.x[i] + ch * d, z = st.z[i] - sh * d, v = r * W + c; P.i = i; P.s = i; P.d = d; P.t = 0;
-          const y = st.heightP(x, z, P); p[v * 3] = x; p[v * 3 + 1] = y; p[v * 3 + 2] = z; uv[v * 2] = x / 7; uv[v * 2 + 1] = z / 7;
-          const e = 0.35; P.d = d + e; const yl = st.heightP(x + ch * e, z - sh * e, P); P.d = d - e; const yr = st.heightP(x - ch * e, z + sh * e, P); const gd = (yl - yr) / (2 * e), gs = Math.abs(d) < hw + 5 ? st.g[i] : (st.gridT(x + sh, z + ch) - st.gridT(x - sh, z - ch)) / 2; let X = -(gd * ch + gs * sh), Z = -(-gd * sh + gs * ch); const l = 1 / Math.hypot(X, 1, Z); nn[v * 3] = X * l; nn[v * 3 + 1] = l; nn[v * 3 + 2] = Z * l;
+          const y = y0(x, z, P); p[v * 3] = x; p[v * 3 + 1] = y; p[v * 3 + 2] = z; uv[v * 2] = x / 7; uv[v * 2 + 1] = z / 7;
+          const e = 0.35; P.d = d + e; const yl = y0(x + ch * e, z - sh * e, P); P.d = d - e; const yr = y0(x - ch * e, z + sh * e, P); const gd = (yl - yr) / (2 * e), gs = Math.abs(d) < hw + 5 ? st.g[i] : (st.gridT(x + sh, z + ch) - st.gridT(x - sh, z - ch)) / 2; let X = -(gd * ch + gs * sh), Z = -(-gd * sh + gs * ch); const l = 1 / Math.hypot(X, 1, Z); nn[v * 3] = X * l; nn[v * 3 + 1] = l; nn[v * 3 + 2] = Z * l;
           const t = this.tint(x, z), sd = st.shadeAt(x, z); const nr = sat(Math.abs(d) - hw + 0.5);
           if (st.geo) { /* Luftbild: Fahrbahn der echten Straße im Bankett ausblenden, Farbe von weiter außen */
             const a = Math.abs(d), e = hw + 4.2, q = a < e ? Math.sign(d || 1) * (e + (e - a) * 0.35) : d, o = this.st.nick.uv(st.x[i] + ch * q, st.z[i] - sh * q); col[v * 3] = o[0]; col[v * 3 + 1] = o[1]; col[v * 3 + 2] = 1;
           } else { col[v * 3] = lerp(1, t[0], nr); col[v * 3 + 1] = lerp(1, t[1], nr); col[v * 3 + 2] = lerp(1, t[2], nr); }
-          const mm = this.mixAt(x, z, l); mx[v * 3] = mm[0]; mx[v * 3 + 1] = mm[1]; mx[v * 3 + 2] = sd; const wd = hw + 0.75; ru[v * 3] = clamp(O[c] / wd * 0.5 + 0.5, -0.2, 1.2); ru[v * 3 + 1] = i / 7.5; ru[v * 3 + 2] = st.alt[i];
+          const mm = this.mixAt(x, z, l); mx[v * 3] = mm[0]; mx[v * 3 + 1] = mm[1]; mx[v * 3 + 2] = sd; const wd = hw + 0.75; ru[v * 3] = B ? O[c] / (hw + 0.85) * 0.41 + 0.5 : clamp(O[c] / wd * 0.5 + 0.5, -0.2, 1.2); ru[v * 3 + 1] = i / 7.5; ru[v * 3 + 2] = st.alt[i] + (st.pf ? st.pf[i] : 0);
         }
         if (r) for (let c = 0; c < W - 1; c++) { const a = (r - 1) * W + c, b = a + 1, e = a + W, f = e + 1; ix.push(a, e, b, b, e, f); }
       });
@@ -348,14 +369,14 @@ export class World {
     return this.meshes.slice(n0);
   } 
   farPlants(ia, ib) {
-    const st = this.st, S = 128, th = st.theme, R = rng((ia * 73856093 ^ ib * 19349663 ^ st.def.seed) >>> 0), x0 = st.gx0 + ia * S, z0 = st.gz0 + ib * S, L = {}, cols = [], K = { wald: ['fichte', 'kiefer', 'birke'], sued: ['zypresse', 'olive', 'pinie'], moor: ['kiefer', 'eiche', 'birke'], schnee: ['fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'eiche', 'birke'] }[th];
+    const st = this.st, S = 128, th = st.theme, R = rng((ia * 73856093 ^ ib * 19349663 ^ st.def.seed) >>> 0), x0 = st.gx0 + ia * S, z0 = st.gz0 + ib * S, L = {}, cols = [], K = { wald: ['fichte', 'kiefer', 'birke'], sued: ['zypresse', 'olive', 'pinie'], moor: ['kiefer', 'eiche', 'birke'], schnee: ['fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'eiche', 'birke'] }[th], wx = t => (st.schnee ? schneeArt(t) : t);
     const put = (ty, x, z, s, v) => { const y = st.gridT(x, z); if (y < st.water + 0.3) return; const o = { type: ty, x, y, z, s, v, ry: R() * 3.1, far: 1 }; (L[ty] = L[ty] || []).push(o); const r = st.CR[ty] ? st.CR[ty] * s : ty === 'fels' && s > 0.5 ? 0.62 * s : 0; if (r) { const c = ty === 'fels' ? { t: 'c', r, h: 0.75 * s, hard: 1, m: 1100 * s * s * s, rock: 1 } : { t: 'c', r, h: 6, hard: 1, m: Infinity }; Object.assign(c, { x, y, z, p: o }); st.addCol(c); cols.push(c); } };
     const out = (x, z) => st.distAt(x, z) > 62, k0 = K[Math.floor(R() * 3)], k1 = K[Math.floor(R() * 3)]; let near = [];
     for (let i = 0; i < (st.geo ? 260 : 95); i++) { const x = x0 + R() * S, z = z0 + R() * S, a = R(), s = R.range(0.72, 1.3), v = R(), F = st.forest(x, z); if (a > (st.geo ? 0 : 0.1) + F * 0.80 || !out(x, z) || near.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.4)) continue; near.push([x, z]); put( st.geo
-              ? this.st.nick.klasse(x, z) === 2 ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
+              ? wx(this.st.nick.klasse(x, z) === 2 ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde")
               : vnoise(x / 60, z / 60, 91) + R() * 0.3 > 0.62 ? k1 : k0, x, z, s, v , ); }
     for (let b of st.fern?.get(ia + "," + ib) || []) {
-        let [ty, s] = nickArt(b);
+        let [ty, s] = nickArt(b, st.schnee);
         put(ty, b.x, b.z, s, R());
       }
       for (let  i = 0; i < 46; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z))) put(th === 'schnee' ? 'buschS' : 'busch', x, z, R.range(0.6, 1.3), R()); } if (th !== 'schnee') for (let i = 0; i < 90; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z) || this.st.nick.klasse(x, z) === 1)) put('gras', x, z, R.range(0.7, 1.4), R()); }
@@ -401,6 +422,7 @@ export class World {
     }
   }
   buildWalls() {
+    if (this.st.geo) nickBruecken(this);
     const by = {}; for (const w of this.st.walls) { w.x = (w.ax + w.bx) / 2; w.z = (w.az + w.bz) / 2; (by[w.kind] = by[w.kind] || []).push(w); }
     for (const k in by) this.instance(by[k], WALLG[k](), this.atMat, (w, M, c) => { const dx = w.bx - w.ax, dy = w.by - w.ay, dz = w.bz - w.az, l = Math.hypot(dx, dz) || 1; const s = w.d > 0 ? 1 : -1; /* Schauseite zur Fahrbahn */ if (s > 0) M.set(dx, 0, -dz / l, w.ax, dy, 1, 0, w.ay, dz, 0, dx / l, w.az, 0, 0, 0, 1); else M.set(-dx, 0, dz / l, w.bx, -dy, 1, 0, w.by, -dz, 0, -dx / l, w.bz, 0, 0, 0, 1); const q = this.lum(w.x, w.z); c.setRGB(q, q, q); });
   }

@@ -1,4 +1,4 @@
-/* Nicklgut: Höfe, Häuser, Weilerschilder nach Grundrissen und Höhen der echten Gebäude */
+/* Höfe, Häuser, Kirchen, Burgen, Brücken und Ortsschilder nach Grundrissen und Höhen der echten Bauten */
 import * as THREE from 'three';
 import { canvas, toTex } from './tex.js';
 import { rng, lerp, vnoise, clamp } from './util.js';
@@ -156,6 +156,35 @@ const nickBild = k => {
         g.fillStyle = 'rgba(0,0,0,0.42)';
         g.fillRect(x, y + d - 5, d, 5);
       }
+  } else if (k === 'bruch') {
+    // Bruchsteinmauer
+    g.fillStyle = '#6d675c';
+    g.fillRect(0, 0, S, S);
+    for (let y = 0; y < S; ) {
+      const h = R.range(13, 24);
+      for (let x = -R() * 20; x < S; ) {
+        const b = R.range(16, 46),
+          v = R.range(128, 206);
+        g.fillStyle = `rgb(${v},${v * 0.965},${v * 0.89})`;
+        g.beginPath();
+        g.roundRect(x + 1, y + 1, b - 2.4, h - 2.4, 4);
+        g.fill();
+        g.fillStyle = 'rgba(0,0,0,0.16)';
+        g.fillRect(x + 3, y + h - 5, b - 7, 2.5);
+        x += b;
+      }
+      y += h;
+    }
+  } else if (k === 'back') {
+    // Ziegelmauer, 32 Lagen auf 2,4 m
+    g.fillStyle = '#b3a492';
+    g.fillRect(0, 0, S, S);
+    for (let y = 0; y < 32; y++)
+      for (let x = -1; x < 10; x++) {
+        const v = R.range(0.8, 1.12);
+        g.fillStyle = `rgb(${172 * v},${98 * v},${72 * v})`;
+        g.fillRect((x + (y % 2) / 2) * 25.6 + 1, y * 8 + 1, 23.6, 6.4);
+      }
   } else if (k === 'solar') {
     g.fillStyle = '#18223a';
     g.fillRect(0, 0, S, S);
@@ -207,8 +236,8 @@ const nickSchild = o => {
     for (; (g.font = `bold ${s}px Arial`), g.measureText(o.name).width > 224;) s -= 2;
     g.fillText(o.name, 128, 62);
     g.font = 'bold 21px Arial';
-    g.fillText(VILSHOFEN.has(o.name) ? 'Stadt Vilshofen' : 'Markt Ortenburg', 128, 112);
-    g.fillText('Lkr. Passau', 128, 140);
+    g.fillText(o.zeile || (VILSHOFEN.has(o.name) ? 'Stadt Vilshofen' : 'Markt Ortenburg'), 128, o.kreis === '' ? 122 : 112);
+    g.fillText(o.kreis ?? 'Lkr. Passau', 128, 140);
   }
   return (nickTex[k] = toTex(c, { clampS: 1, clampT: 1, aniso: 8 }));
 };
@@ -263,15 +292,29 @@ export const nickHaeuser = w => {
       for (let i = 1; i < o.length - 1; i++) r.push([o[0], o[i], o[i + 1]]);
       return r;
     };
+  const feld = new Map(),
+    dicht = h => {
+      let n = 0;
+      const a = Math.floor(h.x / 45),
+        b = Math.floor(h.z / 45);
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of feld.get(a + i + ',' + (b + j)) || []) if (Math.hypot(o.x - h.x, o.z - h.z) < 45) n++;
+      return n;
+    };
+  if (NICK.stadt)
+    for (const h of st.haeuser) {
+      const k = Math.floor(h.x / 45) + ',' + Math.floor(h.z / 45);
+      feld.has(k) || feld.set(k, []);
+      feld.get(k).push(h);
+    }
   st.haeuser.forEach(h => {
     const zf = vnoise(h.x * 0.37, h.z * 0.41, 3),
       l0 = (h.c[0] + h.c[1] + h.c[2]) / 3,
-      dc = h.c.map(v => clamp(v * 1.75 + 0.02, 0.08, 1.15)),
+      dc = st.schnee ? [0.95, 0.97, 1.02] : h.c.map(v => clamp(v * 1.75 + 0.02, 0.08, 1.15)),
       boden = st.height(h.x, h.z, -1),
       eh0 = Math.max(2.2, h.e),
       gross = h.r > 7.5,
       // Ortskern: verputzte Bürgerhäuser statt Scheunen
-      kern = NICK.stadt && (h.art < 2 || (h.art < 4 && eh0 > 3.4 && h.r > 5)) && st.haeuser.reduce((n, o) => n + (Math.hypot(o.x - h.x, o.z - h.z) < 45), 0) > 7,
+      kern = NICK.stadt && (h.art < 2 || (h.art < 4 && eh0 > 3.4 && h.r > 5)) && dicht(h) > 7,
       col = (kern ? markt : ton)[Math.floor(zf * 997) % 6],
       holz = !kern && zf * 7.3 - Math.floor(zf * 7.3) < 0.5;
     // Metalldaecher grau, Ziegel rot nach Luftbild
@@ -288,7 +331,7 @@ export const nickHaeuser = w => {
         nz += (a[0] - b[0]) * (a[1] + b[1]);
       }
       let l = Math.hypot(nx, ny, nz) || 1,
-        N = [nx / l, ny / l, nz / l];
+        N = f.N || [nx / l, ny / l, nz / l];
       if (f.dach) {
         if (N[1] < 0) {
           N = N.map(v => -v);
@@ -297,7 +340,7 @@ export const nickHaeuser = w => {
         const hl = Math.hypot(N[0], N[2]),
           tx = hl > 0.02 ? N[2] / hl : 1,
           tz = hl > 0.02 ? -N[0] / hl : 0,
-          e = netz(l0 > 0.52 ? 'blech' : 'dach', h.x, h.z);
+          e = netz(st.schnee ? 'putz' : l0 > 0.52 ? 'blech' : 'dach', h.x, h.z);
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
           dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], dc);
@@ -331,7 +374,17 @@ export const nickHaeuser = w => {
           y0 = h.y,
           ye = y0 + eh,
           art =
-            h.art === 0 || (kern && eh > 3.4)
+            h.art > 5
+              ? h.art === 7
+                ? 'bruch'
+                : h.art === 8
+                  ? L > 4.5
+                    ? 'kirche'
+                    : 'back'
+                  : h.art === 6 && L > 6
+                    ? 'fenster'
+                    : 'putz'
+              : h.art === 0 || (kern && eh > 3.4)
               ? L > 2.6
                 ? gross && holz
                   ? 'laden'
@@ -354,19 +407,19 @@ export const nickHaeuser = w => {
                 : kern
                   ? 'putz'
                   : 'blech',
-          nu = art === 'scheune' || art === 'blech' ? L / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(L / (art === 'schloss' ? 3.8 : art === 'kirche' ? (eh > 2.2 * L ? 20 : 5.5) : 3.1))),
-          nv = art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : art === 'schloss' ? Math.max(1, Math.round(eh / 4)) : art === 'kirche' ? Math.max(1, Math.round(eh / (eh > 2.2 * L ? 9 : 14))) : Math.max(1, Math.round(eh / 2.75)),
-          uf = q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
-          giebel = h.art === 0 ? (holz && gross ? 'brett' : 'putz') : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
+          nu = h.art === 6 ? Math.max(1, Math.round(L / 5)) : art === 'scheune' || art === 'blech' ? L / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(L / (art === 'schloss' ? 3.8 : art === 'kirche' ? (eh > 2.2 * L ? 20 : 5.5) : 3.1))),
+          nv = h.art === 6 ? Math.max(1, Math.round(eh / 4.5)) : art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : art === 'schloss' ? Math.max(1, Math.round(eh / 4)) : art === 'kirche' ? Math.max(1, Math.round(eh / (eh > 2.2 * L ? 9 : 14))) : Math.max(1, Math.round(eh / 2.75)),
           ug = q => [(q[0] * tx + q[2] * tz) / 2.4, q[1] / 2.4],
-          weiss = art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : col;
+          uf = art === 'bruch' || art === 'back' ? ug : q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
+          giebel = h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 7 ? 'bruch' : h.art === 8 ? 'back' : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
+          weiss = art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : h.art === 7 ? [0.92, 0.9, 0.86] : h.art === 8 ? (art === 'back' ? [1, 1, 1] : [0.8, 0.49, 0.39]) : h.art === 9 ? [0.98, 0.87, 0.67] : col;
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
           for (const t of top > ye + 0.3 ? teile(T, ye, true) : [T]) dreieck(netz(art, h.x, h.z), t[0], t[1], t[2], N, uf, weiss);
-          if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : h.art > 3 ? weiss : col);
+          if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : giebel === 'back' ? [1, 1, 1] : h.art > 3 ? weiss : col);
         }
         // Sockel bis unter das Gelaende
-        if (boden < y0 + 3) {
+        if (boden < y0 + 3 && !f.offen) {
           const a = [lo, hi].map(d => {
               let b = P[0];
               for (const q of P)
@@ -469,4 +522,117 @@ export const nickHaeuser = w => {
     m.geometry.applyMatrix4(new THREE.Matrix4().makeTranslation(x, y, z));
     w.addMesh(m);
   }
+};
+
+/* Tragwerk der eigenen Brücken und alle anderen Brücken in Sichtweite */
+export const nickBruecken = w => {
+  const st = w.st,
+    NICK = st.nick,
+    p = [],
+    n = [],
+    u = [],
+    c = [],
+    BETON = [0.66, 0.65, 0.62],
+    quad = (A, B, C, D, f) => {
+      const a = [B[0] - A[0], B[1] - A[1], B[2] - A[2]],
+        b = [D[0] - A[0], D[1] - A[1], D[2] - A[2]],
+        m = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+        l = Math.hypot(...m) || 1,
+        L = Math.hypot(...a) / 2.4,
+        H = Math.hypot(...b) / 2.4;
+      for (const [q, s, t] of [
+        [A, 0, 0],
+        [B, L, 0],
+        [C, L, H],
+        [A, 0, 0],
+        [C, L, H],
+        [D, 0, H],
+      ]) {
+        p.push(...q);
+        n.push(m[0] / l, m[1] / l, m[2] / l);
+        u.push(s, t);
+        c.push(...f);
+      }
+    },
+    /* Pfeiler quer zur Brücke: Mitte, Richtung, halbe Breite */
+    pfeiler = (x, y, z, h, b) => {
+      const y0 = NICK.hoehe(x, z) - 2,
+        cs = Math.cos(h),
+        sn = Math.sin(h),
+        q = (a, d, y) => [x + cs * a + sn * d, y, z - sn * a + cs * d],
+        E = [
+          [b, 0.75],
+          [b, -0.75],
+          [-b, -0.75],
+          [-b, 0.75],
+        ];
+      E.forEach(([a, d], i) => {
+        const [a2, d2] = E[(i + 1) % 4];
+        quad(q(a2, d2, y0), q(a, d, y0), q(a, d, y), q(a2, d2, y), BETON);
+      });
+    },
+    platte = (P, dicke, decke) => {
+      for (let i = 1; i < P.length; i++) {
+        const [a, b] = [P[i - 1], P[i]],
+          t = q => [q[0], q[1] - dicke, q[2]];
+        quad(t(a.l), t(b.l), b.l, a.l, BETON);
+        quad(t(b.r), t(a.r), a.r, b.r, BETON);
+        quad(t(a.r), t(b.r), t(b.l), t(a.l), [0.42, 0.41, 0.4]);
+        if (decke) quad(a.l, b.l, b.r, a.r, decke);
+      }
+    };
+  for (const [a, b] of st.geo.e.br || []) {
+    const P = [],
+      stelle = i => {
+        i = clamp(Math.round(i), 0, st.n - 1);
+        const hw = st.hw[i] + 0.85,
+          cs = Math.cos(st.h[i]) * hw,
+          sn = Math.sin(st.h[i]) * hw,
+          y = st.y[i] - 0.1;
+        return { l: [st.x[i] + cs, y, st.z[i] - sn], r: [st.x[i] - cs, y, st.z[i] + sn] };
+      };
+    for (let i = a - 1; i < b + 1; i += 3) P.push(stelle(i));
+    P.push(stelle(b + 1));
+    platte(P, 1.15);
+    const k = Math.round((b - a) / 42);
+    for (let j = 1; j < k; j++) {
+      const i = Math.round(a + ((b - a) * j) / k);
+      if (st.y[i] - NICK.hoehe(st.x[i], st.z[i]) > 3) pfeiler(st.x[i], st.y[i] - 1.2, st.z[i], st.h[i], st.hw[i] * 0.72);
+    }
+  }
+  for (const { w: b, L } of st.stege || []) {
+    const h = L.map((q, i) => {
+        const a = L[Math.max(0, i - 1)],
+          e = L[Math.min(L.length - 1, i + 1)];
+        return Math.atan2(e[0] - a[0], e[2] - a[2]);
+      }),
+      P = L.map(([x, y, z], i) => ({ l: [x + (Math.cos(h[i]) * b) / 2, y, z - (Math.sin(h[i]) * b) / 2], r: [x - (Math.cos(h[i]) * b) / 2, y, z + (Math.sin(h[i]) * b) / 2] }));
+    platte(P, b > 4 ? 1 : 0.45, b === 5 ? [0.42, 0.37, 0.33] : [0.45, 0.44, 0.43]);
+    for (let i = 1; i < P.length; i++)
+      for (const [k, d] of [
+        ['l', 1],
+        ['r', -1],
+      ]) {
+        const A = P[i - 1][k],
+          B = P[i][k],
+          m = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[2] - A[2]) / 4));
+        for (let j = 0; j < m; j++) {
+          const q = t => [0, 1, 2].map(v => lerp(A[v], B[v], t / m)),
+            [e, f] = [q(j), q(j + 1)];
+          st.walls.push({ kind: 'gelaender', ax: e[0], ay: e[1], az: e[2], bx: f[0], by: f[1], bz: f[2], h: 1, d, nur: 1, alive: true });
+        }
+      }
+    for (let i = 2; i < L.length - 1; i += 2) {
+      const [x, y, z] = L[i],
+        j = st.nearest(x, z);
+      if (y - NICK.hoehe(x, z) > 3.4 && Math.hypot(st.x[j] - x, st.z[j] - z) > st.hw[j] + 2.6 + b / 2) pfeiler(x, y - (b > 4 ? 1 : 0.45), z, h[i], b * 0.36);
+    }
+  }
+  if (!p.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+  g.setAttribute('farbe', new THREE.Float32BufferAttribute(c, 3));
+  w.addMesh(new THREE.Mesh(g, mat(['VFARBE'], { map: nickBild('putz') }, { side: THREE.DoubleSide })));
 };

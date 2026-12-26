@@ -40,7 +40,7 @@ export function rockTex(col, seed) {
 }
 /* Fahrbahn: u quer über die Straße, v längs, Alpha an den Rändern ausgefranst */
 export function roadTex(kind, seed) {
-  const S = 512, P = { schotter: [0x9b8f80, 18], staub: [0xbdb09c, 16], asphalt: [0x6c6a68, 9], asphaltL: [8222322, 8],  schnee: [0xe3eaf2, 9], schlamm: [0x655a4f, 18] }[kind];
+  const S = 512, P = { schotter: [0x9b8f80, 18], staub: [0xbdb09c, 16], asphalt: [0x6c6a68, 9], asphaltL: [8222322, 8], pflaster: [0x77736d, 7],  schnee: [0xe3eaf2, 9], schlamm: [0x655a4f, 18] }[kind];
   const [c, g] = base(S, P[0], P[1], seed, 8, 6), R = rng(seed), q = px(P[0]);
   const track = (u, w, col, a) => { const x = u * S, r = w * S, gr = g.createLinearGradient(x - r, 0, x + r, 0); gr.addColorStop(0, C(...col, 0)); gr.addColorStop(0.35, C(...col, a)); gr.addColorStop(0.65, C(...col, a)); gr.addColorStop(1, C(...col, 0)); g.fillStyle = gr; g.fillRect(x - r, 0, 2 * r, S); };
   if (kind === 'schotter' || kind === 'staub') {
@@ -53,6 +53,11 @@ export function roadTex(kind, seed) {
     track(0.33, 0.12, dk, 0.72); track(0.67, 0.12, dk, 0.72); track(0.5, 0.08, lt, 0.5);
     for (let i = 0; i < 7; i++) { const x = (0.33 + (R() < 0.5 ? 0 : 0.34)) * S + R.range(-10, 10), y = R() * S, a = R.range(12, 24), b = R.range(26, 74); for (let j = 0; j < 9; j++) { const ox = R.range(-a, a) * 0.5, oy = R.range(-b, b) * 0.7, rr = R.range(0.5, 1) * a; wrap(g, S, x + ox, y + oy, 34, () => { const gr = g.createRadialGradient(0, 0, rr * 0.3, 0, 0, rr); gr.addColorStop(0, C(104, 106, 104, 0.62)); gr.addColorStop(0.75, C(84, 80, 74, 0.45)); gr.addColorStop(1, C(60, 48, 36, 0)); g.fillStyle = gr; g.fillRect(-rr, -rr, 2 * rr, 2 * rr); }); } }
     for (let i = 0; i < 4200; i++) { const r = R.range(0.5, 1.4); wrap(g, S, R() * S, R() * S, 3, () => { const k = R.range(0.5, 1.4); g.fillStyle = C(q[0] * k, q[1] * k, q[2] * k, 0.9); g.fillRect(-r, -r, 2 * r, 1.4 * r); }); }
+  } else if (kind === 'pflaster') {
+    /* Granitgroßstein in versetzten Reihen, 44 auf 7,5 m */
+    const Z = S / 44; g.fillStyle = 'rgb(62,58,53)'; g.fillRect(0, 0, S, S);
+    for (let j = 0; j < 44; j++) for (let x = -R() * 14; x < S;) { const w = Z * R.range(0.95, 1.5), k = R.range(0.8, 1.22), b = R.range(-6, 6); g.fillStyle = C(q[0] * k + b, q[1] * k, q[2] * k - b); g.fillRect(x + 1, j * Z + 1, w - 2, Z - 2); g.fillStyle = C(255, 255, 255, 0.10); g.fillRect(x + 1, j * Z + 1, w - 2, 2); g.fillStyle = C(0, 0, 0, 0.16); g.fillRect(x + 1, j * Z + Z - 3, w - 2, 2); x += w; }
+    track(0.33, 0.12, [140, 136, 130], 0.18); track(0.67, 0.12, [140, 136, 130], 0.18);
   } else if (kind === 'schnee') {
     track(0.33, 0.13, [176, 194, 214], 0.75); track(0.67, 0.13, [176, 194, 214], 0.75); track(0.5, 0.07, [246, 250, 255], 0.7); track(0.06, 0.1, [250, 252, 255], 0.9); track(0.94, 0.1, [250, 252, 255], 0.9);
     for (let i = 0; i < 130; i++) { const x = (0.33 + (R() < 0.5 ? 0 : 0.34) + R.range(-0.10, 0.10)) * S; g.strokeStyle = R() < 0.5 ? C(140, 160, 186, 0.32) : C(245, 250, 255, 0.45); g.lineWidth = R.range(0.8, 2.8); g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + R.range(-9, 9), S * 0.33, x + R.range(-9, 9), S * 0.66, x, S); g.stroke(); }
@@ -70,7 +75,7 @@ export function roadTex(kind, seed) {
     for (let i = 0; i < (glatt ? 5 : 15); i++) { let x = R() * S, y = R() * S; const pts = [[0, 0]]; let a = R() * 6, X = 0, Y = 0; for (let k = 0; k < 9; k++) { a += R.range(-0.9, 0.9); X += Math.cos(a) * 16; Y += Math.sin(a) * 16; pts.push([X, Y]); } wrap(g, S, x, y, 150, () => { g.strokeStyle = C(34, 32, 32, 0.75); g.lineWidth = 1; g.beginPath(); pts.forEach((p, j) => j ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }); }
   }
   /* Ränder ausfransen */
-  const im = g.getImageData(0, 0, S, S), d = im.data, ew = kind .startsWith("asphalt") ? 0.055 : 0.13;
+  const im = g.getImageData(0, 0, S, S), d = im.data, ew = kind.startsWith('asphalt') || kind === 'pflaster' ? 0.055 : 0.13;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S, e = Math.min(u, 1 - u), n = fbm(x / S * 16, y / S * 16, seed + 9, 3, 16, 16), a = smooth(ew * 0.35, ew, e + (n - 0.5) * ew * 1.5); d[(y * S + x) * 4 + 3] = a * 255; }
   /* Alpha getrennt ablegen: Farbe bleibt voll, damit nichts dunkel ausblutet */
   const t = new THREE.DataTexture(new Uint8Array(d.buffer.slice(0)), S, S, THREE.RGBAFormat); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
@@ -212,8 +217,8 @@ export function skyCanvas(theme, tod, seed) {
   g.putImageData(im, 0, 0);
   const R = rng(seed); if (tod === 'nacht') { for (let i = 0; i < 520; i++) { g.fillStyle = C(220, 228, 255, R.range(0.25, 0.95)); g.fillRect(R() * W, R() * H * 0.72, R() < 0.12 ? 2 : 1.1, 1.1); } for (let k = 0; k < 3; k++) for (let x = 0; x < W; x += 3) { const y = H * 0.38 + Math.sin(x / W * 6.283 * (1 + k) + k * 2) * 26 + k * 12, h = 60 + 46 * vnoise(x / 14, k, 3), a = 0.13 * smooth(0.35, 0.8, vnoise(x / W * 6, k * 3, 8, 6)); const gr = g.createLinearGradient(0, y - h, 0, y); gr.addColorStop(0, C(70, 200, 160, 0)); gr.addColorStop(0.8, C(110, 230, 170, a)); gr.addColorStop(1, C(110, 230, 170, 0)); g.fillStyle = gr; g.fillRect(x, y - h, 3, h); } }
   /* Bergketten im Dunst */
-  const mt = { wald: [[14, 0.7], [9, 0.45]], sued: [[62, 0.60], [38, 0.42], [20, 0.26]], moor: [[40, 0.55], [22, 0.3]], schnee: [[66, 0.5], [36, 0.3]], bayern: [[24, 0.66], [13, 0.42]] }[theme], hz = q.hor, tint = { wald: [70, 96, 92], sued: [112, 114, 120], moor: [92, 98, 88], schnee: [176, 192, 214] , bayern: [78, 100, 92]  }[theme], nk = tod === 'nacht' || tod === 'dichtN' ? 0.18 : tod === 'abend' || tod === 'dichtA' ? 0.8 : 1;
-  mt.forEach(([h, mix], k) => { for (let x = 0; x < W; x++) { const n = fbm(x / W * 8, k * 9.1, seed + 60, 6, 8), y = H - 6 - h * (0.25 + 1.25 * n * n * 1.6), col = [0, 1, 2].map(j => lerp(tint[j] * nk, hz[j], mix)); g.fillStyle = C(...col); g.fillRect(x, y, 1, H - y); if (theme === 'schnee' || (theme === 'sued' && k === 0)) { const s2 = fbm(x / W * 64, k + 4, seed, 3, 64); g.fillStyle = C(...hz.map(v => Math.min(255, v * 1.05)), theme === 'schnee' ? 0.75 : 0.18); g.fillRect(x, y, 1, h * 0.35 * s2); } } });
+  const mt = { wald: [[14, 0.7], [9, 0.45]], sued: [[62, 0.60], [38, 0.42], [20, 0.26]], moor: [[40, 0.55], [22, 0.3]], schnee: [[30, 0.6], [16, 0.38]], bayern: [[24, 0.66], [13, 0.42]] }[theme], hz = q.hor, tint = { wald: [70, 96, 92], sued: [112, 114, 120], moor: [92, 98, 88], schnee: [108, 126, 142] , bayern: [78, 100, 92]  }[theme], nk = tod === 'nacht' || tod === 'dichtN' ? 0.18 : tod === 'abend' || tod === 'dichtA' ? 0.8 : 1;
+  mt.forEach(([h, mix], k) => { for (let x = 0; x < W; x++) { const n = fbm(x / W * 8, k * 9.1, seed + 60, 6, 8), y = H - 6 - h * (0.25 + 1.25 * n * n * 1.6), col = [0, 1, 2].map(j => lerp(tint[j] * nk, hz[j], mix)); g.fillStyle = C(...col); g.fillRect(x, y, 1, H - y); if (theme === 'schnee' || (theme === 'sued' && k === 0)) { const s2 = fbm(x / W * 64, k + 4, seed, 3, 64); g.fillStyle = C(...hz.map(v => Math.min(255, v * 1.05)), theme === 'schnee' ? 0.3 : 0.18); g.fillRect(x, y, 1, h * 0.35 * s2); } } });
   if (theme === 'wald' || theme === 'moor' || theme === "bayern" ) for (let x = 0; x < W; x += 2) { const h = 5 + 6 * vnoise(x / 4, 1, seed, 256) + 5 * vnoise(x / 40, 5, seed), col = tint.map((v, j) => lerp(v * 0.72 * nk, hz[j], 0.32)); g.fillStyle = C(...col); g.fillRect(x, H - h, 2.2, h); }
   return { c, hor: q.hor.map(v => v / 255), mid: q.mid.map(v => v / 255), top: q.top.map(v => v / 255) };
 }

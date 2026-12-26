@@ -4,9 +4,19 @@ Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen n
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Form und Lackierung der Autos stammen aus freien Fotos der Originale, vom Mini Cooper S bis zum Subaru Impreza 555.
 
-Die erste Rallye heißt Nicklgut. Ihre sechs Etappen folgen den echten Straßen und Feldwegen rund um Nicklgut bei 94496 Ortenburg, von Nicklgut über Scheunöd nach Hausbach und vom Marktplatz Ortenburg am Schloss vorbei nach Holzkirchen, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten.
+Alle Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten.
+
+| Rallye | Etappen |
+|---|---|
+| Nicklgut | sechs Etappen rund um Nicklgut, Hausbach und Schloss Ortenburg |
+| Vilshofen | Donaubrücke, Schweiklberg, Windorf, Perlbachtal |
+| Passau | Veste Oberhaus, Altstadt, Ilztal, Hacklberg |
+| Donau und Isar | Befreiungshalle, Weltenburg, Bogenberg, Trausnitz |
+| Bayerischer Wald | Ruselberg, Arbersee, Dreisessel, Sonnenwald, alles im Schnee |
 
 Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` und den Ordner `musik/` herunterladen und die HTML Datei im Browser öffnen.
+
+Im Titelmenü schaltet ein Knopf das Vollbild ein und aus.
 
 Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zurückgesetzt. Abkürzungen kosten Zeit.
 

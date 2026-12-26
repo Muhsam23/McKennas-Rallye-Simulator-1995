@@ -1,5 +1,14 @@
-import { build } from 'esbuild'; import fs from 'fs';
-const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'esm', write: false, minifySyntax: true, minifyWhitespace: true, charset: 'utf8', legalComments: 'none', loader: { '.webp': 'dataurl', '.mp3': 'dataurl', '.png': 'dataurl', '.bin': 'dataurl' } }); let js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
+import { build } from 'esbuild'; import fs from 'fs'; import zlib from 'zlib';
+const KARTEN = 'src/karten/', namen = fs.readdirSync(KARTEN).filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4));
+/* Streckenverlauf aller Etappen für die kleinen Karten im Menü */
+const linien = {};
+for (const k of namen) {
+  const b = zlib.inflateRawSync(fs.readFileSync(`${KARTEN}${k}.bin`)), l = b.readUInt32LE(0), J = JSON.parse(b.subarray(4, 4 + l)); let o = 4 + l, p = 0; const sec = n => { const q = b.subarray(o, o + n); o += n; return q; };
+  for (const e of J.st) { const dq = sec(J.sec[p++]); sec(J.sec[p++]); const br = sec(J.sec[p++]), P = [], A = []; let x = e.x, z = e.z, q = e.h; for (let i = 0; i < e.n; i++) { if (i % 6 === 0) { P.push(Math.round(x), Math.round(z)); A.push(br[i] >> 7); } x += Math.sin(q / 2e4); z += Math.cos(q / 2e4); if (i < e.n - 2) q += dq.readInt16LE(i * 2); } linien[`${k}.${e.k}`] = { n: e.n, P, A: A.join('') }; }
+}
+const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', write: false, minifySyntax: true, minifyWhitespace: true, charset: 'utf8', legalComments: 'none', loader: { '.webp': 'dataurl', '.mp3': 'dataurl', '.png': 'dataurl' }, plugins: [{ name: 'linien', setup(b) { b.onResolve({ filter: /^linien$/ }, () => ({ path: 'linien', namespace: 'linien' })); b.onLoad({ filter: /.*/, namespace: 'linien' }, () => ({ contents: JSON.stringify(linien), loader: 'json' })); } }] }); let js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const f = w => fs.readFileSync(`node_modules/@fontsource/saira-extra-condensed/files/saira-extra-condensed-latin-${w}-normal.woff2`).toString('base64'); const css = [600, 700, 800].map(w => `@font-face{font-family:"Saira Extra Condensed";font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${f(w)}) format("woff2")}`).join('\n');
 const px = [10, 15, 25].map(n => `@font-face{font-family:"Jersey ${n}";font-weight:400;font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/jersey-${n}/files/jersey-${n}-latin-400-normal.woff2`).toString('base64')}) format("woff2")}`).join('\n');
-let h = fs.readFileSync('src/page.html', 'utf8').replace('/*FONTS*/', () => css + '\n' + px).replace('/*CODE*/', () => js); fs.writeFileSync('index.html', h); console.log('index.html', (h.length / 1024).toFixed(0) + ' KB');
+/* Gelände und Luftbilder hinter dem Programm, das Menü erscheint schon während des Ladens */
+const zuerst = ['schloss', 'nicklgut', 'hausbach', 'vilshofen', 'windorf', 'passau', 'kelheim', 'bogen', 'landshut'], daten = [...zuerst, ...namen.filter(k => !zuerst.includes(k))].flatMap(k => ['bin', 'webp'].map(e => `<script type="text/plain" id="k-${k}-${e}">${fs.readFileSync(`${KARTEN}${k}.${e}`).toString('base64')}</script>`)).join('\n');
+let h = fs.readFileSync('src/page.html', 'utf8').replace('/*FONTS*/', () => css + '\n' + px).replace('/*CODE*/', () => js).replace('<!--KARTEN-->', () => daten); fs.writeFileSync('index.html', h); console.log('index.html', (h.length / 1024).toFixed(0) + ' KB');

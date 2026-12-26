@@ -4,7 +4,7 @@ Nicht kommerzielles Fanprojekt. Marken- und Sponsorennamen gehören ihren jeweil
 Fotos, Geodaten und Klänge wurden zugeschnitten, entzerrt, eingefärbt oder neu zusammengesetzt.
 Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stammt (SA: Weitergabe unter gleichen Bedingungen, NC: nicht kommerziell).
 
-## Strecke Nicklgut
+## Strecken in Niederbayern
 
 - [Luftbild DOP20, Geländemodell DGM1, Gebäude LoD2 (bearbeitet)](https://geodaten.bayern.de/opengeodata/) – Bayerische Vermessungsverwaltung – www.geodaten.bayern.de – CC BY 4.0
 - [Straßen, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0

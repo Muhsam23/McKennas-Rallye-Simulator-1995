@@ -1,26 +1,41 @@
-/* Nicklgut (94496 Ortenburg): Gelände, Luftbild und Landnutzung der echten Gegend rund um die Etappen, je Gebiet 5,2 km im Quadrat.
+/* Gelände, Luftbild und Landnutzung der echten Gegend rund um die Etappen, je Gebiet 5,2 km im Quadrat.
    Daten: Bayerische Vermessungsverwaltung (www.geodaten.bayern.de, CC BY 4.0) und OpenStreetMap (ODbL). */
 import * as THREE from 'three';
-import nickBin from './nicklgut.bin';
-import nickWebp from './nicklgut.webp';
-import hausBin from './hausbach.bin';
-import hausWebp from './hausbach.webp';
-import schlossBin from './schloss.bin';
-import schlossWebp from './schloss.webp';
+import linien from 'linien';
 import { HANDY, clamp, lerp, vnoise } from './util.js';
 import { canvas } from './tex.js';
 import { RAD } from './stage.js';
 
-const gebiet = (roh, bild, o = {}) => ({
-  roh,
-  bild,
+/* Datenblock hinter dem Programm, kann beim Start noch unterwegs sein */
+const block = async id => {
+  for (;;) {
+    const da = document.readyState !== 'loading',
+      e = document.getElementById(id);
+    if (e && (da || e.nextElementSibling)) return e.textContent;
+    if (da) throw new Error(id);
+    await new Promise(r => setTimeout(r, 60));
+  }
+};
+const gebiet = (name, o = {}) => ({
+  name,
   ok: 0,
   ...o,
-  async laden() {
-    const s = atob(this.roh.slice(this.roh.indexOf(',') + 1)),
+  laden() {
+    return (this.p ??= this.lesen().catch(e => {
+      this.p = null;
+      throw e;
+    }));
+  },
+  frei() {
+    this.t?.dispose();
+    this.J = this.H = this.K = this.HK = this.baeume = this.haeuser = this.img = this.t = this.p = null;
+    this.ziel = undefined;
+    this.ok = 0;
+  },
+  async lesen() {
+    const s = atob(await block(`k-${name}-bin`)),
       b = new Uint8Array(s.length);
     for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
-    this.roh = null;
     let buf = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(),
       jl = new DataView(buf).getUint32(0, true),
       J = (this.J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, jl)))),
@@ -87,9 +102,8 @@ const gebiet = (roh, bild, o = {}) => ({
       G.push(h);
     }
     const im = new Image();
-    im.src = this.bild;
+    im.src = 'data:image/webp;base64,' + (await block(`k-${name}-webp`));
     await im.decode();
-    this.bild = null;
     this.img = im;
     this.ok = 1;
   },
@@ -273,14 +287,120 @@ const gebiet = (roh, bild, o = {}) => ({
       s = q2.b + 1;
     }
     els.push({ t: 's', len: n - s, s0: s, s1: n });
-    return { path: { n, k, x, z, h }, els, y, w, al };
+    return { path: { n, k, x, z, h }, els, y, w, al, e };
   },
 });
 
-export const KARTEN = { nicklgut: gebiet(nickBin, nickWebp), hausbach: gebiet(hausBin, hausWebp, { pflaster: 1 }), schloss: gebiet(schlossBin, schlossWebp, { pflaster: 1, stadt: 1, blick: { x: -112, z: -1179, h: 9, r: 26, von: [262, 280, 300, 340, 400, 470, 540, 610, 680, 860, 890, 920] } }) };
-export const ladeKarten = () => Promise.all(Object.values(KARTEN).map(k => k.laden()));
+const STADT = { pflaster: 1, stadt: 1, fest: 1, fluss: 1 },
+  WINTER = { pflaster: 1, fest: 1 };
+export const KARTEN = Object.fromEntries(
+  Object.entries({
+    nicklgut: {},
+    hausbach: { pflaster: 1 },
+    schloss: { pflaster: 1, stadt: 1, blick: { x: -112, z: -1179, h: 9, r: 26, von: [262, 280, 300, 340, 400, 470, 540, 610, 680, 860, 890, 920] } },
+    vilshofen: STADT,
+    windorf: STADT,
+    passau: STADT,
+    kelheim: STADT,
+    landshut: STADT,
+    bogen: STADT,
+    rusel: WINTER,
+    arber: WINTER,
+    dreisessel: WINTER,
+    brotjackl: WINTER,
+  }).map(([k, o]) => [k, gebiet(k, o)]),
+);
+export const karteVon = def => KARTEN[def.karte || 'nicklgut'];
+/* Speicher anderer Gebiete freigeben */
+export const behalte = n => {
+  for (const k in KARTEN) if (KARTEN[k] !== n && KARTEN[k].ok) KARTEN[k].frei();
+};
+/* Streckenverlauf einer Etappe ohne Gelände, für die Karte im Menü */
+export const linie = def => {
+  const L = linien[`${def.karte || 'nicklgut'}.${def.geo}`],
+    n = L.P.length / 2,
+    start = def.race ? 80 : 34,
+    finish = L.n - 95,
+    x = new Float32Array(L.n),
+    z = new Float32Array(L.n),
+    alt = new Float32Array(L.n);
+  for (let i = 0; i < L.n; i++) {
+    const k = Math.min(n - 1, Math.floor(i / 6)),
+      m = Math.min(n - 1, k + 1),
+      t = (i % 6) / 6;
+    x[i] = lerp(L.P[k * 2], L.P[m * 2], t);
+    z[i] = lerp(L.P[k * 2 + 1], L.P[m * 2 + 1], t);
+    alt[i] = def.schnee ? 0 : +L.A[k];
+  }
+  return { n: L.n, x, z, alt, start, finish, length: finish - start, splits: [0.27, 0.52, 0.77].map(q => Math.round(start + (finish - start) * q)) };
+};
 
-export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
+/* Hausecken, die in die Fahrbahn ragen, bis neben den Rand eindrücken */
+const ecken = (st, h) => {
+  if (st.distAt(h.x, h.z) > 12 + h.r) return h;
+  let neu = 0;
+  const M = new Map(),
+    q = {},
+    m = {};
+  st.project(h.x, h.z, st.nearest(h.x, h.z), m);
+  const f = h.f.map(f => ({
+    ...f,
+    P: f.P.map(p => {
+      const k = p[0].toFixed(2) + ',' + p[2].toFixed(2);
+      let v = M.get(k);
+      if (v === undefined) {
+        v = null;
+        if (st.distAt(p[0], p[2]) < 14) {
+          st.project(p[0], p[2], st.nearest(p[0], p[2]), q);
+          const i = q.i,
+            r = st.hw[i] + 0.75,
+            c = Math.cos(st.h[i]),
+            s = Math.sin(st.h[i]),
+            seite = Math.sign((h.x - st.x[i]) * c - (h.z - st.z[i]) * s) || 1;
+          if (q.d * seite < r && q.d * seite > -3 && !st.tor?.[i] && !st.br?.[i]) {
+            const w = seite * (r + 0.05) - q.d;
+            v = [c * w, -s * w];
+            neu = 1;
+          }
+        }
+        M.set(k, v);
+      }
+      return v ? [p[0] + v[0], p[1], p[2] + v[1]] : p;
+    }),
+  }));
+  return neu ? { ...h, f } : h;
+};
+/* Wandfläche unterhalb von y wegschneiden, das Mauerwerk darüber bleibt stehen */
+const kappen = (f, y) => {
+  const P = [],
+    T = [],
+    N = [0, 0, 0];
+  f.P.forEach((a, i) => {
+    const b = f.P[(i + 1) % f.P.length];
+    N[0] += (a[1] - b[1]) * (a[2] + b[2]);
+    N[1] += (a[2] - b[2]) * (a[0] + b[0]);
+    N[2] += (a[0] - b[0]) * (a[1] + b[1]);
+  });
+  const l = Math.hypot(...N) || 1;
+  for (let i = 0; i < f.T.length; i += 3) {
+    const v = [f.P[f.T[i]], f.P[f.T[i + 1]], f.P[f.T[i + 2]]],
+      o = [];
+    v.forEach((a, k) => {
+      const b = v[(k + 1) % 3];
+      if (a[1] >= y) o.push(a);
+      if (a[1] >= y !== b[1] >= y) {
+        const t = (y - a[1]) / (b[1] - a[1]);
+        o.push([lerp(a[0], b[0], t), y, lerp(a[2], b[2], t)]);
+      }
+    });
+    if (o.length < 3) continue;
+    const k = P.length;
+    P.push(...o);
+    for (let j = 2; j < o.length; j++) T.push(k, k + j - 1, k + j);
+  }
+  return T.length ? { ...f, P, T, N: N.map(v => v / l), offen: 1 } : null;
+};
+export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
   const NICK = st.nick,
     J = NICK.J,
     n = st.n;
@@ -291,13 +411,16 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
     X1 = st.gx0 + st.nx * 4 + 700,
     Z0 = st.gz0 - 700,
     Z1 = st.gz0 + st.nz * 4 + 700;
-  for (const h of NICK.haeuser) {
+  for (let h of NICK.haeuser) {
     if (h.x < X0 || h.x > X1 || h.z < Z0 || h.z > Z1) continue;
+    if (NICK.fest) h = ecken(st, h);
     let nah = st.distAt(h.x, h.z) < 90 + h.r,
       eng = 0,
+      tor = 0,
       W = [];
+    const im = new Map();
     // zu nahe Häuser bis 3 m von der Fahrbahn abrücken
-    if (nah && NICK.pflaster && !h.ger) {
+    if (nah && NICK.pflaster && !NICK.fest && !h.ger) {
       h.ger = 1;
       for (let k = 0; k < 4; k++) {
         let m = 2.1,
@@ -335,7 +458,16 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
     if (nah)
       for (const f of h.f) {
         if (f.dach && h.art !== 3) continue;
-        const u = f.P.filter(q => q[1] < h.y + 0.6);
+        let fuss = h.y,
+          neig = 0.6;
+        if (NICK.fest) {
+          // am Hang steht jede Wand auf eigener Höhe
+          fuss = Math.min(...f.P.map(p => p[1]));
+          neig += 0.22 * Math.max(...f.P.map(p => Math.hypot(p[0] - f.P[0][0], p[2] - f.P[0][2])));
+          const i = st.nearest(f.P[0][0], f.P[0][2]);
+          if (Math.hypot(f.P[0][0] - st.x[i], f.P[0][2] - st.z[i]) < 30 ? fuss > st.y[i] + 3 : fuss > h.y + 0.6) continue;
+        }
+        const u = f.P.filter(q => q[1] < fuss + neig);
         if (u.length < 2) continue;
         let a = u[0],
           b = u[0],
@@ -348,19 +480,48 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
               b = q;
             }
         if (m < 0.3) continue;
-        for (let t = 0; t <= 1.001; t += Math.min(1, 2 / m)) clear(lerp(a[0], b[0], t), lerp(a[2], b[2], t), 0.45) || eng++;
-        W.push([a, b, m]);
+        let zu = 0;
+        for (let t = 0; t <= 1.001; t += Math.min(1, 2 / m)) clear(lerp(a[0], b[0], t), lerp(a[2], b[2], t), 0.45) || zu++;
+        if (zu) {
+          eng += Math.min(m, zu * 2);
+          im.set(f, NICK.fest ? kappen(f, st.y[st.nearest((a[0] + b[0]) / 2, (a[2] + b[2]) / 2)] + 4) : null);
+          tor ||= [-6, 0, 6].some(o => st.tor?.[clamp(st.nearest((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) + o, 0, n - 1)]);
+        } else W.push([a, b, m, fuss]);
       }
+    // Wände in der Fahrbahn erst über der Durchfahrt stehen lassen, sonst das ganze Haus weg
     if (eng) {
-      st.eng = (st.eng || 0) + 1;
-      continue;
+      if (!NICK.fest || eng > (tor ? 80 : 40)) {
+        (st.eng ||= []).push([Math.round(h.x), Math.round(h.z), st.nearest(h.x, h.z), Math.round(eng)]);
+        continue;
+      }
+      h = { ...h, f: h.f.map(f => (im.has(f) ? im.get(f) : f)).filter(Boolean) };
     }
     st.haeuser.push(h);
-    for (const [a, b, m] of W)
+    for (const [a, b, m, fuss] of W)
       if (st.distAt((a[0] + b[0]) / 2, (a[2] + b[2]) / 2) < 60) {
-        st.waende.push({ t: 's', ax: a[0], az: a[2], bx: b[0], bz: b[2], y: h.y, h: Math.max(2.5, h.e), hard: 1 });
+        st.waende.push({ t: 's', ax: a[0], az: a[2], bx: b[0], bz: b[2], y: fuss, h: Math.max(2.5, h.e + h.y - fuss), hard: 1 });
         for (let t = 0; t <= 1.001; t += Math.min(1, 3 / m)) mark(lerp(a[0], b[0], t), lerp(a[2], b[2], t), 1.6);
       }
+  }
+  // Brückengeländer, Leitplanken und Ufergeländer
+  const { br = [], rail = [] } = st.geo.e;
+  for (const [a, b] of br) for (const s of [1, -1]) wall('gelaender', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 0.6), 1.05);
+  for (const [a, b, s, wasser] of rail) {
+    const m = (a + b) >> 1,
+      k = NICK.klasse(...at(m, -s * (st.hw[m] + 9)));
+    wall(wasser && (k === 6 || k === 10) ? 'gelaender' : 'planke', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 1.15), 0.9);
+  }
+  // andere Brücken der Gegend: über der Strecke genug Durchfahrt lassen
+  st.stege = [];
+  for (const [w, ...L] of J.bk || []) {
+    if (!L.some(p => st.distAt(p[0], p[2]) < 200)) continue;
+    let hoch = 0;
+    for (const p of L) {
+      const i = st.nearest(p[0], p[2]);
+      if (Math.hypot(st.x[i] - p[0], st.z[i] - p[2]) < st.hw[i] + 7) hoch = Math.max(hoch, st.y[i] + 5.6 - p[1]);
+    }
+    if (hoch > 5) continue;
+    st.stege.push({ w, L: L.map(p => [p[0], p[1] + hoch, p[2]]) });
   }
   const setz = (type, x, z, o = {}) => {
     if (!o.frei && !clear(x, z, o.m ?? 0.9)) return null;
@@ -393,7 +554,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
     st.schilder.push({ ...o, x, z, y: st.height(x, z, -1), ry: st.h[i] + (ry || 0), i });
     mark(x, z, 1);
   };
-  for (const [name, x, z] of J.orte) {
+  for (const [name, x, z, zeile, kreis, gelb, nah, vor] of J.orte) {
     let b = -1,
       bd = 1e9;
     for (let i = 0; i < n; i += 4) {
@@ -403,11 +564,12 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
         b = i;
       }
     }
-    if (bd > (/Neustift|Blindham|Isarhofen|Holzkirchen/.test(name) ? 230 : 115)) continue;
+    if (bd > (nah ?? (/Neustift|Blindham|Isarhofen|Holzkirchen/.test(name) ? 230 : 115))) continue;
     let i = b;
-    for (; i > 60 && Math.hypot(st.x[i] - x, st.z[i] - z) < Math.max(bd + 25, 120);) i -= 2;
+    for (; i > 60 && Math.hypot(st.x[i] - x, st.z[i] - z) < Math.max(bd + 25, vor || 120);) i -= 2;
+    if (vor && i <= 60) continue;
     i = Math.max(st.start + 20, i);
-    schild({ art: 'ort', name, gross: /Neustift|Blindham|Holzkirchen|Hausbach/.test(name) }, i, -(st.hw[i] + 1.5));
+    schild({ art: 'ort', name, zeile, kreis, gross: vor ? gelb : /Neustift|Blindham|Holzkirchen|Hausbach/.test(name) }, i, -(st.hw[i] + 1.5));
   }
   for (const [x, z] of J.halt) {
     if (st.distAt(x, z) > 30) continue;
@@ -430,18 +592,24 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, put) => {
   // Leitpfosten an den Asphaltstrassen ausserorts
   for (let i = 60; i < n - 40; i += 1) {
     const kr = Math.abs(st.k[i]) > 0.012;
-    if (i % (kr ? 20 : 50) || st.alt[i] < 0.5) continue;
+    if (i % (st.schnee ? 25 : kr ? 20 : 50) || !st.fest[i]) continue;
     for (const s of [1, -1]) {
       const [x, z] = at(i, s * (st.hw[i] + 0.75)),
         [x2, z2] = at(i, s * (st.hw[i] + 9)),
         k = NICK.klasse(x2, z2);
-      if (k === 6 || k === 10 || !clear(x, z, 0.5) || !free(x, z, 0.4)) continue;
-      setz('pfosten', x, z, { ry: st.h[i], m: 0.5, occ: 0.4, v: s > 0 ? 1 : 0 });
+      if (k === 6 || k === 10 || k === 9 || st.br?.[i] || !clear(x, z, 0.5) || !free(x, z, 0.4)) continue;
+      setz(st.schnee ? 'stange' : 'pfosten', x, z, { ry: st.h[i], m: 0.5, occ: 0.4, v: s > 0 ? 1 : 0 });
     }
   }
 };
 
-export const nickArt = b =>
+const WEISS = { fichte: 'fichteS', kiefer: 'fichteS', busch: 'buschS' };
+export const schneeArt = t => WEISS[t] || 'birkeS';
+export const nickArt = (b, schnee) => {
+  const [t, s] = sorte(b);
+  return [schnee ? schneeArt(t) : t, s];
+};
+const sorte = b =>
   b.r < 1.4
     ? ['busch', clamp(0.75 + b.r * 0.6, 0.7, 1.7)]
     : b.nadel
@@ -453,10 +621,10 @@ export const nickBaeume = (st, P, R, clear, mark, free) => {
   st.fern = new Map();
   for (const b of NICK.baeume) {
     const d = st.distAt(b.x, b.z),
-      [ty, s] = nickArt(b);
+      [ty, s] = nickArt(b, st.schnee);
     if (NICK.blick && NICK.sperrt(st, b.x, b.z, 15 * s)) continue;
     if (d < 62) {
-      if (!clear(b.x, b.z, ty === 'busch' ? 1 : 1.2) || !free(b.x, b.z, 0.5)) continue;
+      if (!clear(b.x, b.z, b.r < 1.4 ? 1 : 1.2) || !free(b.x, b.z, 0.5)) continue;
       P.push({ type: ty, x: b.x, y: st.height(b.x, b.z, -1), z: b.z, ry: R() * 3, s, i: st.nearest(b.x, b.z), d: 0, v: R() });
       mark(b.x, b.z, 0.8);
     } else {
