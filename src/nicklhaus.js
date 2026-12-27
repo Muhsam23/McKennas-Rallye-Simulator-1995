@@ -424,7 +424,7 @@ export const nickHaeuser = w0 => {
         const L = hi - lo,
           y0 = h.y,
           ye = y0 + eh,
-          O = h.art > 19 ? ostWand(h, L, eh) : null,
+          O = h.art > 19 ? ostWand(h, L, eh, NICK.name, tx, tz) : null,
           art0 = O ? O[0] :
             h.art > 5
               ? h.art === 7
@@ -467,7 +467,7 @@ export const nickHaeuser = w0 => {
           nv = O ? O[2] : h.art === 6 ? Math.max(1, Math.round(eh / 4.5)) : art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : art === 'schloss' ? Math.max(1, Math.round(eh / 4)) : art === 'kirche' ? Math.max(1, Math.round(eh / (eh > 2.2 * L ? 9 : 14))) : Math.max(1, Math.round(eh / 2.75)),
           ug = q => [(q[0] * tx + q[2] * tz) / 2.4, q[1] / 2.4],
           uf = (O && O[3]) || art === 'bruch' || art === 'back' ? ug : q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
-          giebel = O ? 'putzalt' : h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 7 ? 'bruch' : h.art === 8 ? 'back' : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
+          giebel = O ? O[4] : h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 7 ? 'bruch' : h.art === 8 ? 'back' : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
           weiss = O ? ostFarbe(h) : art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : h.art === 7 ? [0.92, 0.9, 0.86] : h.art === 8 ? (art === 'back' ? [1, 1, 1] : [0.8, 0.49, 0.39]) : h.art === 9 ? [0.98, 0.87, 0.67] : col;
         waende.push({ f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, dort, bod });
       }

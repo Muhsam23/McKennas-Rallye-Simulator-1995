@@ -6,8 +6,11 @@ const nord = { pflaster: 1, fest: 1, fluss: 1, ost: 1, fern: 4200 },
 const birken = (k, n, R) => (k === 2 ? (R() < 0.7 ? 'fichte' : 'kiefer') : R() < 0.94 ? 'birke' : 'fichte'),
   polesien = (k, n, R) => (k === 2 ? (R() < 0.86 ? 'kiefer' : R() < 0.5 ? 'birke' : 'fichte') : n + R() * 0.6 > 0.72 ? 'birke' : R() < 0.55 ? 'linde' : R() < 0.5 ? 'kiefer' : 'eiche');
 
+/* Streckenpunkte mit freiem Blick auf das Denkmal */
+const reihe = (a, b, s) => Array.from({ length: Math.floor((b - a) / s) + 1 }, (_, i) => a + i * s);
+
 export const OSTKARTEN = {
-  murmansk: { ...nord, arten: birken, wuchs: 0.62, fels: 0.05, felsen: 6 },
+  murmansk: { ...nord, blick: { x: 618.8, z: 606.9, h: 12, r: 15, von: [...reihe(3530, 3640, 10), ...reihe(4110, 4240, 7), ...reihe(4460, 4610, 7)] }, arten: birken, wuchs: 0.62, fels: 0.05, felsen: 6 },
   mustatunturi: { ...nord, arten: birken, wuchs: 0.4, fels: 0.42, felsen: 34, rosen: 0.35 },
   chibinen: { ...nord, arten: birken, wuchs: 0.45, fels: 0.34, felsen: 30, rosen: 0.5 },
   chalmerju: { ...nord, arten: birken, wuchs: 0.4, fels: 0.05, felsen: 2, rosen: 1, leer: 1 },

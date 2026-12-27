@@ -456,7 +456,7 @@ export class Stage {
       for (let q = 0; q < (this.geo ? 4 : 2); q++) {
         const d = this.hw[i] + near + Math.pow(R(), 1.7) * 38, [x, z] = at(i, sg * d);
         const F = forest(x, z), pr = F * (q ? 0.42 : 0.5) * (d < this.hw[i] + 6 ? 0.6 : 1);
-        if (R() < pr) { const kv = vnoise(x / 60, z / 60, 91), k = this.nick?.arten ? this.nick.arten(this.nick.klasse(x, z), kv, R) : this.geo
+        if (R() < pr && !(this.nick?.ost && this.nick.blick && this.nick.sperrt(this, x, z, 9))) { const kv = vnoise(x / 60, z / 60, 91), k = this.nick?.arten ? this.nick.arten(this.nick.klasse(x, z), kv, R) : this.geo
                 ? this.nick.klasse(x, z) === 2 || (this.nick.pan && R() < 0.8)
                   ? R() < (this.nick.pan ? 0.97 : 0.88) ? "fichte" : "kiefer"
                   : this.schnee && R() < 0.55 ? "fichte" : kv + R() * 0.5 > 1.04 ? "birke" : R() < 0.2 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
@@ -465,7 +465,7 @@ export class Stage {
       }
       if (th !== 'schnee' && !this.nick?.kalk && R() < 0.62 && (!this.geo || (this.nick.insel ? this.nick.klasse(...x0(i, sg)) === 1 : ![6, 7, 9, 10].includes(this.nick.klasse(...x0(i, sg)))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
       /* tiefe Baumgruppen */
-      if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
+      if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26 && !this.nick?.lichtung?.(this, x, z, 13)) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }
     /* Kollisionsraster */
     const CR = this.CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, linde: 0.3,  fichteS: 0.24, birkeS: 0.18, mast: 0.17 };

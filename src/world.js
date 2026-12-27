@@ -411,7 +411,7 @@ export class World {
       for (let j = 0; j < N; j++) {
         const x = x0 + (i + R.range(0.15, 0.85)) * w,
           z = z0 + (j + R.range(0.15, 0.85)) * w;
-        if (!this.st.nick.wald(x, z) || st.distAt(x, z) < 58 || this.st.nick.sperrt(st, x, z, 17) || imHaus(st, x, z, 8)) continue;
+        if (!this.st.nick.wald(x, z) || st.distAt(x, z) < 58 || this.st.nick.sperrt(st, x, z, 17) || this.st.nick.lichtung(st, x, z, 14) || imHaus(st, x, z, 8)) continue;
         const e = [
           [14, 0],
           [-14, 0],
@@ -448,7 +448,7 @@ export class World {
   } 
   farPlants(ia, ib) {
     const st = this.st, S = 128, th = st.theme, R = rng((ia * 73856093 ^ ib * 19349663 ^ st.def.seed) >>> 0), x0 = st.gx0 + ia * S, z0 = st.gz0 + ib * S, L = {}, cols = [], K = { wald: ['fichte', 'kiefer', 'birke'], sued: ['zypresse', 'olive', 'pinie'], moor: ['kiefer', 'eiche', 'birke'], schnee: ['fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'eiche', 'birke'], zone: ['kiefer', 'birke', 'linde'], tundra: ['birke', 'birke', 'fichte'] }[th], wx = t => (st.schnee ? schneeArt(t) : t);
-    const put = (ty, x, z, s, v) => { const y = st.gridT(x, z); if (y < st.water + 0.3 || (st.geo && imHaus(st, x, z, 0.8))) return; const o = { type: ty, x, y, z, s, v, ry: R() * 3.1, far: 1 }; (L[ty] = L[ty] || []).push(o); const r = st.CR[ty] ? st.CR[ty] * s : ty === 'fels' && s > 0.5 ? 0.62 * s : 0; if (r) { const c = ty === 'fels' ? { t: 'c', r, h: 0.75 * s, hard: 1, m: 1100 * s * s * s, rock: 1 } : { t: 'c', r, h: 6, hard: 1, m: Infinity }; Object.assign(c, { x, y, z, p: o }); st.addCol(c); cols.push(c); } };
+    const put = (ty, x, z, s, v) => { const y = st.gridT(x, z); if (y < st.water + 0.3 || (st.geo && imHaus(st, x, z, 0.8)) || (st.nick?.ost && st.nick.blick && st.nick.sperrt(st, x, z, (PLANT[ty]?.[1] || 0) * s))) return; const o = { type: ty, x, y, z, s, v, ry: R() * 3.1, far: 1 }; (L[ty] = L[ty] || []).push(o); const r = st.CR[ty] ? st.CR[ty] * s : ty === 'fels' && s > 0.5 ? 0.62 * s : 0; if (r) { const c = ty === 'fels' ? { t: 'c', r, h: 0.75 * s, hard: 1, m: 1100 * s * s * s, rock: 1 } : { t: 'c', r, h: 6, hard: 1, m: Infinity }; Object.assign(c, { x, y, z, p: o }); st.addCol(c); cols.push(c); } };
     const out = (x, z) => st.distAt(x, z) > 62, k0 = K[Math.floor(R() * 3)], k1 = K[Math.floor(R() * 3)]; let near = [];
     for (let i = 0; i < (st.geo ? 260 : 95); i++) { const x = x0 + R() * S, z = z0 + R() * S, a = R(), s = R.range(0.72, 1.3), v = R(), F = st.forest(x, z); if (a > (st.geo ? 0 : 0.1) + F * 0.80 || !out(x, z) || near.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.4)) continue; near.push([x, z]); put( st.geo
               ? this.st.nick.arten ? this.st.nick.arten(this.st.nick.klasse(x, z), vnoise(x / 60, z / 60, 91), R) : wx(this.st.nick.klasse(x, z) === 2 || (st.nick.pan && R() < 0.8) ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde")

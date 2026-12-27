@@ -25,6 +25,46 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Bodenbedeckung ESA WorldCover 10 m 2021](https://esa-worldcover.org) – ESA WorldCover project, Copernicus Sentinel Daten – CC BY 4.0
 - [Straßen, Gebäude, Gleise, Masten](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
 
+## Fassaden Eismeer
+
+- [Murmansk Kovaleva street 2022-05 4 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk_Kovaleva_street_2022-05_4.jpg) – Svetlov Artem – CC0
+- [Murmansk Kolskii Avenue 2022-05 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk_Kolskii_Avenue_2022-05.jpg) – Svetlov Artem – CC0
+- [Murmansk Kovaleva street 2022-05 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk_Kovaleva_street_2022-05.jpg) – Svetlov Artem – CC0
+- [Murmansk Bondarnaya street 2022-05 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk_Bondarnaya_street_2022-05.jpg) – Svetlov Artem – CC0
+- [Murmansk, Volodarsky street, 4 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk,_Volodarsky_street,_4.jpg) – Soul Train – CC BY-SA 3.0
+- [Murmansk, Karl Marx street, 4 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk,_Karl_Marx_street,_4.jpg) – Soul Train – CC BY-SA 3.0
+- [Murmansk south 2022-05-10 2 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk_south_2022-05-10_2.jpg) – Svetlov Artem – CC0
+- [Мурманск, улица Чумбарова-Лучинского, мозаика на пятиэтажек 2022-05 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:%D0%9C%D1%83%D1%80%D0%BC%D0%B0%D0%BD%D1%81%D0%BA,_%D1%83%D0%BB%D0%B8%D1%86%D0%B0_%D0%A7%D1%83%D0%BC%D0%B1%D0%B0%D1%80%D0%BE%D0%B2%D0%B0-%D0%9B%D1%83%D1%87%D0%B8%D0%BD%D1%81%D0%BA%D0%BE%D0%B3%D0%BE,_%D0%BC%D0%BE%D0%B7%D0%B0%D0%B8%D0%BA%D0%B0_%D0%BD%D0%B0_%D0%BF%D1%8F%D1%82%D0%B8%D1%8D%D1%82%D0%B0%D0%B6%D0%B5%D0%BA_2022-05.jpg) – Svetlov Artem – CC0
+- [Murmansk Kalinina street 52 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk_Kalinina_street_52.jpg) – Svetlov Artem – CC0
+- [18 Generalova Street in Murmansk, 2020 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:18_Generalova_Street_in_Murmansk,_2020.jpg) – FingerWiki – CC BY-SA 4.0
+- [Murmansk (19617621955) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Murmansk_%2819617621955%29.jpg) – Christopher Michel – CC BY 2.0
+- [Khalmer-Yu ruins (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Khalmer-Yu_ruins.jpg) – El Salvador, ru.wikipedia – gemeinfrei
+
+## Fassaden Tschernobyl
+
+- [Pripyat (38307777612) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Pripyat_%2838307777612%29.jpg) – Jorge Franganillo from Barcelona, Spain – CC BY 2.0
+- [Chernobyl Exclusion Zone (2015) 75 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Chernobyl_Exclusion_Zone_%282015%29_75.JPG) – Alexander Blecher, blecher.info – CC BY-SA 4.0
+- [Ukraine, Kyyivska, Prypyat, Prypiat, prospekt Lenina, 1a WMID7212298 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Ukraine,_Kyyivska,_Prypyat,_Prypiat,_prospekt_Lenina,_1a_WMID7212298.jpg) – Jurg3n – CC BY-SA 3.0
+- [Pripjaty-panelok (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Pripjaty-panelok.JPG) – Gyurika at Hungarian Wikipedia – CC BY-SA 3.0
+- [Buildings in Pripyat 20190504-2 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Buildings_in_Pripyat_20190504-2.jpg) – Suicasmo – CC BY-SA 4.0
+- [Ukraine, Kyyivska, Prypyat, Prypiat - Transformer substation WMID6745717 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Ukraine,_Kyyivska,_Prypyat,_Prypiat_-_Transformer_substation_WMID6745717.jpg) – AKC74 – CC BY-SA 3.0
+- [Chornobyl DSC 0226 26 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Chornobyl_DSC_0226_26.JPG) – Antanana – CC BY-SA 3.0
+- [Pripyat Hotel Polissya 2009 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Pripyat_Hotel_Polissya_2009.jpg) – Matti Paavonen – CC BY-SA 3.0
+- [Pripyat Central Square Restaurant (38488530992) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Pripyat_Central_Square_Restaurant_%2838488530992%29.jpg) – Jorge Franganillo from Barcelona, Spain – CC BY 2.0
+- [Ukraine, Kyyivska, Prypyat, Prypiat - Building №1A Administration & Special Engineering Works WMID2765559 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Ukraine,_Kyyivska,_Prypyat,_Prypiat_-_Building_%E2%84%961A_Administration_%26_Special_Engineering_Works_WMID2765559.jpg) – UXLoki – CC BY-SA 3.0
+- [Ukraine, Kyyivska, Prypyat, Prypiat - Building №8 Chemical water treatment WMID2765609 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Ukraine,_Kyyivska,_Prypyat,_Prypiat_-_Building_%E2%84%968_Chemical_water_treatment_WMID2765609.jpg) – UXLoki – CC BY-SA 3.0
+- [Chernobyl Nuclear Power Plant 2011 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Chernobyl_Nuclear_Power_Plant_2011.jpg) – Bkv7601 – CC BY-SA 3.0
+- [Abandoned Soviet Over-the-Horizon Radar Array - Chernobyl Exclusion Zone - Northern Ukraine - 01 (27099740995) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Abandoned_Soviet_Over-the-Horizon_Radar_Array_-_Chernobyl_Exclusion_Zone_-_Northern_Ukraine_-_01_%2827099740995%29.jpg) – Adam Jones from Kelowna, BC, Canada – CC BY-SA 2.0
+
+## Denkmal in Murmansk, Vorlage für das Modell
+
+- [Мемориал Защитникам Советского Заполярья, 01.10.2025, 04](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B5%D0%BC%D0%BE%D1%80%D0%B8%D0%B0%D0%BB_%D0%97%D0%B0%D1%89%D0%B8%D1%82%D0%BD%D0%B8%D0%BA%D0%B0%D0%BC_%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%97%D0%B0%D0%BF%D0%BE%D0%BB%D1%8F%D1%80%D1%8C%D1%8F,_01.10.2025,_04.jpg) – KotVasia – CC BY-SA 4.0
+- [Мемориал Защитникам Советского Заполярья, 01.10.2025, 06](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B5%D0%BC%D0%BE%D1%80%D0%B8%D0%B0%D0%BB_%D0%97%D0%B0%D1%89%D0%B8%D1%82%D0%BD%D0%B8%D0%BA%D0%B0%D0%BC_%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%97%D0%B0%D0%BF%D0%BE%D0%BB%D1%8F%D1%80%D1%8C%D1%8F,_01.10.2025,_06.jpg) – KotVasia – CC BY-SA 4.0
+- [Мемориал Защитникам Советского Заполярья, 01.10.2025, 09](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B5%D0%BC%D0%BE%D1%80%D0%B8%D0%B0%D0%BB_%D0%97%D0%B0%D1%89%D0%B8%D1%82%D0%BD%D0%B8%D0%BA%D0%B0%D0%BC_%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%97%D0%B0%D0%BF%D0%BE%D0%BB%D1%8F%D1%80%D1%8C%D1%8F,_01.10.2025,_09.jpg) – KotVasia – CC BY-SA 4.0
+- [Мемориал Защитникам Советского Заполярья, 01.10.2025, 10](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B5%D0%BC%D0%BE%D1%80%D0%B8%D0%B0%D0%BB_%D0%97%D0%B0%D1%89%D0%B8%D1%82%D0%BD%D0%B8%D0%BA%D0%B0%D0%BC_%D0%A1%D0%BE%D0%B2%D0%B5%D1%82%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%97%D0%B0%D0%BF%D0%BE%D0%BB%D1%8F%D1%80%D1%8C%D1%8F,_01.10.2025,_10.jpg) – KotVasia – CC BY-SA 4.0
+- [Murmansk, Alesha, 20-09-2025, 01](https://commons.wikimedia.org/wiki/File:Murmansk,_Alesha,_20-09-2025,_01.jpg) – KotVasia – CC BY-SA 4.0
+- [Алеша Заполярья](https://commons.wikimedia.org/wiki/File:%D0%90%D0%BB%D0%B5%D1%88%D0%B0_%D0%97%D0%B0%D0%BF%D0%BE%D0%BB%D1%8F%D1%80%D1%8C%D1%8F.jpg) – Emil5007 – CC BY-SA 4.0
+
 ## Island
 
 - [Geländemodell IslandsDEM v1.0 (bearbeitet)](https://gatt.natt.is/geonetwork/srv/api/records/e6712430-a63c-4ae5-9158-c89d16da6361) – Náttúrufræðistofnun (Natural Science Institute of Iceland) – CC BY 4.0

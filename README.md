@@ -6,7 +6,7 @@ Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historische
 
 Die Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten. Dazu kommen acht Etappen an der Zugspitze, im Winter auf Pisten und verschneiten Straßen, im Sommer auf Forstwegen am Eibsee und Schotterwegen auf dem Platt.
 
-Weiter weg liegen Murmansk und die Halbinsel Kola, die Sperrzone von Tschernobyl und Island, ebenfalls nach echten Straßen, Höhenmodellen und Luft- oder Satellitenbildern.
+Weiter weg liegen Murmansk und die Halbinsel Kola, die Sperrzone von Tschernobyl und Island, ebenfalls nach echten Straßen, Höhenmodellen und Luft- oder Satellitenbildern. Die Hauswände in Murmansk, Chalmer Ju, Prypjat und an der Duga stammen aus Fotos der Orte, über Murmansk steht das Denkmal Aljoscha.
 
 | Rallye | Etappen |
 |---|---|

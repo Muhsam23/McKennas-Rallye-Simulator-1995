@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { canvas, toTex, MEHRPFLANZEN } from './tex.js';
 import { rng, lerp, clamp, vnoise, HANDY } from './util.js';
 import { mat } from './world.js';
+import { fassade, fotoWand, fotoFarbe } from './fassaden.js';
+import { aljoscha, denkmalWaende } from './aljoscha.js';
 
 const S = 512,
   Z = 128,
@@ -31,13 +33,6 @@ const grund = (g, R, v, a = 0.1) => {
     g.fillRect(x, y, R.range(2, 9), l);
   }
 };
-const fugen = (g, x, y, w, h) => {
-  g.fillStyle = 'rgba(40,38,34,0.55)';
-  g.fillRect(x, y, w, 2.4);
-  g.fillRect(x, y, 2.4, h);
-  g.fillStyle = 'rgba(255,255,255,0.18)';
-  g.fillRect(x + 2.4, y + 2.4, w - 2.4, 1.4);
-};
 const loch = (g, R, x, y, w, h, rahmen) => {
   const q = g.createLinearGradient(x, y, x + w * 0.4, y + h);
   q.addColorStop(0, '#0d0f11');
@@ -61,155 +56,7 @@ const loch = (g, R, x, y, w, h, rahmen) => {
     }
   }
 };
-const scheibe = (g, R, x, y, w, h) => {
-  const q = g.createLinearGradient(x, y, x + w, y + h);
-  q.addColorStop(0, '#73889a');
-  q.addColorStop(0.5, '#33424d');
-  q.addColorStop(1, '#1d262d');
-  g.fillStyle = '#eceae2';
-  g.fillRect(x - 3, y - 3, w + 6, h + 6);
-  g.fillStyle = q;
-  g.fillRect(x, y, w, h);
-  if (R() < 0.7) {
-    g.fillStyle = R.pick(['rgba(236,232,220,0.75)', 'rgba(214,196,160,0.6)', 'rgba(190,206,214,0.6)']);
-    g.fillRect(x, y, w * R.range(0.18, 0.4), h);
-    g.fillRect(x + w * R.range(0.62, 0.8), y, w * 0.2, h);
-  }
-  g.fillStyle = '#eceae2';
-  g.fillRect(x + w * R.pick([0.36, 0.5, 0.64]), y, 4, h);
-};
-const balkon = (g, R, x, y, w, bewohnt) => {
-  g.fillStyle = 'rgba(0,0,0,0.35)';
-  g.fillRect(x + 2, y + 5, w, 9);
-  g.fillStyle = bewohnt ? R.pick(['#c9c2b2', '#8fa3ad', '#b99a7c', '#d6d2c6', '#7f9a84']) : '#a7a397';
-  if (bewohnt || R() < 0.55) g.fillRect(x, y - 38, w, 38);
-  else
-    for (let i = 0; i <= w; i += 6) {
-      g.fillRect(x + i, y - 38, 1.8, 38);
-      g.fillRect(x, y - 38, w, 2.6);
-    }
-  g.fillStyle = '#8d897e';
-  g.fillRect(x - 2, y - 2, w + 4, 7);
-  if (!bewohnt) {
-    g.fillStyle = 'rgba(110,62,30,0.35)';
-    for (let i = 0; i < 5; i++) g.fillRect(x + R() * w, y + 4, 2, R.range(8, 34));
-  }
-};
 const MALER = {
-  /* Plattenbau mit leeren Fenstern: 4 Achsen zu 3,2 m, 4 Geschosse */
-  platte: (g, R) => {
-    grund(g, R, 196, 0.16);
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i < 4; i++) {
-        const x = i * Z,
-          y = j * Z;
-        g.fillStyle = rgba(R() < 0.5 ? 0 : 255, R() < 0.5 ? 0 : 255, 240, R() * 0.05);
-        g.fillRect(x, y, Z, Z);
-        fugen(g, x, y, Z, Z);
-        if (i === 3) for (const k of [0, 1]) loch(g, R, x + 44, y + 12 + k * 58, 40, 42, R() < 0.4);
-        else if (i === 0) loch(g, R, x + 40, y + 34, 50, 56, R() < 0.75);
-        else {
-          loch(g, R, x + (i === 1 ? 26 : 34), y + 30, 66, i === 1 ? 86 : 60, R() < 0.7);
-          if (i === 1) balkon(g, R, x + 6, y + 118, 116, 0);
-        }
-        if (R() < 0.22) {
-          g.fillStyle = 'rgba(24,20,16,0.28)';
-          g.beginPath();
-          g.ellipse(x + 64, y + 26, R.range(20, 40), R.range(12, 24), 0, 0, 7);
-          g.fill();
-        }
-      }
-  },
-  /* bewohnter Plattenbau */
-  wplatte: (g, R) => {
-    grund(g, R, 224, 0.07);
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i < 4; i++) {
-        const x = i * Z,
-          y = j * Z;
-        fugen(g, x, y, Z, Z);
-        if (i === 3) scheibe(g, R, x + 40, y + 20, 48, 40);
-        else if (i === 1) {
-          scheibe(g, R, x + 22, y + 26, 84, 84);
-          balkon(g, R, x + 8, y + 118, 112, 1);
-        } else scheibe(g, R, x + 32, y + 32, 64, 60);
-      }
-  },
-  /* fensterlose Stirnwand aus Platten */
-  stirn: (g, R) => {
-    grund(g, R, 210, 0.11);
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i < 4; i += 2) {
-        g.fillStyle = rgba(120, 130, 136, R() * 0.1);
-        g.fillRect(i * Z, j * Z, 2 * Z, Z);
-        fugen(g, i * Z, j * Z, 2 * Z, Z);
-      }
-  },
-  /* Ziegelbau mit abgeplatztem Putz */
-  ruine: (g, R) => {
-    MALER.putzalt(g, R);
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i < 4; i++) {
-        const x = i * Z + 38,
-          y = j * Z + 34;
-        g.fillStyle = 'rgba(226,220,206,0.8)';
-        g.fillRect(x - 6, y - 7, 64, 7);
-        g.fillStyle = 'rgba(96,60,46,0.7)';
-        g.fillRect(x - 4, y + 66, 60, 6);
-        loch(g, R, x, y, 52, 66, R() < 0.8);
-      }
-  },
-  putzalt: (g, R) => {
-    g.fillStyle = '#5c382c';
-    g.fillRect(0, 0, S, S);
-    for (let y = 0; y < 64; y++)
-      for (let x = -1; x < 22; x++) {
-        const k = R.range(0.75, 1.15);
-        g.fillStyle = rgba(118 * k, 70 * k, 54 * k);
-        g.fillRect((x + (y % 2) / 2) * 24.4 + 1, y * 8 + 1, 22.4, 6.2);
-      }
-    const c = canvas(S, S),
-      p = c.getContext('2d');
-    grund(p, R, 188, 0.2);
-    for (let i = 0; i < 26; i++) {
-      p.fillStyle = `rgba(${R.pick(['92,86,74', '120,108,90', '70,72,62'])},${R.range(0.08, 0.24)})`;
-      p.beginPath();
-      p.ellipse(R() * S, R() * S, R.range(20, 90), R.range(14, 60), R() * 3, 0, 7);
-      p.fill();
-    }
-    p.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 15; i++) {
-      const x = R() * S,
-        y = R() * S,
-        r = i < 5 ? R.range(46, 84) : R.range(8, 30);
-      for (const a of [-S, 0, S])
-        for (const b of [-S, 0, S])
-          for (let k = 0; k < 7; k++) {
-            p.beginPath();
-            p.ellipse(x + a + Math.cos(k * 1.9 + i) * r * 0.6, y + b + Math.sin(k * 2.3 + i) * r * 0.5, r * 0.5, r * 0.36, k, 0, 7);
-            p.fill();
-          }
-    }
-    g.fillStyle = 'rgba(96,92,82,0.55)';
-    for (let i = 0; i < 40; i++) g.fillRect(R() * S, R() * S, R.range(20, 90), R.range(10, 50));
-    g.drawImage(c, 0, 0);
-  },
-  /* Industriehalle: Betonplatten und Fensterbänder */
-  halle: (g, R) => {
-    grund(g, R, 206, 0.1);
-    for (let j = 0; j < 4; j++) {
-      for (let i = 0; i < 4; i++) fugen(g, i * Z, j * Z, Z, Z);
-      if (j % 2) continue;
-      g.fillStyle = '#23282b';
-      g.fillRect(0, j * Z + 24, S, 84);
-      for (let i = 0; i < 32; i++)
-        for (let k = 0; k < 3; k++) {
-          const v = R.range(60, 150);
-          g.fillStyle = R() < 0.24 ? '#101315' : rgba(v * 0.86, v * 0.97, v);
-          g.fillRect(i * 16 + 1.5, j * Z + 26 + k * 27, 13, 24);
-        }
-    }
-  },
   /* öffentliche Bauten mit hoher Verglasung: 4 Felder zu 3 m, 2 Geschosse */
   glas: (g, R) => {
     grund(g, R, 216, 0.1);
@@ -227,20 +74,21 @@ const MALER = {
         }
       }
   },
-  garage: (g, R) => {
-    grund(g, R, 208, 0.12);
-    g.fillStyle = '#6d5a4a';
-    g.fillRect(70, 130, 372, 382);
-    for (let x = 70; x < 442; x += 23) {
-      g.fillStyle = `rgba(0,0,0,${R.range(0.12, 0.35)})`;
-      g.fillRect(x, 130, 3, 382);
-    }
-    g.fillStyle = 'rgba(120,66,34,0.35)';
-    for (let i = 0; i < 40; i++) g.fillRect(70 + R() * 372, 130 + R() * 380, R.range(4, 22), R.range(4, 40));
-  },
   beton: (g, R) => {
     grund(g, R, 214, 0.13);
     flecken(g, R, 260, 26, 40, 0.06);
+  },
+  /* gegossene Betonblöcke: 6 m im Quadrat, vier Lagen */
+  guss: (g, R) => {
+    grund(g, R, 216, 0.09);
+    for (let j = 0; j < 4; j++) {
+      const v = R.range(-7, 7);
+      g.fillStyle = v < 0 ? rgba(0, 0, 0, -v / 90) : rgba(255, 255, 255, v / 90);
+      g.fillRect(0, j * Z, S, Z);
+      g.fillStyle = 'rgba(40,38,34,0.42)';
+      g.fillRect(0, j * Z, S, 2);
+      for (const x of j % 2 ? [90, 350] : [200, 470]) g.fillRect(x, j * Z, 1.6, Z);
+    }
   },
   /* Blechbahnen mit Rostfahnen */
   metall: (g, R) => {
@@ -351,6 +199,15 @@ const LOCH = {
     g.fillText('1970', 256, 232, 300);
     g.restore();
   },
+  verteidiger: g => {
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.font = '900 60px "Arial Black", Arial, sans-serif';
+    g.save();
+    g.scale(1, 8);
+    g.fillText('ЗАЩИТНИКАМ СОВЕТСКОГО ЗАПОЛЯРЬЯ 1941-1945', 256, 54, 506);
+    g.restore();
+  },
   gitter: g => {
     g.strokeStyle = g.fillStyle = '#ffffff';
     g.fillRect(0, 0, 60, S);
@@ -393,6 +250,8 @@ const LOCH = {
 export const OSTCUT = new Set(Object.keys(LOCH));
 const TEX = {};
 export const ostTextur = k => {
+  const f = fassade(k);
+  if (f) return f;
   if (!MALER[k] && !LOCH[k]) return null;
   if (TEX[k]) return TEX[k];
   const c = canvas(S, S),
@@ -449,34 +308,12 @@ export const plattenTex = () => {
 
 /* ---------- Häuser: Wand, Dach und Farbe nach Bauart ---------- */
 /* 20 leerer Plattenbau, 21 bewohnter Plattenbau, 22 Ziegelruine, 23 Halle, 24 verglaster Bau, 25 Nebenbau, 26 kleines Wohnhaus, 29 Kamin */
-export const ostWand = (h, L, eh) => {
-  const n = (w, k) => Math.max(1, Math.round(L / w)) / k,
-    v = (w, k) => Math.max(1, Math.round(eh / w)) / k,
-    ende = h.r > 17 && L > 7 && L < 16;
-  switch (h.art) {
-    case 20:
-      return L < 2.2 ? ['beton', 0, 0, 1] : [ende ? 'stirn' : 'platte', n(3.2, 4), v(2.85, 4), 0];
-    case 21:
-      return L < 2.2 ? ['beton', 0, 0, 1] : [ende ? 'stirn' : 'wplatte', n(3.2, 4), v(2.9, 4), 0];
-    case 22:
-      return L < 2 ? ['putzalt', 0, 0, 1] : ['ruine', n(2.8, 4), v(3.2, 4), 0];
-    case 23:
-      return L < 2.5 ? ['beton', 0, 0, 1] : ['halle', n(3, 4), v(3, 4), 0];
-    case 24:
-      return L < 2.5 ? ['beton', 0, 0, 1] : ['glas', n(3, 4), v(3.5, 2), 0];
-    case 26:
-      return L < 2.4 ? ['beton', 0, 0, 1] : ['fenster', n(3.1, 1), v(2.75, 1), 0];
-    case 29:
-      return ['back', 0, 0, 1];
-    default:
-      return L > 2.4 && L < 6.5 && eh < 5 && (h.x * 7.3 + L * 3.1) % 1 < 0.6 ? ['garage', 1, 1, 0] : ['beton', 0, 0, 1];
-  }
-};
+export const ostWand = (h, L, eh, name, tx, tz) => (h.art === 29 ? ['back', 0, 0, 1, 'back'] : fotoWand(h, L, eh, name, tx, tz));
 export const ostDach = h => (h.art === 26 ? 'blech' : 'sparren');
 const HELL = [1, 1, 1],
   rot = [0.62, 0.36, 0.3];
 export const ostDachfarbe = (h, schraeg) => (schraeg && h.art === 26 ? ((h.x * 3.7) % 1 < 0.4 ? rot : [0.56, 0.6, 0.6]) : HELL);
-export const ostFarbe = h => (h.art === 29 ? [0.72, 0.68, 0.66] : h.c.map(v => v * 1.12));
+export const ostFarbe = h => (h.art === 29 ? [0.72, 0.68, 0.66] : fotoFarbe(h));
 
 /* ---------- Pflanzen der Tundra ---------- */
 export const OSTPFLANZE = {
@@ -603,6 +440,7 @@ class Bau {
   }
   /* Block über vier Ecken (gegen den Uhrzeiger in x, z), Höhen unten und je Ecke oben, s Meter je Textur */
   block(k, E, y0, y1, f = HELL, s = 6, dach = k) {
+    const [su, sv] = s.length ? s : [s, s];
     const o = Array.isArray(y1) ? y1 : [y1, y1, y1, y1];
     let mx = 0,
       mz = 0;
@@ -618,11 +456,11 @@ class Bau {
         aus = (B[1] - A[1]) * ((A[0] + B[0]) / 2 - mx) - (B[0] - A[0]) * ((A[1] + B[1]) / 2 - mz) < 0,
         P = [[A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], o[j], B[1]], [A[0], o[i], A[1]]],
         q = aus ? P : [P[1], P[0], P[3], P[2]];
-      this.flaeche(k, ...q, [0, 0, l / s, (Math.max(o[i], o[j]) - y0) / s], f);
+      this.flaeche(k, ...q, [0, 0, l / su, (Math.max(o[i], o[j]) - y0) / sv], f);
     }
     const t = [0, 1, 2, 3].map(i => [E[i][0], o[i], E[i][1]]),
-      b = Math.hypot(E[1][0] - E[0][0], E[1][1] - E[0][1]) / s,
-      t2 = Math.hypot(E[2][0] - E[1][0], E[2][1] - E[1][1]) / s,
+      b = Math.hypot(E[1][0] - E[0][0], E[1][1] - E[0][1]) / su,
+      t2 = Math.hypot(E[2][0] - E[1][0], E[2][1] - E[1][1]) / sv,
       hoch = (t[2][2] - t[0][2]) * (t[3][0] - t[1][0]) - (t[2][0] - t[0][0]) * (t[3][2] - t[1][2]) > 0;
     this.flaeche(dach, ...(hoch ? t : [t[3], t[2], t[1], t[0]]), [0, 0, b, t2], f);
   }
@@ -731,6 +569,7 @@ const STUETZEN = [-20, -10, 0, 10, 20].flatMap(a => [-8, 0, 8].map(b => [a, b]))
 export const ostWaende = st => {
   const O = st.nick.J.ost;
   if (!O) return;
+  if (st.nick.name === 'murmansk') denkmalWaende(st);
   const setz = (x, z, ry, a, b, h) => {
     if (st.distAt(x, z) < 90) zaun(st, x, z, ry, a, b, st.height(x, z, -1) - 0.5, h);
   };
@@ -757,32 +596,34 @@ const sarkophag = (B, st) => {
       [-c, d],
       [-a, d],
     ],
-    bl = (k, a, b, c, d, u, o, f, s) => B.block(k, E(a, b, c, d), y + u, Array.isArray(o) ? o.map(v => y + v) : y + o, f, s),
+    bl = (k, a, b, c, d, u, o, f, s, dach) => B.block(k, E(a, b, c, d), y + u, Array.isArray(o) ? o.map(v => y + v) : y + o, f, s, dach),
     grau = [0.86, 0.87, 0.88],
     dunkel = [0.62, 0.62, 0.63],
     hell = [0.98, 0.98, 0.96];
+  const platten = [12, 10.8],
+    rost = [8, 18];
   /* Turbinenhalle vor Block 4 */
-  bl('halle', 1340, -951, 1533, -885, 0, 34, [0.92, 0.92, 0.9], 12);
+  bl('f_block', 1340, -951, 1533, -885, 0, 34, [0.92, 0.92, 0.9], platten);
   /* Zentralsaal und Dach aus Rohren, leicht nach Norden fallend */
-  bl('metall', 1450, -878, 1532, -806, 0, [60, 60, 54, 54], grau, 16);
-  bl('metall', 1462, -870, 1520, -818, 54, [66, 66, 61, 61], hell, 16);
+  bl('f_sarko', 1450, -878, 1532, -806, 0, [60, 60, 54, 54], grau, rost, 'metall');
+  bl('f_sarko', 1462, -870, 1520, -818, 54, [66, 66, 61, 61], hell, rost, 'metall');
   /* schräge Schürze zur Turbinenhalle */
   bl('metall', 1446, -888, 1532, -872, 30, [36, 36, 57, 57], grau, 14);
   /* Westwand mit Strebepfeilern */
-  bl('beton', 1438, -872, 1450, -806, 0, 55, dunkel, 12);
-  for (let n = -868; n < -806; n += 7.6) bl('beton', 1431, n, 1438, n + 2.6, 0, [50, 55, 55, 50], [0.72, 0.72, 0.72], 8);
+  bl('f_sarko', 1438, -872, 1450, -806, 0, 55, dunkel, rost, 'metall');
+  for (let n = -868; n < -806; n += 7.6) bl('f_sarko', 1431, n, 1438, n + 2.6, 0, [50, 55, 55, 50], [0.72, 0.72, 0.72], rost, 'metall');
   /* Kaskadenwand im Norden, vier Stufen */
   [
     [-806, -794, 46],
     [-794, -782, 34],
     [-782, -770, 23],
     [-770, -757, 12],
-  ].forEach(([a, b, h], i) => bl('beton', 1442 - i * 1.5, a, 1532, b, 0, h, [0.78 + i * 0.03, 0.78 + i * 0.03, 0.77 + i * 0.03], 12));
+  ].forEach(([a, b, h], i) => bl('f_sarko', 1442 - i * 1.5, a, 1532, b, 0, h, [0.84 + i * 0.03, 0.84 + i * 0.03, 0.83 + i * 0.03], rost, 'beton'));
   /* Block 3 und Zwischentrakt */
-  bl('beton', 1532, -885, 1570, -793, 0, 58, hell, 14);
-  bl('halle', 1570, -878, 1611, -796, 0, 71, [1, 1, 0.98], 14);
-  bl('beton', 1611, -885, 1634, -807, 0, 42, hell, 14);
-  bl('beton', 1532, -793, 1570, -758, 0, 36, [0.9, 0.9, 0.88], 14);
+  bl('f_block', 1532, -885, 1570, -793, 0, 58, hell, platten);
+  bl('f_block', 1570, -878, 1611, -796, 0, 71, [1, 1, 0.98], platten);
+  bl('f_block', 1611, -885, 1634, -807, 0, 42, hell, platten);
+  bl('f_block', 1532, -793, 1570, -758, 0, 36, [0.9, 0.9, 0.88], platten);
 };
 const kamin = (B, st, [x, z, u, h, r, ringel]) => {
   const y = boden(st, x, z);
@@ -933,9 +774,9 @@ const bunker = (B, st, [x, z, w]) => {
     a = (w * Math.PI) / 180,
     f = [0.95, 0.93, 0.89];
   for (const [u, v] of STUETZEN) B.kiste('beton', x, z, a, 0.55, 0.55, y - 1, y + 6.5, f, 4, u, v);
-  B.kiste('ruine', x, z, a, 23, 10, y + 6.4, y + 14.2, f, 11);
-  B.kiste('ruine', x, z, a, 15, 7, y + 14.2, y + 18.6, f, 11, 3, 0);
-  B.kiste('ruine', x, z, a, 7, 5, y + 18.6, y + 22.6, f, 11, 6, 0);
+  B.kiste('f_hal2', x, z, a, 23, 10, y + 6.4, y + 14.2, f, [9, 7.8]);
+  B.kiste('f_hal2', x, z, a, 15, 7, y + 14.2, y + 18.6, f, [10, 8.8], 3, 0);
+  B.kiste('f_hal2', x, z, a, 7, 5, y + 18.6, y + 22.6, f, [10, 8], 6, 0);
 };
 const signal = (B, st, [x, z]) => {
   const i = st.nearest(x, z),
@@ -1100,6 +941,7 @@ export const ostBau = w => {
   (O.kran || []).forEach((k, i) => kran(B, st, k, i));
   if (O.duga) duga(B, st, O.duga);
   if (O.bunker) bunker(B, st, O.bunker);
+  if (st.nick.name === 'murmansk') aljoscha(B, st, ostTextur('guss'));
   for (const s of O.signal || []) signal(B, st, s);
   for (const s of O.stele || []) stele(B, st, s);
   if (O.gleise?.length) gleise(B, st, O.gleise);

@@ -7,6 +7,8 @@ import { canvas } from './tex.js';
 import { RAD } from './stage.js';
 import { OSTKARTEN } from './ostrallies.js';
 import { ostWaende } from './osten.js';
+import { fassadenLaden, fassadenFrei } from './fassaden.js';
+import { rodung } from './aljoscha.js';
 
 const spiegeln = v => (v > 2592 ? 5184 - v : v < -2592 ? -5184 - v : v);
 import { INSELN, inselLesen, fernHoehe } from './island_strecken.js';
@@ -35,6 +37,7 @@ const gebiet = (name, o = {}) => ({
   },
   frei() {
     this.t?.dispose();
+    if (this.ost) fassadenFrei();
     this.J = this.fernH = this.extra = this.W2 = this.H = this.K = this.HK = this.baeume = this.haeuser = this.img = this.t = this.p = null;
     this.ziel = undefined;
     this.ok = 0;
@@ -71,6 +74,7 @@ const gebiet = (name, o = {}) => ({
         H[k] = q[k] * 0.1;
       }
     this.K = u8();
+    if (this.name === 'murmansk') rodung(this);
     if (this.see) {
       // vom tiefsten Punkt aus bis zum Wasserspiegel füllen
       const { x, z, y } = this.see,
@@ -129,7 +133,10 @@ const gebiet = (name, o = {}) => ({
     }
     if (J.fern && this.pan) this.fernH = i16();
     if (J.fern && this.insel) await inselLesen(this, T.slice(p));
-    if (this.ost) this.extra = T.slice(p);
+    if (this.ost) {
+      this.extra = T.slice(p);
+      await fassadenLaden(this.name);
+    }
     const im = new Image();
     im.src = 'data:image/webp;base64,' + (await block(`k-${name}-webp`));
     await im.decode();
@@ -246,6 +253,10 @@ const gebiet = (name, o = {}) => ({
       if (q < 3 + (b.r * t) / l && y > st.y[i] + 1.4 + ((this.ziel - st.y[i] - 1.4) * t) / l) return true;
     }
     return false;
+  },
+  // breite Baumgruppe in der Sichtachse zum Denkmal
+  lichtung(st, x, z, h) {
+    return !!this.ost && !!this.blick && [0, 10, -10].some(a => [0, 10, -10].some(b => this.sperrt(st, x + a, z + b, h)));
   },
   // Etappe: Weg, Kurvenliste, Breite, Belag
   weg(def) {
