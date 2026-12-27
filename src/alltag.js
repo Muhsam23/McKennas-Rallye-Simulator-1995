@@ -31,53 +31,53 @@ const VIER = { cyl: 4, uneven: 0.04, rasp: 0.4, turbo: 0, whine: 0.3 };
 export const ALLTAG = [
   car({
     id: 'golf', name: 'VW Golf II CL', short: 'Golf', klass: 'Kompaktwagen von 1988', info: 'FWD, 1,6 l Sauger, 75 PS, 905 kg', crew: 'HUBER / LEITNER', num: 61,
-    mass: 1075, power: 55000, vmax: 46.4, grip: 0.95, traction: 0.38, wb: 2.475, tr: 1.41, wr: 0.288, L: 3.985, W: 1.68, H: 1.415, cgF: 0.60, cgH: 0.50, weg: [0.125, 0.115], drive: FWD,
+    mass: 1075, power: 55000, vmax: 46.4, grip: 0.95, wb: 2.475, tr: 1.41, wr: 0.288, L: 3.985, W: 1.68, H: 1.415, cgF: 0.60, cgH: 0.50, weg: [0.125, 0.115], drive: FWD,
     torque: kurve(125, 2700, 55000, 5200, 6100), red: 6100, gears: [3.455, 1.944, 1.286, 0.909, 0.745], final: 3.94, sound: VIER, eng: 'v',
   }),
   car({
     id: 'panda', name: 'Fiat Panda 4x4', short: 'Panda', klass: 'Allrad Kleinwagen von 1986', info: '4WD zuschaltbar, 1,0 l Sauger, 50 PS, 790 kg', crew: 'BRUNNER / KOFLER', num: 62,
-    mass: 955, power: 37000, vmax: 36.1, grip: 0.95, traction: 0.80, wb: 2.17, tr: 1.26, wr: 0.284, L: 3.41, W: 1.50, H: 1.47, cgF: 0.58, cgH: 0.54, weg: [0.115, 0.105],
+    mass: 955, power: 37000, vmax: 36.1, grip: 0.95, wb: 2.17, tr: 1.26, wr: 0.284, L: 3.41, W: 1.50, H: 1.47, cgF: 0.58, cgH: 0.54, weg: [0.115, 0.105],
     drive: { f: 0.5, r: 0.5, lockF: 0, lockC: 1, lockR: 0 },
     torque: kurve(78, 3000, 37000, 5500, 6300), red: 6300, gears: [3.909, 2.055, 1.342, 0.964, 0.830], final: 5.455, sound: { ...VIER, uneven: 0.08, whine: 0.6 }, eng: 'v', inertia: 0.08,
   }),
   car({
     id: 'kadett', name: 'Opel Kadett E 1.6i', short: 'Kadett E', klass: 'Kompaktwagen von 1989', info: 'FWD, 1,6 l Sauger, 75 PS, 900 kg', crew: 'WAGNER / STEINER', num: 63,
-    mass: 1070, power: 55000, vmax: 47.2, grip: 0.95, traction: 0.38, wb: 2.52, tr: 1.40, wr: 0.286, L: 3.998, W: 1.665, H: 1.40, cgF: 0.61, cgH: 0.49, weg: [0.125, 0.115], drive: FWD,
+    mass: 1070, power: 55000, vmax: 47.2, grip: 0.95, wb: 2.52, tr: 1.40, wr: 0.286, L: 3.998, W: 1.665, H: 1.40, cgF: 0.61, cgH: 0.49, weg: [0.125, 0.115], drive: FWD,
     torque: kurve(125, 2600, 55000, 5200, 6200), red: 6200, gears: [3.55, 1.96, 1.30, 0.89, 0.71], final: 3.94, sound: VIER, eng: 'v',
   }),
   car({
     id: 'sierra', name: 'Ford Sierra 2.0i', short: 'Sierra', klass: 'Mittelklasse von 1987', info: 'RWD, 2,0 l Sauger, 115 PS, 1090 kg', crew: 'BAUER / PICHLER', num: 64,
-    mass: 1265, power: 85000, vmax: 52.5, grip: 0.96, traction: 0.36, wb: 2.609, tr: 1.46, wr: 0.301, L: 4.425, W: 1.694, H: 1.407, cgF: 0.54, cgH: 0.49, weg: [0.125, 0.125], drive: RWD,
+    mass: 1265, power: 85000, vmax: 52.5, grip: 0.96, wb: 2.609, tr: 1.46, wr: 0.301, L: 4.425, W: 1.694, H: 1.407, cgF: 0.54, cgH: 0.49, weg: [0.125, 0.125], drive: RWD,
     torque: kurve(160, 4000, 85000, 5500, 6200), red: 6200, gears: [3.65, 1.97, 1.37, 1.0, 0.82], final: 3.62, sound: VIER, eng: 'v',
   }),
   car({
     id: 'bx', name: 'Citroën BX 14', short: 'BX', klass: 'Schrägheck von 1987', info: 'FWD, 1,4 l Sauger, 72 PS, 900 kg', crew: 'MOSER / EDER', num: 65,
-    mass: 1070, power: 53000, vmax: 45.6, grip: 0.95, traction: 0.38, wb: 2.655, tr: 1.40, wr: 0.294, L: 4.237, W: 1.66, H: 1.36, cgF: 0.61, cgH: 0.48, weg: [0.165, 0.160], drive: FWD,
+    mass: 1070, power: 53000, vmax: 45.6, grip: 0.95, wb: 2.655, tr: 1.40, wr: 0.294, L: 4.237, W: 1.66, H: 1.36, cgF: 0.61, cgH: 0.48, weg: [0.165, 0.160], drive: FWD,
     torque: kurve(111, 3000, 53000, 5750, 6300), red: 6300, gears: [3.418, 1.810, 1.276, 0.975, 0.767], final: 4.06, sound: { ...VIER, rasp: 0.3 }, eng: 'v',
   }),
   car({
     id: 'e30', name: 'BMW 318i', short: '318i', klass: 'Sportliche Limousine von 1989', info: 'RWD, 1,8 l Sauger, 113 PS, 1100 kg', crew: 'GRUBER / BERGER', num: 66,
-    mass: 1270, power: 83000, vmax: 54.2, grip: 0.97, traction: 0.37, wb: 2.57, tr: 1.41, wr: 0.304, L: 4.325, W: 1.645, H: 1.38, cgF: 0.53, cgH: 0.49, weg: [0.120, 0.120], drive: RWD,
+    mass: 1270, power: 83000, vmax: 54.2, grip: 0.97, wb: 2.57, tr: 1.41, wr: 0.304, L: 4.325, W: 1.645, H: 1.38, cgF: 0.53, cgH: 0.49, weg: [0.120, 0.120], drive: RWD,
     torque: kurve(162, 4250, 83000, 5500, 6200), red: 6200, gears: [3.72, 2.02, 1.32, 1.0, 0.81], final: 4.10, sound: { ...VIER, rasp: 0.5 }, eng: 'v',
   }),
   car({
     id: 'benz', name: 'Mercedes 190 E 2.0', short: '190 E', klass: 'Limousine von 1990', info: 'RWD, 2,0 l Sauger, 118 PS, 1170 kg', crew: 'FUCHS / WIMMER', num: 67,
-    mass: 1345, power: 87000, vmax: 53.6, grip: 0.96, traction: 0.37, wb: 2.665, tr: 1.43, wr: 0.311, L: 4.448, W: 1.69, H: 1.375, cgF: 0.54, cgH: 0.49, weg: [0.130, 0.130], drive: RWD,
+    mass: 1345, power: 87000, vmax: 53.6, grip: 0.96, wb: 2.665, tr: 1.43, wr: 0.311, L: 4.448, W: 1.69, H: 1.375, cgF: 0.54, cgH: 0.49, weg: [0.130, 0.130], drive: RWD,
     torque: kurve(172, 3500, 87000, 5200, 6000), red: 6000, gears: [3.91, 2.17, 1.37, 1.0, 0.78], final: 3.46, sound: { ...VIER, rasp: 0.25 }, eng: 'v',
   }),
   car({
     id: 'volvo', name: 'Volvo 240 GL Kombi', short: '240', klass: 'Kombi von 1990', info: 'RWD, 2,3 l Sauger, 115 PS, 1335 kg', crew: 'LUND / HOLM', num: 68,
-    mass: 1525, power: 85000, vmax: 47.2, grip: 0.95, traction: 0.38, wb: 2.65, tr: 1.40, wr: 0.312, L: 4.79, W: 1.71, H: 1.46, cgF: 0.50, cgH: 0.54, weg: [0.130, 0.125], drive: RWD,
+    mass: 1525, power: 85000, vmax: 47.2, grip: 0.95, wb: 2.65, tr: 1.40, wr: 0.312, L: 4.79, W: 1.71, H: 1.46, cgF: 0.50, cgH: 0.54, weg: [0.130, 0.125], drive: RWD,
     torque: kurve(185, 2750, 85000, 5100, 5900), red: 5900, gears: [4.03, 2.16, 1.37, 1.0, 0.82], final: 3.54, sound: { ...VIER, rasp: 0.3 }, eng: 'v', inertia: 0.16,
   }),
   car({
     id: 'lada', name: 'Lada 2107', short: 'Lada', klass: 'Limousine von 1982', info: 'RWD, 1,5 l Sauger, 75 PS, 1045 kg', crew: 'SOKOLOW / ORLOW', num: 69,
-    mass: 1210, power: 55000, vmax: 41.7, grip: 0.94, traction: 0.38, wb: 2.424, tr: 1.345, wr: 0.286, L: 4.145, W: 1.62, H: 1.446, cgF: 0.53, cgH: 0.52, weg: [0.125, 0.125], drive: RWD,
+    mass: 1210, power: 55000, vmax: 41.7, grip: 0.94, wb: 2.424, tr: 1.345, wr: 0.286, L: 4.145, W: 1.62, H: 1.446, cgF: 0.53, cgH: 0.52, weg: [0.125, 0.125], drive: RWD,
     torque: kurve(108, 3500, 55000, 5600, 6200), red: 6200, gears: [3.67, 2.10, 1.36, 1.0, 0.82], final: 4.10, sound: { ...VIER, uneven: 0.07, rasp: 0.45 }, eng: 'v',
   }),
   car({
     id: 'twingo', name: 'Renault Twingo', short: 'Twingo', klass: 'Kleinwagen von 1993', info: 'FWD, 1,2 l Sauger, 55 PS, 790 kg', crew: 'MARTIN / PETIT', num: 70,
-    mass: 955, power: 40000, vmax: 41.7, grip: 0.95, traction: 0.38, wb: 2.347, tr: 1.40, wr: 0.267, L: 3.433, W: 1.63, H: 1.423, cgF: 0.63, cgH: 0.50, weg: [0.120, 0.115], drive: FWD,
+    mass: 955, power: 40000, vmax: 41.7, grip: 0.95, wb: 2.347, tr: 1.40, wr: 0.267, L: 3.433, W: 1.63, H: 1.423, cgF: 0.63, cgH: 0.50, weg: [0.120, 0.115], drive: FWD,
     torque: kurve(90, 2800, 40000, 5300, 6000), red: 6000, gears: [3.364, 1.864, 1.321, 0.967, 0.794], final: 3.87, sound: { ...VIER, uneven: 0.06 }, eng: 'v', inertia: 0.09,
   }),
 ];

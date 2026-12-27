@@ -5,7 +5,7 @@ import { ALLTAG } from './alltag.js';
 const HEUTE = [
   {
     id: 'tarvas', name: 'Tarvas 2000 Turbo', klass: 'Allrad Limousine', info: '4WD, 2,0 l Turbo, 300 PS, 1230 kg', crew: 'VESPER / AALTO', num: 7,
-    mass: 1300, power: 221000, vmax: 53, grip: 1.0, traction: 0.92,
+    mass: 1300, power: 221000, vmax: 53, grip: 1.0,
     wb: 2.53, tr: 1.50, wr: 0.315, L: 4.34, W: 1.80, H: 1.40, cgF: 0.53, cgH: 0.50,
     drive: { f: 0.42, r: 0.58, lockF: 0.32, lockC: 0.62, lockR: 0.42 },
     torque: [[800, 110], [2000, 230], [3000, 430], [4000, 500], [5000, 470], [6000, 390], [7000, 290], [7600, 200]], red: 7300, idle: 1100, turbo: 0.55,
@@ -23,7 +23,7 @@ const HEUTE = [
   },
   {
     id: 'lumikko', name: 'Lumikko RC', klass: 'Allrad Kompakt', info: '4WD, 2,0 l Turbo, 310 PS, 1230 kg', crew: 'TARN / LUMME', num: 12,
-    mass: 1285, power: 228000, vmax: 53, grip: 1.03, traction: 0.95,
+    mass: 1285, power: 228000, vmax: 53, grip: 1.03,
     wb: 2.49, tr: 1.54, wr: 0.315, L: 3.98, W: 1.80, H: 1.40, cgF: 0.52, cgH: 0.47,
     drive: { f: 0.48, r: 0.52, lockF: 0.36, lockC: 0.60, lockR: 0.50 },
     torque: [[800, 110], [2000, 240], [3000, 460], [4000, 530], [5000, 490], [6000, 400], [7000, 290], [7600, 200]], red: 7200, idle: 1100, turbo: 0.35,
@@ -41,7 +41,7 @@ const HEUTE = [
   },
   {
     id: 'cicala', name: 'Cicala Kit 16', klass: 'Frontantrieb Kitcar', info: 'FWD, 1,6 l Sauger, 215 PS, 960 kg', crew: 'BRUSCA / ABARRÁN', num: 23,
-    mass: 1050, power: 160000, vmax: 50, grip: 1.04, traction: 0.40,
+    mass: 1050, power: 160000, vmax: 50, grip: 1.04,
     wb: 2.40, tr: 1.52, wr: 0.305, L: 3.78, W: 1.76, H: 1.36, cgF: 0.62, cgH: 0.44,
     drive: { f: 1, r: 0, lockF: 0.42, lockC: 0, lockR: 0 },
     torque: [[900, 90], [3000, 150], [4500, 178], [6000, 192], [7500, 190], [8500, 175], [9000, 150]], red: 8800, idle: 1300, turbo: 0,
@@ -59,7 +59,7 @@ const HEUTE = [
   },
   {
     id: 'skarv', name: 'Skarv 1800 GT', klass: 'Heckantrieb Klassiker', info: 'RWD, 1,8 l Sauger, 205 PS, 990 kg', crew: 'HJELMELAND / MOE', num: 41,
-    mass: 1080, power: 152000, vmax: 49, grip: 1.02, traction: 0.42,
+    mass: 1080, power: 152000, vmax: 49, grip: 1.02,
     wb: 2.42, tr: 1.40, wr: 0.310, L: 4.02, W: 1.66, H: 1.34, cgF: 0.48, cgH: 0.46,
     drive: { f: 0, r: 1, lockF: 0, lockC: 0, lockR: 0.60 },
     torque: [[800, 105], [2500, 165], [4000, 196], [5500, 205], [6800, 200], [7600, 180], [8300, 140]], red: 8000, idle: 1050, turbo: 0,
@@ -77,7 +77,7 @@ const HEUTE = [
   },
   {
     id: 'tatzel', eng: 'm', name: 'Tatzel B4', klass: 'Mittelmotor Prototyp', info: '4WD, 1,9 l Turbo, 460 PS, 1040 kg', crew: 'RESCHKE / CORVOL', num: 3,
-    mass: 1130, power: 335000, vmax: 58, grip: 1.05, traction: 0.95,
+    mass: 1130, power: 335000, vmax: 58, grip: 1.05,
     wb: 2.52, tr: 1.56, wr: 0.325, L: 4.00, W: 1.88, H: 1.30, cgF: 0.42, cgH: 0.44,
     drive: { f: 0.32, r: 0.68, lockF: 0.25, lockC: 0.45, lockR: 0.55 },
     torque: [[900, 110], [2500, 190], [3800, 340], [5000, 500], [6200, 520], [7200, 460], [8000, 360], [8500, 240]], red: 8200, idle: 1250, turbo: 1.0,

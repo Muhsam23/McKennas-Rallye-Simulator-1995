@@ -10,7 +10,7 @@ const lin = (...a) => a;
 export const RETRO = [
   car({
     id: 'shrew', name: 'Shrew 1300 S', klass: 'Kleinwagen von 1964', info: 'FWD, 1,3 l Sauger, 78 PS, 650 kg', crew: 'PELL / HARGREAVE', num: 52, eng: 'v',
-    mass: 760, power: 57500, vmax: 43, grip: 0.96, traction: 0.42, wb: 2.03, tr: 1.24, wr: 0.262, L: 3.12, W: 1.48, H: 1.36, cgF: 0.62, cgH: 0.44,
+    mass: 760, power: 57500, vmax: 43, grip: 0.96, wb: 2.03, tr: 1.24, wr: 0.262, L: 3.12, W: 1.48, H: 1.36, cgF: 0.62, cgH: 0.44,
     drive: { f: 1, r: 0, lockF: 0.34, lockC: 0, lockR: 0 },
     torque: [[800, 62], [2000, 90], [3200, 104], [4500, 104], [5800, 95], [6600, 80], [7200, 55]], red: 6900, inertia: 0.07,
     gears: [3.25, 1.95, 1.38, 1.0], final: 4.35, sound: { cyl: 4, uneven: 0.12, rasp: 0.35, turbo: 0, whine: 0.75 },
@@ -24,7 +24,7 @@ export const RETRO = [
   }),
   car({
     id: 'belette', name: 'Belette 1800', klass: 'Heckmotor Coupé von 1973', info: 'RWD, 1,8 l Sauger, 175 PS, 730 kg', crew: 'MARCHAND / DELVAUX', num: 17, eng: 'h',
-    mass: 830, power: 128500, vmax: 53, grip: 0.99, traction: 0.58, wb: 2.10, tr: 1.36, wr: 0.296, L: 3.86, W: 1.62, H: 1.24, cgF: 0.42, cgH: 0.40,
+    mass: 830, power: 128500, vmax: 53, grip: 0.99, wb: 2.10, tr: 1.36, wr: 0.296, L: 3.86, W: 1.62, H: 1.24, cgF: 0.42, cgH: 0.40,
     drive: { f: 0, r: 1, lockF: 0, lockC: 0, lockR: 0.55 },
     torque: [[900, 95], [2500, 145], [4000, 178], [5200, 195], [6400, 186], [7200, 170], [7800, 135]], red: 7500, inertia: 0.09,
     gears: [3.61, 2.37, 1.70, 1.30, 1.03], final: 4.1, sound: { cyl: 4, uneven: 0.03, rasp: 0.95, turbo: 0, whine: 0.55 },
@@ -38,7 +38,7 @@ export const RETRO = [
   }),
   car({
     id: 'calabrone', name: 'Calabrone 2400', klass: 'Mittelmotor Coupé von 1975', info: 'RWD, 2,4 l V6, 280 PS, 880 kg', crew: 'VANNUCCI / ORSI', num: 8, eng: 'm',
-    mass: 985, power: 205500, vmax: 57, grip: 1.02, traction: 0.56, wb: 2.18, tr: 1.45, wr: 0.310, L: 3.72, W: 1.78, H: 1.24, cgF: 0.41, cgH: 0.40,
+    mass: 985, power: 205500, vmax: 57, grip: 1.02, wb: 2.18, tr: 1.45, wr: 0.310, L: 3.72, W: 1.78, H: 1.24, cgF: 0.41, cgH: 0.40,
     drive: { f: 0, r: 1, lockF: 0, lockC: 0, lockR: 0.58 },
     torque: [[900, 115], [2500, 190], [4000, 240], [6000, 275], [7000, 268], [7800, 251], [8500, 190]], red: 8100, inertia: 0.11,
     gears: [3.143, 2.24, 1.762, 1.417, 1.154], final: 3.824, sound: { cyl: 6, uneven: 0.08, rasp: 1, turbo: 0, whine: 0.6 },
@@ -52,7 +52,7 @@ export const RETRO = [
   }),
   car({
     id: 'stoat', name: 'Stoat 2000 TC', klass: 'Heckantrieb Limousine von 1979', info: 'RWD, 2,0 l Sauger, 250 PS, 1040 kg', crew: 'HARGREAVE / PELL', num: 29, eng: 'v',
-    mass: 1130, power: 184000, vmax: 53, grip: 1.02, traction: 0.44, wb: 2.40, tr: 1.43, wr: 0.312, L: 3.98, W: 1.72, H: 1.36, cgF: 0.50, cgH: 0.46,
+    mass: 1130, power: 184000, vmax: 53, grip: 1.02, wb: 2.40, tr: 1.43, wr: 0.312, L: 3.98, W: 1.72, H: 1.36, cgF: 0.50, cgH: 0.46,
     drive: { f: 0, r: 1, lockF: 0, lockC: 0, lockR: 0.62 },
     torque: [[900, 105], [3000, 165], [5000, 202], [6500, 217], [8000, 209], [9000, 195], [9400, 160]], red: 9000,
     gears: [2.30, 1.80, 1.36, 1.14, 1.0], final: 5.3, sound: { cyl: 4, uneven: 0, rasp: 1.1, turbo: 0, whine: 0.7 },
@@ -66,7 +66,7 @@ export const RETRO = [
   }),
   car({
     id: 'luchs', name: 'Luchs Turbo 4', klass: 'Allrad Limousine von 1983', info: '4WD, 2,1 l Turbo, 360 PS, 1100 kg', crew: 'GRUBER / ZEHETNER', num: 11, eng: 'v',
-    mass: 1200, power: 264500, vmax: 55, grip: 1.02, traction: 0.92, wb: 2.52, tr: 1.48, wr: 0.318, L: 4.40, W: 1.76, H: 1.36, cgF: 0.57, cgH: 0.48,
+    mass: 1200, power: 264500, vmax: 55, grip: 1.02, wb: 2.52, tr: 1.48, wr: 0.318, L: 4.40, W: 1.76, H: 1.36, cgF: 0.57, cgH: 0.48,
     drive: { f: 0.5, r: 0.5, lockF: 0.28, lockC: 0.80, lockR: 0.42 },
     torque: [[800, 115], [2000, 200], [3000, 350], [4000, 450], [5000, 440], [6000, 411], [7000, 361], [7600, 240]], red: 7300, turbo: 0.9, inertia: 0.15,
     gears: [2.95, 2.02, 1.48, 1.15, 0.93], final: 4.9, sound: { cyl: 5, uneven: 0.10, rasp: 0.85, turbo: 1.4, whine: 0.6 },
@@ -80,7 +80,7 @@ export const RETRO = [
   }),
   car({
     id: 'faina', name: 'Faina 2100 K', klass: 'Mittelmotor Prototyp von 1984', info: 'RWD, 2,1 l Kompressor, 325 PS, 960 kg', crew: 'ORSI / VANNUCCI', num: 34, eng: 'm',
-    mass: 1055, power: 239000, vmax: 58, grip: 1.05, traction: 0.54, wb: 2.44, tr: 1.50, wr: 0.318, L: 3.92, W: 1.84, H: 1.26, cgF: 0.43, cgH: 0.42,
+    mass: 1055, power: 239000, vmax: 58, grip: 1.05, wb: 2.44, tr: 1.50, wr: 0.318, L: 3.92, W: 1.84, H: 1.26, cgF: 0.43, cgH: 0.42,
     drive: { f: 0, r: 1, lockF: 0, lockC: 0, lockR: 0.58 },
     torque: [[900, 160], [2000, 235], [3500, 292], [5000, 314], [6500, 305], [8000, 285], [8600, 205]], red: 8200,
     gears: [2.75, 1.94, 1.52, 1.23, 1.03], final: 4.6, sound: { cyl: 4, uneven: 0.02, rasp: 1, turbo: 0, whine: 1.5 },
@@ -94,7 +94,7 @@ export const RETRO = [
   }),
   car({
     id: 'otter', name: 'Otter 3000 B6', klass: 'Heckmotor Coupé von 1984', info: 'RWD, 3,0 l Boxer, 255 PS, 1057 kg', crew: 'LINDQVIST / DAHL', num: 44, eng: 'h',
-    mass: 1140, power: 188000, vmax: 56, grip: 1.02, traction: 0.60, wb: 2.27, tr: 1.44, wr: 0.315, L: 4.22, W: 1.76, H: 1.31, cgF: 0.41, cgH: 0.44,
+    mass: 1140, power: 188000, vmax: 56, grip: 1.02, wb: 2.27, tr: 1.44, wr: 0.315, L: 4.22, W: 1.76, H: 1.31, cgF: 0.41, cgH: 0.44,
     drive: { f: 0, r: 1, lockF: 0, lockC: 0, lockR: 0.50 },
     torque: [[800, 135], [2500, 205], [4000, 236], [5500, 250], [6500, 251], [7200, 244], [8000, 180]], red: 7600,
     gears: [3.18, 2.0, 1.52, 1.24, 1.03], final: 4.4, sound: { cyl: 6, uneven: 0, rasp: 0.7, turbo: 0, whine: 0.35 },
@@ -108,7 +108,7 @@ export const RETRO = [
   }),
   car({
     id: 'badger', name: 'Badger V6 4x4', klass: 'Allrad Kompakt von 1985', info: '4WD, 3,0 l V6 Sauger, 410 PS, 1040 kg', crew: 'WHITLOCK / REEVE', num: 21, eng: 'm',
-    mass: 1130, power: 305500, vmax: 56, grip: 1.05, traction: 0.95, wb: 2.39, tr: 1.53, wr: 0.318, L: 3.64, W: 1.88, H: 1.42, cgF: 0.46, cgH: 0.45,
+    mass: 1130, power: 305500, vmax: 56, grip: 1.05, wb: 2.39, tr: 1.53, wr: 0.318, L: 3.64, W: 1.88, H: 1.42, cgF: 0.46, cgH: 0.45,
     drive: { f: 0.35, r: 0.65, lockF: 0.28, lockC: 0.66, lockR: 0.40 }, arb: [9200, 5600],
     torque: [[1000, 170], [2000, 255], [3500, 312], [5000, 346], [6500, 366], [8000, 350], [9000, 324], [9450, 240]], red: 9000,
     gears: [2.62, 1.88, 1.47, 1.19, 1.0], final: 5.6, sound: { cyl: 6, uneven: 0.05, rasp: 1.2, turbo: 0, whine: 1.2 },

@@ -8,6 +8,7 @@
    lag Ladedruckaufbau s, als Umluftsystem hält Ladedruck, bb Bremsanteil vorne auf Schotter, sync Schaltklauen 0 / Synchronringe 1 */
 const std = { b: [1, 1], u: [40, 38], rz: [0.07, 0.10], cg: [0.35, 0.5], iz: 1, lage: 'l', starr: 0, dv: null, dh: null, dm: null, lag: 0, als: 0, bb: 0.61, sync: 0, je: 0.14 };
 import { ALLTAG_TECHNIK } from './alltag.js';
+import { passend } from './reifen.js';
 export const TECHNIK = {
   ...ALLTAG_TECHNIK,
   /* Subaru Impreza 555 */
@@ -40,3 +41,19 @@ export const TECHNIK = {
 export const technik = S => ({ ...std, hub: 2, cda: 0.8, cl: [0, 0], ...(TECHNIK[S.id] || { dv: S.drive.f ? [45, 60, 60] : null, dh: S.drive.r ? [45, 60, 60] : null, dm: S.drive.f && S.drive.r ? { typ: 'visko', k: 180 } : null }) });
 /* Lamellensperre: Sperrmoment je Eingangsmoment aus dem Rampenwinkel */
 export const rampe = g => (g >= 89 ? 0 : Math.min(0.8, 0.38 / Math.tan(g * Math.PI / 180)));
+/* Traktion für die Autoauswahl: Anteil des Gewichts, den die Antriebsräder beim Herausbeschleunigen aus einer Kurve auf Schotter als Vortrieb übertragen.
+   Rechnet mit denselben Werten wie die Fahrphysik: Gewichtsverteilung, Schwerpunkt, Reifenbreite, Sperren und Momentverteilung. */
+const KIES = passend('schotter', 'schotter');
+export const traktion = (S, quer = 0.3) => {
+  const T = technik(S), G = S.mass * 9.81, R = S.wr, { f, r } = S.drive;
+  const griff = (N, b) => S.grip * ((1 - KIES.lam) * KIES.mu * (1 - 0.13 * (Math.min(N / (4200 * b * R / 0.31), 3) - 1) * (1 - 0.5 * KIES.lam)) + KIES.lam * KIES.ml * 0.9);
+  const rad = (N, b) => N * Math.sqrt(Math.max(0, griff(N, b) ** 2 - quer * quer));
+  const achse = (N, b, D) => { const d = N * Math.min(0.5, quer * S.cgH / S.tr), innen = rad(N / 2 - d, b), aussen = rad(N / 2 + d, b); return Math.min(innen + aussen, (2 * innen + (D ? D[2] : 20) / R) / (1 - (D ? rampe(D[0]) : 0))); };
+  const m = T.dm, M = f && r ? (m.typ === 'visko' ? m.k * 2.3 : m.typ === 'aktiv' ? m.max * 0.6 : m.max) / R : 0;
+  let F = 0;
+  for (let i = 0; i < 12; i++) {
+    const last = F * S.cgH / S.wb, v = f ? achse(G * S.cgF - last, T.b[0], T.dv) : 0, h = r ? achse(G * (1 - S.cgF) + last, T.b[1], T.dh) : 0;
+    F = Math.min(v + h, f ? (v + M) / f : Infinity, r ? (h + M) / r : Infinity);
+  }
+  return F / G;
+};
