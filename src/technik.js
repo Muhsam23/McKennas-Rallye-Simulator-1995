@@ -7,7 +7,9 @@
    iz Faktor Gierträgheit, lage Motor l(ängs)/q(uer), dv/dh Sperre [Zug °, Schub °, Vorspannung Nm], dm Mitteldifferenzial,
    lag Ladedruckaufbau s, als Umluftsystem hält Ladedruck, bb Bremsanteil vorne auf Schotter, sync Schaltklauen 0 / Synchronringe 1 */
 const std = { b: [1, 1], u: [40, 38], rz: [0.07, 0.10], cg: [0.35, 0.5], iz: 1, lage: 'l', starr: 0, dv: null, dh: null, dm: null, lag: 0, als: 0, bb: 0.61, sync: 0, je: 0.14 };
+import { ALLTAG_TECHNIK } from './alltag.js';
 export const TECHNIK = {
+  ...ALLTAG_TECHNIK,
   /* Subaru Impreza 555 */
   tarvas: { hub: 2.0, cda: 0.82, cl: [-0.03, 0.24], dv: [35, 60, 60], dh: [45, 60, 100], dm: { typ: 'aktiv', max: 1100 }, lag: 0.55, als: 0.75, je: 0.16, u: [41, 38] },
   /* Lancia Delta HF Integrale */

@@ -148,6 +148,11 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Metro 6r4 rally car at the British motoring heritage museum gaydon](https://commons.wikimedia.org/wiki/File:Metro_6r4_rally_car_at_the_British_motoring_heritage_museum_gaydon.jpg) – Paul brown from england – CC BY-SA 2.0
 - [Metro 6r4 rally car at the British motoring heritage museum gaydon (1)](https://commons.wikimedia.org/wiki/File:Metro_6r4_rally_car_at_the_British_motoring_heritage_museum_gaydon_%281%29.jpg) – Paul brown from england – CC BY-SA 2.0
 
+## Klasse Alltag
+
+- Form, Lackbild und Felgen der zehn Autos sind eigene Zeichnungen, Fotos sind darin nicht enthalten. Maße und Einzelheiten wurden von Fotos auf Wikimedia Commons und von den maßstäblichen Ansichten auf [carsized.com](https://www.carsized.com) abgelesen.
+- Fahrwerte nach Seriendaten der Hersteller, einzelne Werte geschätzt
+
 ## Begleitfahrzeuge (VW T3, VW T4)
 
 - [1980 Volkswagen T3 Kleinbus (16785843881)](https://commons.wikimedia.org/wiki/File:1980_Volkswagen_T3_Kleinbus_%2816785843881%29.jpg) – Niels de Wit from Lunteren, The Netherlands – CC BY 2.0

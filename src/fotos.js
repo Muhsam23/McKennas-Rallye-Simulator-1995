@@ -3,8 +3,12 @@ import * as THREE from 'three';
 import FOTO from './autos/autos.json';
 import { FOTO_BILD } from './autobilder.js';
 import { CARS } from './cars.js';
+import { ALLTAG } from './alltag.js';
+import { ALLTAG_FORM, ALLTAG_BILD } from './alltagbilder.js';
 import { VANS } from './vans.js';
 
+Object.assign(FOTO, ALLTAG_FORM);
+Object.assign(FOTO_BILD, ALLTAG_BILD);
 export { FOTO };
 
 /* Name, Kurzname, Klasse, Team, Startnummer, Grundfarbe, Akzent, Felge */
@@ -22,6 +26,7 @@ for (const [id, name, short, klass, crew, num, base, akz, rim] of [
   ['cicala', 'Citroën Saxo Kit Car', 'Saxo', 'Frontantrieb-Kitcar', 'BUGALSKI / CHIARONI', 26, '#c8202a', '#f1f1ee', '#f1f1ee'],
   ['skarv', 'Opel Kadett GT/E', 'Kadett', 'Heckantrieb-Coupé von 1976', 'RÖHRL / BERGER', 204, '#f2c313', '#17171a', '#d9dbdd'],
   ['tatzel', 'Peugeot 205 T16', '205 T16', 'Mittelmotor-Prototyp von 1985', 'SALONEN / HARJANNE', 91, '#eceae4', '#1c3f8c', '#f1f1ee'],
+  ...ALLTAG.map(c => [c.id, c.name, c.short, c.klass, c.crew, c.num, ALLTAG_FORM[c.id]?.lack, '#1b1c1e', '#c4c8cb']),
 ]) {
   const c = CARS.find(q => q.id === id),
     f = FOTO[id];

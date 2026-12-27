@@ -4,6 +4,7 @@ import { U, GL_LIGHT, GL_FOG, Geo } from './world.js';
 import { canvas, toTex } from './tex.js';
 import { Cockpit } from './cockpit.js';
 import { FOTO } from './fotos.js';
+import { seriendruck } from './alltagbilder.js';
 
 const TW = 1024, TH = 512, S = 118;
 const line = (a, z) => { /* Stützpunkte absteigend in z */ if (z >= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) if (z >= a[i][0]) return lerp(a[i - 1][1], a[i][1], (a[i - 1][0] - z) / (a[i - 1][0] - a[i][0] || 1)); return a[a.length - 1][1]; };
@@ -80,7 +81,7 @@ export class CarModel {
       /* Überlappung unter der Oberseite */ const pt = sg > 0 ? 'body' : 'heck', un = g[5].map(v => add(P[v * 3], P[v * 3 + 1] - 0.010, P[v * 3 + 2] - sg * 0.09)); for (let j = 0; j < N; j++) { if (sg > 0) quad(g[5][j], g[5][j + 1], un[j + 1], un[j], 'T', pt); else quad(g[5][j + 1], g[5][j], un[j], un[j + 1], 'T', pt); } };
     cap(rows[0], 1, 'F', 'stossF'); cap(rows[rows.length - 1], -1, 'H', 'stossR'); this.rest = new Float32Array(P); this.cur = new Float32Array(P);
   }
-  uv(pr, x, y, z) { const F = this.u0, H = 1.5, W = 0.98; let u, v; switch (pr) { case 'L': u = (F - z) * S; v = (H - y) * S; break; case 'R': u = 512 + (z + this.u1) * S; v = (H - y) * S; break; case 'T': u = (F - z) * S; v = 178 + (W + x) * S; break; case 'F': u = 512 + (W + x) * S; v = 178 + (H - y) * S; break; default: u = 768 + (W - x) * S; v = 178 + (H - y) * S; } return [u / TW, 1 - v / TH]; }
+  uv(pr, x, y, z) { z *= this.foto?.sz || 1; const F = this.u0, H = 1.5, W = 0.98; let u, v; switch (pr) { case 'L': u = (F - z) * S; v = (H - y) * S; break; case 'R': u = 512 + (z + this.u1) * S; v = (H - y) * S; break; case 'T': u = (F - z) * S; v = 178 + (W + x) * S; break; case 'F': u = 512 + (W + x) * S; v = 178 + (H - y) * S; break; default: u = 768 + (W - x) * S; v = 178 + (H - y) * S; } return [u / TW, 1 - v / TH]; }
   /* ---------- Lack ---------- */
   grund() {
     /* Foto + Maske auf die Leinwand; Gegner bekommen andere Hausfarben und ihre eigene Startnummer */
@@ -89,10 +90,13 @@ export class CarModel {
       g = this.cx,
       m = this.mx;
     g.globalCompositeOperation = 'source-over';
-    if (sp.farbton && 'filter' in g) {
+    const serie = sp.farbton && f.farben, P0 = sp.paint;
+    if (serie) this.serie = serie[1 + (Math.round(sp.farbton / 5) % (serie.length - 1))];
+    if (sp.farbton && !serie && 'filter' in g) {
       g.filter = `hue-rotate(${sp.farbton}deg)`;
     }
-    g.drawImage(f.bild[0], 0, 0, TW, 424);
+    if (serie) seriendruck(g, f.bild[0], f.bild[1], P0.base, this.serie);
+    else g.drawImage(f.bild[0], 0, 0, TW, 424);
     if ('filter' in g) {
       g.filter = 'none';
     }
@@ -140,13 +144,13 @@ export class CarModel {
     [
       ['schwarz', '#141519', '#100000'],
       ['metall', '#6f7478', '#500000'],
-      ['lack', P.base, '#5a0000'],
+      ['lack', this.serie || P.base, '#5a0000'],
       ['akzent', P.a, '#5a0000'],
       ['innen', '#34373d', '#000000'],
       ['rost', '#5b4636', '#000000'],
       ['lampe', '#eef2f4', '#c000ff'],
       ['kaefig', '#b7b9bb', '#300000'],
-      ['sitz', '#7a2a20', '#000000'],
+      ['sitz', this.foto.sitz || '#7a2a20', '#000000'],
       ['gummi', '#1b1b1d', '#000000'],
       ['chrom', '#c4cace', '#ff0000'],
       ['gelb', '#f3e3a0', '#c000ff'],
@@ -158,6 +162,30 @@ export class CarModel {
       m.fillRect(i * 32, 425, 32, 32);
       this.sw[a[0]] = [(i * 32 + 16) / TW, 1 - 441 / TH];
     });
+    if (this.foto.schild) {
+      g.fillStyle = '#15161a';
+      g.fillRect(480, 425, 150, 32);
+      g.fillStyle = '#f3f2ec';
+      g.fillRect(482, 427, 146, 28);
+      g.fillStyle = '#15161a';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      font(g, 29, 800, false);
+      g.fillText(this.foto.schild, 555, 442.5);
+      g.fillStyle = '#d9772a';
+      g.fillRect(640, 425, 32, 32);
+      m.fillStyle = '#600000';
+      m.fillRect(640, 425, 32, 32);
+      this.sw.orange = [656 / TW, 1 - 441 / TH];
+      g.fillStyle = this.foto.stoss || '#34373d';
+      g.fillRect(680, 425, 32, 32);
+      m.fillStyle = '#0a0000';
+      m.fillRect(680, 425, 32, 32);
+      this.sw.stoss = [696 / TW, 1 - 441 / TH];
+      m.fillStyle = '#200000';
+      m.fillRect(480, 425, 150, 32);
+      this.schild = [480 / TW, 1 - 457 / TH, 630 / TW, 1 - 425 / TH];
+    }
     this.map = toTex(c, { clampS: 1, clampT: 1, aniso: 8 });
     this.mask = toTex(mk2, { clampS: 1, clampT: 1, nomip: 1 });
     this.mat = carMat(this.map, this.mask, this.own);
@@ -254,13 +282,13 @@ export class CarModel {
     for (const n of PANELS) { const p = this.pn[n], P = p.me.geometry.attributes.position.array, N = p.me.geometry.attributes.normal.array; p.T.forEach((ti, j) => { const l0 = len(ti), fx = F[ti * 3] / l0, fy = F[ti * 3 + 1] / l0, fz = F[ti * 3 + 2] / l0; for (let k = 0; k < 3; k++) { const v = T[ti][k], o = (j * 3 + k) * 3; let x = 0, y = 0, z = 0; for (const q of this.adj[v]) { const l = len(q); if (F[q * 3] * fx + F[q * 3 + 1] * fy + F[q * 3 + 2] * fz > 0.72 * l) { x += F[q * 3]; y += F[q * 3 + 1]; z += F[q * 3 + 2]; } } const l = Math.hypot(x, y, z) || 1; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; P[o] = C[v * 3]; P[o + 1] = C[v * 3 + 1]; P[o + 2] = C[v * 3 + 2]; } }); p.me.geometry.attributes.position.needsUpdate = p.me.geometry.attributes.normal.needsUpdate = true; }
   }
   solid(build, mat = this.mat) { const g = build(new Geo()); const G = g.build(), me = new THREE.Mesh(G, mat); me.frustumCulled = false; return me; }
-  sq(k) { const u = this.sw[k]; return [u[0] - 0.004, u[1] - 0.008, u[0] + 0.004, u[1] + 0.008]; }
+  sq(k) { if (k === 'schild' && this.schild) return this.schild; const u = this.sw[k]; return [u[0] - 0.004, u[1] - 0.008, u[0] + 0.004, u[1] + 0.008]; }
   bx(g, a, k) { const q = this.sq(k), [x0, y0, z0, x1, y1, z1] = a, f = (A, B, C, D) => g.quad(A, B, C, D, 0, 1, q); f([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]); f([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]); f([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]); f([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]); f([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); f([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]); return g; }
   /* ---------- Anbauteile ---------- */
   extras() {
     const s = this.spec.shape, L = this.foto ? this.fz : this.F,
       LH = this.foto ? -this.bz : this.F; this.ex = []; const put = (n, at, me, r = 0.5) => { const pv = new THREE.Group(); pv.position.set(...at); pv.add(me); this.g.add(pv); let b = 0, bd = 9; for (let i = 0; i < this.rest.length; i += 3) { const d = Math.hypot(this.rest[i] - at[0], this.rest[i + 1] - at[1], this.rest[i + 2] - at[2]); if (d < bd) { bd = d; b = i; } } this.ex.push({ n, at, pv, me, anchor: b, state: 0, hurt: 0, r }); };
-    const wy = line(s.belt, s.cowl - 0.2) + 0.06, wx = line(s.wide, s.cowl - 0.2); for (const sg of [1, -1]) put(sg > 0 ? 'spiegelL' : 'spiegelR', [sg * (wx - 0.04), wy, s.cowl - 0.24], this.solid(g => { const q = this.sq('lack'), k = this.sq('schwarz'), N = 10, ring = (z, sx, sy) => Array.from({ length: N }, (_, i) => { const a = i / N * 6.2832 + 0.314, e = v => Math.sign(v) * Math.pow(Math.abs(v), 0.55); return [sg * 0.092 + e(Math.cos(a)) * sx, 0.053 + e(Math.sin(a)) * sy, z]; }), A = [ring(-0.042, 0.080, 0.047), ring(0.0, 0.082, 0.049), ring(0.035, 0.066, 0.038), ring(0.055, 0.030, 0.016)]; for (let j = 0; j < 3; j++) for (let i = 0; i < N; i++) { const m = (i + 1) % N; g.quad(A[j][m], A[j][i], A[j + 1][i], A[j + 1][m], 0, 1, q); } const c0 = [sg * 0.092, 0.053, -0.038], c1 = [sg * 0.092, 0.053, 0.058]; for (let i = 0; i < N; i++) { const m = (i + 1) % N; g.quad(A[0][i], A[0][m], c0, c0, 0, 1, k); g.quad(A[3][m], A[3][i], c1, c1, 0, 1, q); } return g; }), 0.35);
+    const wy = line(s.belt, s.cowl - 0.2) + 0.06, wx = line(s.wide, s.cowl - 0.2); for (const sg of [1, -1]) put(sg > 0 ? 'spiegelL' : 'spiegelR', [sg * (wx - 0.04), wy, s.cowl - 0.24], this.solid(g => { const q = this.sq(s.spiegel || 'lack'), k = this.sq('schwarz'), N = 10, ring = (z, sx, sy) => Array.from({ length: N }, (_, i) => { const a = i / N * 6.2832 + 0.314, e = v => Math.sign(v) * Math.pow(Math.abs(v), 0.55); return [sg * 0.092 + e(Math.cos(a)) * sx, 0.053 + e(Math.sin(a)) * sy, z]; }), A = [ring(-0.042, 0.080, 0.047), ring(0.0, 0.082, 0.049), ring(0.035, 0.066, 0.038), ring(0.055, 0.030, 0.016)]; for (let j = 0; j < 3; j++) for (let i = 0; i < N; i++) { const m = (i + 1) % N; g.quad(A[j][m], A[j][i], A[j + 1][i], A[j + 1][m], 0, 1, q); } const c0 = [sg * 0.092, 0.053, -0.038], c1 = [sg * 0.092, 0.053, 0.058]; for (let i = 0; i < N; i++) { const m = (i + 1) % N; g.quad(A[0][i], A[0][m], c0, c0, 0, 1, k); g.quad(A[3][m], A[3][i], c1, c1, 0, 1, q); } return g; }), 0.35);
     const W = s.wing, wz = -LH + 0.08, dy = line(s.top, wz); const wing = (y0, h, w, ch, z, tilt = 0.12) => this.solid(g => { const q = this.sq('lack'), k = this.sq('akzent'); const y = h; g.quad([-w, y, ch / 2], [w, y, ch / 2], [w, y + tilt, -ch / 2], [-w, y + tilt, -ch / 2], 0, 1, q); g.quad([w, y - 0.03, ch / 2], [-w, y - 0.03, ch / 2], [-w, y + tilt - 0.02, -ch / 2], [w, y + tilt - 0.02, -ch / 2], 0, 1, this.sq('schwarz')); g.quad([w, y + tilt - 0.02, -ch / 2], [-w, y + tilt - 0.02, -ch / 2], [-w, y + tilt, -ch / 2], [w, y + tilt, -ch / 2], 0, 1, q); g.quad([-w, y - 0.03, ch / 2], [w, y - 0.03, ch / 2], [w, y, ch / 2], [-w, y, ch / 2], 0, 1, q); for (const x of [-w, w]) this.bx(g, [x - 0.012, y - 0.10, -ch / 2 - 0.02, x + 0.012, y + tilt + 0.05, ch / 2 + 0.02], 'akzent'); if (y0) for (const x of [-w * 0.6, w * 0.6]) this.bx(g, [x - 0.02, -0.02, -0.08, x + 0.02, y, 0.08], 'schwarz'); return g; });
     if (W === 'hoch') put('fluegel', [0, dy, wz + 0.06], wing(1, 0.27, 0.70, 0.27, 0), 0.6); else if (W === 'dach') put('fluegel', [0, line(s.top, s.rw + 0.02), s.rw - 0.06], wing(0, 0.035, 0.60, 0.30, 0, 0.05), 0.6); else if (W === 'gross') put('fluegel', [0, dy, wz + 0.10], wing(1, 0.36, 0.80, 0.40, 0, 0.17), 0.7); else if (W !== 'ohne') put('fluegel', [0, dy, wz + 0.03], this.solid(g => { g.quad([-0.68, 0, 0.12], [0.68, 0, 0.12], [0.66, 0.10, -0.05], [-0.66, 0.10, -0.05], 0, 1, this.sq('schwarz')); g.quad([0.68, 0, -0.06], [-0.68, 0, -0.06], [-0.66, 0.10, -0.05], [0.66, 0.10, -0.05], 0, 1, this.sq('schwarz')); return g; }), 0.6);
     if (s.scoop === 1) put('hutze', [0, line(s.top, s.ws - 0.18), s.ws - 0.28], this.solid(g => this.bx(g, [-0.13, 0, -0.14, 0.13, 0.055, 0.14], 'schwarz')), 0.5);
@@ -279,8 +307,8 @@ export class CarModel {
       );
     put(
       "auspuff",
-      s.puff || [-0.45, 0.285, -LH + 0.09], this.solid(g => this.bx(g, [-0.045, -0.045, -0.14, 0.045, 0.045, 0.1], 'metall')), 0.4);
-    for (const i of [0, 1, 2, 3]) { const sg = i % 2 ? -1 : 1, z = (i < 2 ? 1 : -1) * this.spec.wb / 2 - this.spec.wr - 0.09; put('lappen' + i, [sg * this.spec.tr / 2, 0.30, z], this.solid(g => { g.quad([-0.13, -0.19, 0], [0.13, -0.19, 0], [0.13, 0.04, 0], [-0.13, 0.04, 0], 0, 1, this.sq(i < 2 ? 'schwarz' : 'akzent')); g.quad([0.13, -0.19, -0.004], [-0.13, -0.19, -0.004], [-0.13, 0.04, -0.004], [0.13, 0.04, -0.004], 0, 1, this.sq('schwarz')); return g; }), 0.3); }
+      s.puff || [-0.45, 0.285, -LH + 0.09], this.solid(g => this.bx(g, s.kaefig === 0 ? [-0.026, -0.026, -0.14, 0.026, 0.026, 0.3] : [-0.045, -0.045, -0.14, 0.045, 0.045, 0.1], 'metall')), 0.4);
+    for (const i of s.lappen === 0 ? [] : [0, 1, 2, 3]) { const sg = i % 2 ? -1 : 1, z = (i < 2 ? 1 : -1) * this.spec.wb / 2 - this.spec.wr - 0.09; put('lappen' + i, [sg * this.spec.tr / 2, 0.30, z], this.solid(g => { g.quad([-0.13, -0.19, 0], [0.13, -0.19, 0], [0.13, 0.04, 0], [-0.13, 0.04, 0], 0, 1, this.sq(i < 2 ? 'schwarz' : 'akzent')); g.quad([0.13, -0.19, -0.004], [-0.13, -0.19, -0.004], [-0.13, 0.04, -0.004], [0.13, 0.04, -0.004], 0, 1, this.sq('schwarz')); return g; }), 0.3); }
     if (s.chrom) for (const q of [1, -1]) { const E = q > 0 ? L : LH,  w = line(s.wide, q * (E - 0.04)) - 0.03; put(q > 0 ? 'chromV' : 'chromH', [0, q > 0 ? 0.40 : 0.43, q * (E + 0.05)], this.solid(g => { this.bx(g, [-w, -0.032, -0.03, w, 0.032, 0.03], 'chrom'); for (const x of [-0.30, 0.30]) this.bx(g, [x - 0.022, -0.055, q > 0 ? 0.02 : -0.05, x + 0.022, 0.065, q > 0 ? 0.05 : -0.02], 'chrom'); for (const x of [-w, w]) this.bx(g, [x - 0.02, -0.032, q > 0 ? -0.20 : 0.03, x + 0.02, 0.032, q > 0 ? -0.03 : 0.20], 'chrom'); return g; }), 0.7); }
     if (s.spots) { this.pod = new THREE.Group(); const y = s.spotY || line(s.top, L) - 0.185; this.pod.add(this.solid(g => { const N = 12, R = 0.088, ring = (x, z, r) => Array.from({ length: N }, (_, i) => { const a = i / N * 6.2832; return [x + Math.cos(a) * r, Math.sin(a) * r, z]; }); for (const x of s.spots) { const A = ring(x, 0.055, R), B = ring(x, 0.0, R * 0.96), C = ring(x, -0.06, R * 0.45), D = ring(x, 0.057, R * 0.88), c = [x, 0, 0.060]; for (let i = 0; i < N; i++) { const j = (i + 1) % N; g.quad(B[i], B[j], A[j], A[i], 0, 1, this.sq('chrom')); g.quad(C[i], C[j], B[j], B[i], 0, 1, this.sq('schwarz')); g.quad(A[i], A[j], D[j], D[i], 0, 1, this.sq('chrom')); g.quad(D[i], D[j], c, c, 0, 1, this.sq('gelb')); } this.bx(g, [x - 0.012, -0.15, -0.03, x + 0.012, -0.07, 0.01], 'schwarz'); } const w = Math.max(...s.spots) + 0.06; this.bx(g, [-w, -0.16, -0.03, w, -0.135, 0.01], 'schwarz'); return g; })); put('zusatz', [0, y, L + 0.13], this.pod, 0.6); return; }
     /* Zusatzscheinwerfer für die Nacht */
@@ -302,7 +330,7 @@ export class CarModel {
   }
   interior() {
     const s = this.spec.shape, L = this.foto ? this.fz : this.F,
-      LH = this.foto ? -this.bz : this.F, hw = this.spec.tr / 2 - 0.13; const inn = this.solid(g => { const b = (...a) => this.bx(g, a.slice(0, 6), a[6]); b(-hw, 0.22, -LH + 0.46, hw, 0.33, L - 0.46, 'innen'); const bf = Math.min(0.62, line(s.wide, L - 0.2) - 0.10), bh = Math.min(0.60, line(s.wide, -LH + 0.2) - 0.10), eng = this.spec.eng || 'v'; b(-bf, 0.36, L - 0.24, bf, 0.46, L - 0.17, 'metall'); b(-bh, 0.38, -LH + 0.17, bh, 0.48, -LH + 0.24, 'metall'); for (const x of [-0.42, 0.42]) { b(x - 0.05, 0.36, L - 0.9, x + 0.05, 0.48, L - 0.2, 'lack'); b(x - 0.05, 0.38, -LH + 0.2, x + 0.05, 0.50, -LH + 0.8, 'lack'); } b(-hw, 0.30, s.cowl - 0.05, hw, line(s.belt, s.cowl) - 0.06, s.cowl + 0.02, 'innen'); b(-0.36, 0.34, 1.02, 0.30, Math.min(0.72, line(s.top, Math.min(1.60, L - 0.35)) - 0.09), Math.min(1.60, L - 0.35), eng !== 'v' ? 'innen' : 'metall'); b(-0.5, 0.36, L - 0.34, 0.5, Math.min(0.64, line(s.top, L - 0.29) - 0.07), L - 0.29, 'schwarz'); for (const x of [-0.36, 0.36]) { b(x - 0.22, 0.34, -0.35, x + 0.22, 0.52, 0.12, 'sitz'); b(x - 0.22, 0.5, -0.48, x + 0.22, 1.08, -0.32, 'sitz'); } b(-hw, 0.34, s.deck > -1.08 ? s.deck : -1.05, hw, 0.80, s.deck > -1.08 ? s.deck + 0.05 : -0.98, 'innen'); if (eng === 'h') b(-0.34, 0.34, -LH + 0.28, 0.34, 0.72, -this.spec.wb / 2 + 0.12, 'metall'); if (eng === 'm') b(-0.38, 0.34, -1.5, 0.38, 0.82, -0.85, 'metall'); const rx = Math.min(0.58, s.roofW - 0.01); for (const x of [-rx, rx]) b(x - 0.02, 0.34, -0.50, x + 0.02, s.top.reduce((m, p) => Math.max(m, p[1]), 0) - 0.08, -0.46, 'kaefig'); for (const c of [1, -1]) for (const x of [1, -1]) { const z = c * this.spec.wb / 2; b(x * hw - 0.01, 0.22, z - this.ra, x * hw + 0.01, Math.min(line(s.belt, z + this.ra), line(s.belt, z - this.ra), line(s.top, z + this.ra)) - 0.05, z + this.ra, 'schwarz'); } return g; }, this.matIn); this.g.add(inn); this.inner = inn; this.innRest = inn.geometry.attributes.position.array.slice();
+      LH = this.foto ? -this.bz : this.F, hw = this.spec.tr / 2 - 0.13; const inn = this.solid(g => { const b = (...a) => this.bx(g, a.slice(0, 6), a[6]); b(-hw, 0.22, -LH + 0.46, hw, 0.33, L - 0.46, 'innen'); const bf = Math.min(0.62, line(s.wide, L - 0.2) - 0.10), bh = Math.min(0.60, line(s.wide, -LH + 0.2) - 0.10), eng = this.spec.eng || 'v'; b(-bf, 0.36, L - 0.24, bf, 0.46, L - 0.17, 'metall'); b(-bh, 0.38, -LH + 0.17, bh, 0.48, -LH + 0.24, 'metall'); for (const x of [-0.42, 0.42]) { b(x - 0.05, 0.36, L - 0.9, x + 0.05, 0.48, L - 0.2, 'lack'); b(x - 0.05, 0.38, -LH + 0.2, x + 0.05, 0.50, -LH + 0.8, 'lack'); } b(-hw, 0.30, s.cowl - 0.05, hw, line(s.belt, s.cowl) - 0.06, s.cowl + 0.02, 'innen'); b(-0.36, 0.34, 1.02, 0.30, Math.min(0.72, line(s.top, Math.min(1.60, L - 0.35)) - 0.09), Math.min(1.60, L - 0.35), eng !== 'v' ? 'innen' : 'metall'); b(-0.5, 0.36, L - 0.34, 0.5, Math.min(0.64, line(s.top, L - 0.29) - 0.07), L - 0.29, 'schwarz'); for (const x of [-0.36, 0.36]) { b(x - 0.22, 0.34, -0.35, x + 0.22, 0.52, 0.12, 'sitz'); b(x - 0.22, 0.5, -0.48, x + 0.22, 1.08, -0.32, 'sitz'); } b(-hw, 0.34, s.deck > -1.08 ? s.deck : -1.05, hw, 0.80, s.deck > -1.08 ? s.deck + 0.05 : -0.98, 'innen'); if (eng === 'h') b(-0.34, 0.34, -LH + 0.28, 0.34, 0.72, -this.spec.wb / 2 + 0.12, 'metall'); if (eng === 'm') b(-0.38, 0.34, -1.5, 0.38, 0.82, -0.85, 'metall'); const rx = Math.min(0.58, s.roofW - 0.01); for (const x of s.kaefig === 0 ? [] : [-rx, rx]) b(x - 0.02, 0.34, -0.50, x + 0.02, s.top.reduce((m, p) => Math.max(m, p[1]), 0) - 0.08, -0.46, 'kaefig'); for (const c of [1, -1]) for (const x of [1, -1]) { const z = c * this.spec.wb / 2; b(x * hw - 0.01, 0.22, z - this.ra, x * hw + 0.01, Math.min(line(s.belt, z + this.ra), line(s.belt, z - this.ra), line(s.top, z + this.ra)) - 0.05, z + this.ra, 'schwarz'); } return g; }, this.matIn); this.g.add(inn); this.inner = inn; this.innRest = inn.geometry.attributes.position.array.slice();
     this.cock = new THREE.Group(); this.cock.visible = false; this.g.add(this.cock);
   }
   ensureCockpit() { if (!this.ck) { this.ck = new Cockpit(this); this.cock.add(this.ck.g); } return this.ck; }

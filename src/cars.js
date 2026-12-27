@@ -1,6 +1,7 @@
 /* Eigene Fahrzeugentwürfe, je einer pro Fahrzeugklasse der Zeit.
    Maße in Metern, z nach vorne, y nach oben ab Standfläche. */
 import { RETRO } from './retro.js';
+import { ALLTAG } from './alltag.js';
 const HEUTE = [
   {
     id: 'tarvas', name: 'Tarvas 2000 Turbo', klass: 'Allrad Limousine', info: '4WD, 2,0 l Turbo, 300 PS, 1230 kg', crew: 'VESPER / AALTO', num: 7,
@@ -93,4 +94,5 @@ const HEUTE = [
     paint: { base: '#c63a22', a: '#f4efe0', b: '#22242a', c: '#f4efe0', style: 'block', rim: '#d9b45a', spokes: 5 },
   },
 ];
-export const N95 = HEUTE.length, CARS = [...HEUTE, ...RETRO];
+/* Klassen: 0 Jahrgang 1995, 1 Retro, 2 Alltag */
+export const N95 = HEUTE.length, NALLTAG = N95 + RETRO.length, CARS = [...HEUTE, ...RETRO, ...ALLTAG], klasseVon = c => (c.alltag ? 2 : c.retro ? 1 : 0), KLASSEN = [[N95, NALLTAG, 1], [0, N95, 0], [NALLTAG, CARS.length, 2]];

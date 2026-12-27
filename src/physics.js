@@ -289,7 +289,7 @@ export class Vehicle {
     this.we = this.rpm / U; const rpm = this.rpm, axO = (wh[0].om + wh[1].om) * wf + (wh[2].om + wh[3].om) * wr, wg = axO * r, pw = D.power(this.t);
     const start = lerp(S.idle * 1.25, S.red * (S.turbo ? 0.70 : 0.64) * (1 - 0.45 * D.p.motor), this.thr);
     if (rpm > S.red || this.hold && rpm > Math.max(S.idle * 1.2, start * 1.03)) this.cut = 0.03; if (this.cut > 0) this.cut -= dt;
-    let gas = this.cut > 0 || schalt && hoch ? 0 : this.thr; if (this.hilf > 0 && Math.abs(this.gear) === 1 && Math.abs(wg) * U < rpm * 0.9) gas *= 1 - this.hilf * 0.85 * smooth(start * 1.02, start * 1.25, rpm);
+    let gas = this.cut > 0 || schalt && hoch ? 0 : this.thr; if (this.hilf > 0 && Math.abs(this.gear) === 1 && Math.abs(wg) * U < rpm * 0.9) gas *= 1 - this.hilf * (S.alltag ? 0.55 : 0.85) * smooth(start * 1.02, start * 1.25, rpm);
     /* Ladedruck folgt dem Abgasstrom */
     if (S.turbo) { const n = rpm / S.red, tg = Math.max(sat((n - 0.22) / 0.33) * (0.12 + 0.88 * this.thr), T.als * smooth(0.40, 0.60, n)), tau = tg > this.boost ? T.lag * (0.35 + 0.65 * sat((0.95 - n) / 0.6)) : 0.22; this.boost += (tg - this.boost) * Math.min(1, dt / tau); }
     const bf = S.turbo ? lerp(0.42, 1, this.boost) * (1 - 0.45 * D.p.turbo) : 1, n3 = rpm / 1000, reib = (0.97 + 0.15 * n3 + 0.05 * n3 * n3) * 1e5 * T.hub * 1e-3 / 12.566, drossel = 0.65e5 * T.hub * 1e-3 / 12.566;

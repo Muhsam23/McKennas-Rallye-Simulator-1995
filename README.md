@@ -1,8 +1,10 @@
 # McKenna's Rallye Simulator 1995
 
-Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen nach echten Vorbildern, 47 Etappen in elf Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
+Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen und zehn Alltagsautos nach echten Vorbildern, 47 Etappen in elf Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Form und Lackierung der Autos stammen aus freien Fotos der Originale, vom Mini Cooper S bis zum Subaru Impreza 555.
+
+Die Klasse Alltag bringt Autos aus den Jahren 1982 bis 1993: VW Golf II CL, Fiat Panda 4x4, Opel Kadett E, Ford Sierra, Citroën BX 14, BMW 318i, Mercedes 190 E, Volvo 240 GL Kombi, Lada 2107 und Renault Twingo. Sie sind nach Fotos und Maßen der Originale gezeichnet und fahren mit Seriendaten.
 
 Die Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten. Dazu kommen acht Etappen an der Zugspitze, im Winter auf Pisten und verschneiten Straßen, im Sommer auf Forstwegen am Eibsee und Schotterwegen auf dem Platt.
 
@@ -32,7 +34,7 @@ Die Fahrphysik rechnet Reifen, Untergrund, Fahrwerk und Antrieb jedes Autos nach
 
 Unfälle rechnen mit der Kraft über dem Knautschweg, wie in der Unfallrekonstruktion. Kaputt geht, was im Weg des Blechs liegt. Läuft nach einem schweren Aufprall Öl auf den heißen Krümmer oder reißt der Tank, kann das Auto brennen.
 
-Tageszeit und Wetter sind im Rennen gegen die KI und bei einzelnen Etappen wählbar. Die Gegner ziehen ihre Autos zufällig aus dem Jahrgang des Spielers. Die Wiederholung zeigt die Höhepunkte der Fahrt.
+Tageszeit und Wetter sind im Rennen gegen die KI und bei einzelnen Etappen wählbar. Die Gegner ziehen ihre Autos zufällig aus der Klasse des Spielers. Die Wiederholung zeigt die Höhepunkte der Fahrt.
 
 Motoren, Reifen, Aufprall und Wetter klingen nach echten Aufnahmen.
 

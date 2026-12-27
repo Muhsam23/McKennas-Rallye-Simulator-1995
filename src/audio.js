@@ -2,9 +2,11 @@ import { rng, clamp, lerp, sat, smooth, HANDY } from './util.js';
 import klangUrl from './klang.mp3';
 import KLANG_LAGE from './klang.json';
 import MOTOREN from './motoren.json';
+import { ALLTAG_TON } from './alltag.js';
 
 /* Motorklang je Auto: Aufnahme, Klanglage (unter 1 heller, über 1 dunkler), Klangfarbe (Frequenz, Güte, dB), Schubknallen */
 const TON = {
+  ...ALLTAG_TON,
   tarvas:    { b: 'boxer', v: 1, eq: [[210, 0.8, 2]], knall: 0.6 },
   lumikko:   { b: 'turbo', v: 1.08, eq: [[330, 0.8, 2]], knall: 0.7 },
   cicala:    { b: 'rallye', v: 0.96, eq: [[950, 0.7, 2.5]], knall: 0.2 },
