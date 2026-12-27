@@ -14,6 +14,7 @@ export const BELAG = {
   schnee:     { art: 'schnee', mu: 0.56, C: 1.28, st: 0.52, lam: 0.42, ml: 0.50, q: 12, pf: 0.10, rr: 0.013, ws: 0.016, vs: 0.0030 },
   schlamm:    { art: 'weich',  mu: 0.50, C: 1.22, st: 0.45, lam: 0.75, ml: 0.62, q: 8,  pf: 0.18, rr: 0.016, ws: 0.045, vs: 0.0010 },
   wiese:      { art: 'weich',  mu: 0.56, C: 1.30, st: 0.50, lam: 0.55, ml: 0.52, q: 10, pf: 0.14, rr: 0.016, ws: 0.052, vs: 0.0020 },
+  geroell:    { art: 'kies',   mu: 0.62, C: 1.24, st: 0.52, lam: 0.70, ml: 0.66, q: 11, pf: 0.20, rr: 0.016, ws: 0.038, vs: 0.0015 },
   tiefschnee: { art: 'schnee', mu: 0.36, C: 1.18, st: 0.40, lam: 0.75, ml: 0.40, q: 6,  pf: 0.26, rr: 0.016, ws: 0.110, vs: 0.0010 },
 };
 /* Reifen: Faktor je Belagsart fest, dann lose Schicht, Steife, Drainage, Temperaturfenster */

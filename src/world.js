@@ -6,6 +6,8 @@ import { vanGeo, VANS } from './vans.js';
 import { nickHaeuser, nickBruecken } from './nicklhaus.js';
 import { roadTex } from './tex.js';
 import { nickArt, schneeArt } from './nicklgut.js';
+import { hang, imHaus } from './boden.js';
+import { bergwelt, felsAn, netzGeo, netzMat } from './berge.js';
 
 export const LIGHT = {
   morgen: { sun: [0.80, 0.73, 0.64], amb: [0.50, 0.56, 0.65], gnd: [0.32, 0.33, 0.32], over: [0.70, 0.74, 0.80], sky: 'dicht' }, tag: { sun: [0.76, 0.75, 0.72], amb: [0.51, 0.57, 0.65], gnd: [0.34, 0.35, 0.34], over: [0.73, 0.77, 0.82], sky: 'dicht' },
@@ -13,7 +15,7 @@ export const LIGHT = {
 };
 export const U = {   /* gemeinsame Uniforms */
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uGnd: { value: new THREE.Vector3() },
-  uFogC: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(50, 400) }, uTime: { value: 0 }, uSky: { value: null },
+  uFogC: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(50, 400) }, uTime: { value: 0 }, uSky: { value: null }, uSkyA: { value: null }, uSkyB: { value: null }, uSkyK: { value: new THREE.Vector3() },
   uHP: { value: new THREE.Vector3() }, uHD: { value: new THREE.Vector3(0, 0, 1) }, uHS: { value: new THREE.Vector3(1, 0, 0) }, uHI: { value: new THREE.Vector2() }, uCar: { value: new THREE.Vector3() }, uWet: { value: 0 }, uWind: { value: new THREE.Vector3() },
 };
 export const GL_LIGHT = `
@@ -30,8 +32,10 @@ vec3 lamps(vec3 wp){
   return s*0.80;
 }`;
 export const GL_FOG = `
-uniform vec3 uFogC; uniform vec2 uFog; uniform vec3 uSun,uSunC;
-vec3 fogIt(vec3 c, vec3 wp, vec3 cam){ vec3 v=wp-cam; float d=length(v); float f=clamp((d-uFog.x)/(uFog.y-uFog.x),0.0,1.0); f=f*f*(3.0-2.0*f)*0.55+f*0.45; vec3 fc=uFogC+uSunC*0.16*pow(max(dot(v/d,uSun),0.0),6.0); return mix(c,fc,f); }`;
+uniform vec3 uFogC; uniform vec2 uFog; uniform vec3 uSun,uSunC,uSkyK; uniform sampler2D uSkyA,uSkyB;
+/* Dunst nimmt die Farbe des Himmels dahinter an, sonst stünden ferne Hänge hell vor den Bergketten */
+vec3 himmel(vec3 d){ if(uSkyK.z<0.5) return uFogC; vec2 q=vec2(atan(d.x,d.z)/3.14159265,clamp(asin(clamp(d.y,-1.0,1.0))/1.1,0.004,0.996)); vec3 a=texture2D(uSkyA,q).rgb; if(uSkyK.x>0.01){ vec3 h=texture2D(uSkyB,q).rgb; a=mix(a,h,smoothstep(0.0,1.0,uSkyK.x*1.6-0.6*(1.0-h.g))); } return mix(uFogC,a,smoothstep(-0.17,0.07,d.y)*(1.0-uSkyK.y*(1.0-0.75*smoothstep(0.12,0.75,d.y)))); }
+vec3 fogIt(vec3 c, vec3 wp, vec3 cam){ vec3 v=wp-cam; float d=length(v); float f=clamp((d-uFog.x)/(uFog.y-uFog.x),0.0,1.0); f=f*f*(3.0-2.0*f)*0.55+f*0.45; if(f<=0.004) return c; vec3 fc=himmel(v/d)+uSunC*0.16*pow(max(dot(v/d,uSun),0.0),6.0); return mix(c,fc,f); }`;
 
 const VS = `
 uniform vec3 uSun,uSunC,uAmb,uGnd,uCar,uWind; uniform float uTime;
@@ -67,6 +71,9 @@ void main(){
   #endif
   #else
   vec4 w=modelMatrix*vec4(p,1.0);
+  #endif
+  #ifdef FERN
+  w.y-=2.0+60.0*(1.0-smoothstep(690.0,870.0,distance(w.xz,cameraPosition.xz)));
   #endif
   float l=max(dot(n,uSun),0.0);
   #ifdef PLANT
@@ -124,12 +131,31 @@ void main(){
   if(t.a<0.42) discard; t.rgb/=t.a;
   #endif
   vec3 c=t.rgb;
-  #if defined(ORTHO) && defined(SCHNEE)
+  #if defined(ORTHO) && defined(FELS)
+  { vec3 o=min(texture2D(ortho,vO).rgb*vec3(1.17,1.18,1.20),vec3(0.97)); float di=distance(vW,cameraPosition), dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.93; vec3 fe=mix(texture2D(mapC,vUv*0.55,2.5).rgb,texture2D(mapC,vUv*0.21,2.0).rgb,0.5)*texture2D(mapC,vUv*0.093,1.5).g*1.75;
+    float f=clamp(max(vMix.y,1.0-smoothstep(0.50,0.72,o.g)),0.0,1.0)*(1.0-smoothstep(150.0,650.0,di)); c=mix(max(o,vec3(0.74,0.79,0.85)*(1.0-smoothstep(150.0,650.0,di)))*mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75),fe*clamp(o.g*1.35,0.75,1.15),f); }
+  #elif defined(ORTHO) && defined(SCHNEE)
   { vec3 o=min(texture2D(ortho,vO).rgb*vec3(1.16,1.17,1.19),vec3(0.97)); float di=distance(vW,cameraPosition); o=mix(max(o,vec3(0.79,0.835,0.89)*(0.80+0.5*clamp(o.g,0.2,0.6))),o,smoothstep(70.0,420.0,di)); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.93;
     c=mix(o*mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75),texture2D(mapB,vUv*1.13).rgb*0.94,vMix.x*(1.0-smoothstep(90.0,260.0,di))); }
+  #elif defined(ORTHO) && defined(KALK)
+  { vec3 o=texture2D(ortho,vO).rgb; float di=distance(vW,cameraPosition), na=1.0-smoothstep(40.0,420.0,di), fn=1.0-smoothstep(10.0,70.0,di), we=smoothstep(0.68,0.80,o.g), gr=smoothstep(0.012,0.055,o.g-max(o.r*0.985,o.b))*(1.0-we);
+    /* Wände im Schatten des Flugs nicht schwarz lassen */ { float ol=dot(o,vec3(0.3,0.59,0.11)), wa=(1.0-smoothstep(0.64,0.82,abs(normalize(cross(dFdx(vW),dFdy(vW))).y)))*smoothstep(120.0,400.0,di); o=mix(o,vec3(1.02,1.0,0.965)*(0.21+0.60*ol),wa*0.85); }
+    float a=texture2D(mapC,vUv*0.093,1.0).g/0.60, b=texture2D(mapC,vUv*0.41).g/0.60, d=texture2D(mapC,vUv.yx*2.3).g/0.60, w=1.0-we*0.75;
+    /* Schutt: helle und dunkle Steine in mehreren Größen, aus dem Grasbild nur die Helligkeit */
+    float s1=dot(t.rgb,vec3(0.33,0.5,0.17))/0.40, s2=dot(texture2D(map,vUv.yx*0.31).rgb,vec3(0.33,0.5,0.17))/0.40, s3=dot(texture2D(map,vUv*2.7).rgb,vec3(0.33,0.5,0.17))/0.40;
+    float k=mix(1.0,a,na*0.45*w)*mix(1.0,b,na*(0.15+0.50*vMix.y)*w)*mix(1.0,d,fn*(0.10+0.35*vMix.y)*w)*mix(1.0,s1*s1,na*0.62*w)*mix(1.0,s2,na*0.60*w)*mix(1.0,s3*s3,fn*0.55*w);
+    c=mix(mix(o*vec3(0.90,0.865,0.81),o*1.2,we)*k,mix(o*1.15,t.rgb*0.85,0.45*na),gr*0.85); }
   #elif defined(ORTHO)
   { vec3 o=texture2D(ortho,vO).rgb; float ol=dot(o,vec3(0.3,0.59,0.11)); float os=(max(o.r,max(o.g,o.b))-min(o.r,min(o.g,o.b)))/max(ol,0.08);
-    float ok=smoothstep(0.26,0.42,ol)*(1.0-smoothstep(0.42,0.66,os)); o=mix(o*vec3(mix(1.0,0.84,smoothstep(0.25,0.5,os)),1.0,1.0),mix((0.17+0.34*ol)*vec3(1.17,0.95,0.71),(0.13+0.32*ol)*vec3(1.0,0.99,0.95),vMix.y),ok)*1.5; float di=distance(vW,cameraPosition); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.40; float g2=dot(texture2D(map,vUv*0.19).rgb,vec3(0.33,0.5,0.17))/0.40;
+    #ifdef SEE
+    /* Kalkwände und Schuttreißen über dem Bergwald: grau statt Ackerbraun, Schatten nicht blaugrün */
+    float hc=smoothstep(60.0,220.0,vW.y), wa=(1.0-smoothstep(0.66,0.82,abs(normalize(cross(dFdx(vW),dFdy(vW))).y)))*hc, sr=smoothstep(0.24,0.36,ol)*(1.0-smoothstep(0.30,0.50,os))*hc; vec3 fe=vec3(1.03,1.0,0.955)*(0.13+0.62*ol);
+    #endif
+    float ok=smoothstep(0.26,0.42,ol)*(1.0-smoothstep(0.42,0.66,os)); o=mix(o*vec3(mix(1.0,0.84,smoothstep(0.25,0.5,os)),1.0,1.0),mix((0.17+0.34*ol)*vec3(1.17,0.95,0.71),(0.13+0.32*ol)*vec3(1.0,0.99,0.95),vMix.y),ok)*1.5;
+    #ifdef SEE
+    o=mix(o,fe*1.35,max(wa*0.9,sr));
+    #endif
+    float di=distance(vW,cameraPosition); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.40; float g2=dot(texture2D(map,vUv*0.19).rgb,vec3(0.33,0.5,0.17))/0.40;
     float kk=mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75)*mix(g2,1.0,0.55); vec3 wb=texture2D(mapB,vUv*1.13).rgb; c=mix(o*kk,wb,vMix.x*(1.0-smoothstep(120.0,300.0,di))); }
   #elif defined(TERRAIN)
   c=mix(c,texture2D(mapB,vUv*1.13).rgb,vMix.x); c=mix(c,texture2D(mapC,vUv*0.7).rgb,vMix.y);
@@ -154,10 +180,17 @@ void main(){
   #endif
   #ifdef ORTHO
   if(vWas>0.01){ vec2 n=texture2D(wmap,vW.xz*0.05+vec2(uTime*0.012,uTime*0.008)).rg+texture2D(wmap,vW.xz*0.11-vec2(uTime*0.014,0.0)).rg-0.75; vec3 v=normalize(vW-cameraPosition); float fe=1.0-smoothstep(60.0,420.0,distance(vW,cameraPosition))*0.75; vec3 r=vec3(v.x+n.x*0.22*fe,abs(v.y)+0.02,v.z+n.y*0.22*fe); vec3 sk=texture2D(uSky,vec2(atan(r.x,r.z)/3.14159,clamp(asin(clamp(normalize(r).y,0.0,1.0))/1.1,0.01,0.98))).rgb;
-    vec3 g=mix(vec3(0.13,0.17,0.15),texture2D(ortho,vO).rgb,0.35)*(uAmb*1.3+uSunC*0.25); c=mix(c,mix(g,sk,0.16+0.62*pow(1.0-abs(v.y),3.0))+lamps(vW)*0.12,smoothstep(0.35,0.62,vWas)); }
+    #ifdef SEE
+    vec3 g=texture2D(ortho,vO).rgb*vec3(1.05,1.35,1.35)*
+    #else
+    vec3 g=mix(vec3(0.13,0.17,0.15),texture2D(ortho,vO).rgb,0.35)*
+    #endif
+      (uAmb*1.3+uSunC*0.25); c=mix(c,mix(g,sk,0.16+0.62*pow(1.0-abs(v.y),3.0))+lamps(vW)*0.12,smoothstep(0.35,0.62,vWas)); }
   #endif
   gl_FragColor=vec4(fogIt(c,vW,cameraPosition),1.0);
 }`;
+/* Bodenart im Luftbild */
+export const boden = st => (st.schnee ? (st.nick.berg ? ['SCHNEE', 'FELS'] : ['SCHNEE']) : st.nick.kalk ? ['KALK'] : st.nick.kies ? ['SEE'] : []);
 export function mat(def, tex, o = {}) {
   const u = { ...U }; for (const k in tex) u[k] = { value: tex[k] };
   return new THREE.ShaderMaterial({ defines: Object.fromEntries(def.map(d => [d, 1])), uniforms: u, vertexShader: VS, fragmentShader: FS, side: o.side ?? THREE.FrontSide, polygonOffset: !!o.po, polygonOffsetFactor: o.po || 0, polygonOffsetUnits: o.po || 0 });
@@ -183,6 +216,10 @@ function crossed(w, h, n = 2, sink = 0.05) {
   const p = [], nn = [], u = [], ix = []; for (let k = 0; k < n; k++) { const a = k * Math.PI / n, c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, q = p.length / 3; p.push(-c, -sink, -s, c, -sink, s, c, h, s, -c, h, -s); for (let j = 0; j < 4; j++) nn.push(0, 1, 0); u.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g;
 }
+/* Pflanzenflächen dem Hang anschmiegen: Fuß folgt dem Boden, Stämme bleiben senkrecht */
+const neigen = (M, [gx, gz]) => { const e = M.elements; e[1] += gx * e[0] + gz * e[2]; e[9] += gx * e[8] + gz * e[10]; };
+/* breite Baumreihe: Gefälle entlang der Fläche und so tief, dass kein Rand schwebt */
+const reihe = (st, M, w, flach) => { const e = M.elements, H = [], R = flach ? [[e[0], e[2]]] : [[e[0], e[2]], [e[8], e[10]]]; let sink = 0; for (const [cx, cz] of R) { const l = Math.hypot(cx, cz) || 1, ux = cx / l, uz = cz / l, r = w * l / 2, y = [-1, -0.5, 0, 0.5, 1].map(t => st.gridT(e[12] + ux * r * t, e[14] + uz * r * t)), g = (y[4] - y[0]) / (2 * r); H.push(g * l); y.forEach((v, i) => { sink = Math.min(sink, v - (y[2] + g * r * (i / 2 - 1))); }); } e[1] += H[0]; if (!flach) e[9] += H[1]; e[13] += Math.max(-3.5, sink); };
 function fanGeo() { const w = 0.604, h = 2.208, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0.02, w, 0, 0.02, w, h, 0.02, -w, h, 0.02, w, 0, -0.02, -w, 0, -0.02, -w, h, -0.02, w, h, -0.02], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(8).fill([0, 1, 0]).flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0.502, 1, 0.502, 1, 1, 0, 1, 0, 0.002, 1, 0.002, 1, 0.498, 0, 0.498], 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); return g; }
 const PLANT = { fichte: [5.0, 10.5], fichteS: [5.0, 10.5], kiefer: [5.4, 11], birke: [5.8, 9.4], birkeS: [5.6, 9.2], eiche: [8.8, 9.6], linde: [8.6, 10.6],  olive: [6.6, 6.0], pinie: [8.6, 8.8], zypresse: [2.5, 9.2], busch: [2.4, 1.6], buschS: [2.2, 1.5], farn: [1.7, 0.95], gras: [1.25, 0.6] };
 
@@ -216,8 +253,22 @@ const GEOS = {
     }, 
   /* Schneestangen an der Winterstraße */
   stange: () => { const g = new Geo(); g.box(-0.028, -0.4, -0.028, 0.028, 2.15, 0.028, 'holz'); g.box(-0.031, 1.75, -0.031, 0.031, 2.05, 0.031, 'band'); return g.build(); },
-  tent: () => { const g = new Geo(), w = 2.2, l = 2.6, h = 2.3; g.quad([w, h, l], [w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, l], 'plane'); g.quad([-w, h, -l], [-w, h, l], [0, h + 1.1, l], [0, h + 1.1, -l], 'plane'); g.quad([w, h, -l], [w, h, l], [0, h + 1.1, l], [0, h + 1.1, -l], 'dunkel'); g.quad([-w, h, l], [-w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, l], 'dunkel'); g.quad([-w, h, l], [w, h, l], [0, h + 1.1, l], [0, h + 1.1, l], 'plane'); g.quad([w, h, -l], [-w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, -l], 'plane'); for (const x of [-w, w]) for (const z of [-l, l]) g.box(x - 0.05, -0.4, z - 0.05, x + 0.05, h, z + 0.05, 'metall'); g.box(-1.4, 0.7, -0.5, 1.4, 0.78, 0.5, 'weiss'); g.box(-0.5, 0.78, -0.2, 0.3, 1.1, 0.25, 'dunkel'); return g.build(); },
-  van: v => vanGeo(v),
+};
+/* Punkt im Maß eines Aufbaus auf die Karte umrechnen, Bodenhöhe relativ zum Aufbau */
+const grund = (st, p) => (a, b) => st.height(p.x + a * Math.cos(p.ry) + b * Math.sin(p.ry), p.z - a * Math.sin(p.ry) + b * Math.cos(p.ry), -1) - p.y;
+/* Zelt: jede Stange und jedes Tischbein reicht bis zum Boden */
+const zeltGeo = (st, p) => {
+  const g = new Geo(), G = grund(st, p), w = 2.2, l = 2.6, E = [[-w, -l], [-w, l], [w, -l], [w, l]].map(([x, z]) => [x, z, G(x, z)]), h = Math.max(...E.map(e => e[2]), G(0, 0)) + 2.2;
+  g.quad([w, h, l], [w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, l], 'plane'); g.quad([-w, h, -l], [-w, h, l], [0, h + 1.1, l], [0, h + 1.1, -l], 'plane'); g.quad([w, h, -l], [w, h, l], [0, h + 1.1, l], [0, h + 1.1, -l], 'dunkel'); g.quad([-w, h, l], [-w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, l], 'dunkel'); g.quad([-w, h, l], [w, h, l], [0, h + 1.1, l], [0, h + 1.1, l], 'plane'); g.quad([w, h, -l], [-w, h, -l], [0, h + 1.1, -l], [0, h + 1.1, -l], 'plane');
+  for (const [x, z, y] of E) g.box(x - 0.05, y - 0.3, z - 0.05, x + 0.05, h, z + 0.05, 'metall');
+  const B = [[-1.3, -0.42], [-1.3, 0.42], [1.3, -0.42], [1.3, 0.42]].map(([x, z]) => [x, z, G(x, z)]), t = Math.max(...B.map(e => e[2]), G(0, 0)) + 0.72;
+  for (const [x, z, y] of B) g.box(x - 0.03, y - 0.2, z - 0.03, x + 0.03, t, z + 0.03, 'metall'); for (const x of [-1.3, 1.3]) g.box(x - 0.02, t - 0.3, -0.42, x + 0.02, t - 0.25, 0.42, 'metall');
+  g.box(-1.4, t, -0.5, 1.4, t + 0.06, 0.5, 'weiss'); g.quad([-1.4, t, 0.5], [-1.4, t, -0.5], [1.4, t, -0.5], [1.4, t, 0.5], 'dunkel'); g.box(-0.5, t + 0.06, -0.2, 0.3, t + 0.38, 0.25, 'dunkel'); return g.build();
+};
+/* Fahrzeug auf alle vier Räder stellen */
+const stellen = (st, p, M) => {
+  const G = grund(st, p), vl = G(0.8, 1.2), vr = G(-0.8, 1.2), hl = G(0.8, -1.2), hr = G(-0.8, -1.2), X = new THREE.Vector3(1.6, (vl + hl - vr - hr) / 2, 0).normalize(), Z = new THREE.Vector3(0, (vl + vr - hl - hr) / 2, 2.4).normalize(), Y = new THREE.Vector3().crossVectors(Z, X).normalize(); X.crossVectors(Y, Z);
+  M.multiply(new THREE.Matrix4().makeBasis(X, Y, Z)); M.elements[13] += (vl + vr + hl + hr) / 4;
 };
 const bande = k => () => { const g = new Geo(), r = g.uv(k), m = r[0] + (r[2] - r[0]) * (k === 'bandeB' ? 0.42 : 0.03), e = [m, r[1] + 0.022, m + 0.002, r[1] + 0.03]; for (const s of [1, -1]) { const z = 0.04 * s, q = (y0, y1, uv) => s > 0 ? g.quad([0, y0, z], [1, y0, z], [1, y1, z], [0, y1, z], k, 1, uv) : g.quad([1, y0, z], [0, y0, z], [0, y1, z], [1, y1, z], k, 1, uv); q(0.42, 1.05); q(-0.4, 0.42, e); } g.quad([0, 1.05, 0.04], [1, 1.05, 0.04], [1, 1.05, -0.04], [0, 1.05, -0.04], 'weiss'); g.box(-0.012, -0.4, -0.07, 0.012, 1.10, 0.07, 'metall'); return g.build(); };
 const WALLG = {
@@ -232,7 +283,7 @@ export class World {
   constructor(st, texCache) {
     this.st = st; this.group = new THREE.Group(); this.meshes = []; this.inst = new Map(); this.debris = []; this.time = 0;
     this.licht();
-    this.initTex(texCache); this.weather = new Weather(st, st.wxKind || 'klar'); this.buildSky(); this.buildTerrain(); this.buildStrip(); this.buildProps(); this.buildWalls(); this.buildWires(); if (st.geo) nickHaeuser(this); this.buildWater(); this.buildFx();
+    this.initTex(texCache); this.weather = new Weather(st, st.wxKind || 'klar'); this.buildSky(); this.buildTerrain(); this.buildStrip(); this.buildProps(); this.buildWalls(); this.buildWires(); if (st.geo) nickHaeuser(this); if (st.nick?.pan) bergwelt(this); this.buildKontakt(); this.buildWater(); this.buildFx();
   }
   licht() {
     const st = this.st, L = (this.L = LIGHT[st.def.tod]), sd = st.tod.sun, sl = Math.hypot(...sd);
@@ -250,7 +301,7 @@ export class World {
     const G = { wald: [0x5c7c44, 0x4d703c, 0x708a52, 0x7e8c5c], sued: [0x949a6e, 0x80895a, 0xaaa884, 0x6d7a50], moor: [0x68764e, 0x566742, 0x7a7c5c, 0x5a5648], schnee: [0xe9f0f8, 0xdde7f2, 0xf5f9fd, 0xcfdcea], bayern: [0x687740, 0x577039, 0x7c8d4d, 0x859646] }[th];
     const F = { wald: [0x5f5e4a, 0x4e6040, 0x6b6450, 0x454a36], sued: [0x968c74, 0x807a5e, 0xa89c86, 0x68644e], moor: [0x5e5848, 0x4b473a, 0x6e6654, 0x3e3a30], schnee: [0xdce6f0, 0xeef3f9, 0xc9d6e4, 0x9a948c], bayern: [0x5a4b30, 0x4a4526, 0x675a36, 0x434530] }[th];
     this.tx = { g: get('g' + th, () => th === 'schnee' ? T.floorTex([...G, 0xc2d0e0], 5) : T.grassTex(G, 3)), f: get('f' + th, () => T.floorTex(F, 7)), r: get('r' + th, () => T.rockTex({ wald: 0x86847b, sued: 0xa89c8a, moor: 0x73746a, schnee: 0x8f97a3 , bayern: 11050122  }[th], 9)) };
-    this.road = [get('s' + this.st.rally.surf, () => T.roadTex(this.st.rally.surf, 21)), this.st.geo
+    const kg = this.st.nick?.kalk || this.st.nick?.kies ? 'kalk' : this.st.rally.surf; this.road = [get('s' + kg, () => T.roadTex(kg, 21)), this.st.geo
             ? get("sasphaltL", () => roadTex("asphaltL", 22))
             : get('s' + (this.st.rally.alt || this.st.rally.surf), () => T.roadTex(this.st.rally.alt || this.st.rally.surf, 22))];
     if (this.st.geo) this.ortho = () => ({ ortho: this.st.nick.tex(), wmap: get('wasser', () => T.waterTex()), road3: get('spflaster', () => roadTex('pflaster', 23)) });
@@ -261,22 +312,22 @@ export class World {
     this.puff = get('puff', () => T.puffTex());
   }
   buildSky() {
-    const st = this.st, s = T.skyCanvas(st.theme, st.def.tod, st.def.seed % 91 + 3), t = T.toTex(s.c, { clampT: 1, nomip: 1 }); const s2 = T.skyCanvas(st.theme, st.theme === 'schnee' && !st.tod.night ? 'dichtS' : this.L.sky, st.def.seed % 77 + 5), t2 = T.toTex(s2.c, { clampT: 1, nomip: 1 }); this.sky1 = { t, s }; this.sky2 = { t: t2, s: s2 }; this.skyU = { over: { value: 0 }, flash: { value: 0 }, off: { value: 0 }, mist: { value: 0 } }; this.skyInfo = s; U.uSky.value = t; U.uFogC.value.set(...s.hor);
+    const st = this.st, s = T.skyCanvas(st.theme, st.def.tod, st.def.seed % 91 + 3, st.nick?.pan), t = T.toTex(s.c, { clampT: 1, nomip: 1 }); const s2 = T.skyCanvas(st.theme, st.theme === 'schnee' && !st.tod.night ? 'dichtS' : this.L.sky, st.def.seed % 77 + 5, st.nick?.pan), t2 = T.toTex(s2.c, { clampT: 1, nomip: 1 }); this.sky1 = { t, s }; this.sky2 = { t: t2, s: s2 }; this.skyU = { over: { value: 0 }, flash: { value: 0 }, off: { value: 0 }, mist: { value: 0 } }; this.skyInfo = s; U.uSky.value = U.uSkyA.value = t; U.uSkyB.value = t2; U.uSkyK.value.z = 1; U.uFogC.value.set(...s.hor);
     const N = 32, E = [-0.5, -0.03, 0.0, 0.10, 0.2, 0.34, 0.5, 0.75, 1.05, 1.57], p = [], u = [], ix = [];
     E.forEach((e, j) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; p.push(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); u.push(i / N * 2, clamp(e / 1.1, 0.004, 0.996)); } }); for (let j = 0; j < E.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
     const m = new THREE.ShaderMaterial({ uniforms: { map: { value: t }, map2: { value: t2 }, uOver: this.skyU.over, uFlash: this.skyU.flash, uOff: this.skyU.off, uMist: this.skyU.mist, uFogC: U.uFogC, uSun: U.uSun, uSunC: U.uSunC }, side: THREE.DoubleSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position; vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*100.0,1.0); gl_Position=q; }', fragmentShader: 'varying vec2 vUv; varying vec3 vP; uniform sampler2D map,map2; uniform vec3 uFogC,uSun,uSunC; uniform float uOver,uFlash,uOff,uMist; void main(){ vec4 hi=texture2D(map2,vUv+vec2(uOff*smoothstep(0.12,0.4,vUv.y),0.0)); vec3 c=mix(texture2D(map,vUv).rgb,hi.rgb,smoothstep(0.0,1.0,uOver*1.6-0.6*(1.0-hi.g))*step(0.01,uOver)); c+=uFlash*vec3(0.42,0.46,0.56)*(0.4+hi.r); vec3 d=normalize(vP); c=mix(uFogC,c,smoothstep(-0.17,0.07,d.y)*(1.0-uMist*(1.0-0.75*smoothstep(0.12,0.75,d.y)))); float s=max(dot(d,uSun),0.0); float k=smoothstep(0.35,0.7,max(uSunC.r,uSunC.g)); c+=k*uSunC*(pow(s,900.0)*1.6+pow(s,60.0)*0.35+pow(s,8.0)*0.14); gl_FragColor=vec4(c,1.0); }' });
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = -10; this.group.add(me); this.sky = me;
   }
-  mixAt(x, z, ny) { if (this.st.geo) return [this.st.nick.wald(x, z) * 0.92, this.st.nick.hof(x, z)]; 
+  mixAt(x, z, ny) { if (this.st.nick?.berg) return [0, felsAn(vnoise(x / 9, z / 9, 5) * 0.6 + vnoise(x / 31, z / 31, 15) * 0.4, ny)]; if (this.st.geo) return [this.st.nick.wald(x, z) * 0.92, this.st.nick.hof(x, z)]; 
     const st = this.st, th = st.theme, f = st.forest(x, z), n = vnoise(x / 14, z / 14, 5), m = vnoise(x / 47, z / 47, 15);
     return [th === 'schnee' ? sat(n * 1.4 - 0.7) * 0.6 : sat(f * 0.85 + (n - 0.55) * 1.3 - 0.25 + (m - 0.5) * 0.5), smooth(th === 'sued' ? 0.86 : 0.80, th === 'sued' ? 0.70 : 0.62, ny + (n - 0.5) * 0.12) * (th === 'schnee' ? 0.8 : 1)];
   }
-  tint(x, z) { if (this.st.geo) return [...this.st.nick.uv(x, z), this.st.nick.fluss && this.st.nick.klasse(x, z) === 9 ? 2 : 1];  const a = vnoise(x / 23, z / 23, 61), b = vnoise(x / 90, z / 90, 62); const k = 0.84 + 0.26 * a, s = this.st.theme === 'schnee' ? 0.25 : 1; return [lerp(1, k * (0.94 + 0.16 * b), s), lerp(1, k, s), lerp(1, k * (0.90 + 0.10 * (1 - b)), s)]; }
+  tint(x, z) { if (this.st.geo) return [...this.st.nick.uv(x, z), this.st.nass(x, z) ? 2 : 1];  const a = vnoise(x / 23, z / 23, 61), b = vnoise(x / 90, z / 90, 62); const k = 0.84 + 0.26 * a, s = this.st.theme === 'schnee' ? 0.25 : 1; return [lerp(1, k * (0.94 + 0.16 * b), s), lerp(1, k, s), lerp(1, k * (0.90 + 0.10 * (1 - b)), s)]; }
   buildTerrain() {
     const st = this.st, { nx, nz, cell: C, T: H, D, keep } = st, N = nx * nz, Y = this.rY = new Float32Array(N), br = st.br, W = st.tief;
     for (let q = 0; q < N; q++) { const d = D[q]; if (W && W[q]) Y[q] = H[q] + W[q]; else if (d < 14 && !br?.[st.I[q]]) { const i = st.I[q], u = smooth(st.hw[i] + 2.6, st.hw[i] + 6.8, d); Y[q] = lerp(Math.min(H[q], st.y[i]) - 0.7, H[q], u); } else Y[q] = H[q]; }
-    const B = 16, m = mat(st.geo ? ["TERRAIN", "ORTHO", ...(st.schnee ? ['SCHNEE'] : [])] : ["TERRAIN"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r , ...(st.geo ? this.ortho() : {}) }); this.terrMat = m;
+    const B = 16, m = mat(st.geo ? ["TERRAIN", "ORTHO", ...boden(st)] : ["TERRAIN"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r , ...(st.geo ? this.ortho() : {}) }); this.terrMat = m;
     for (let bz = 0; bz < nz - 1; bz += B) for (let bx = 0; bx < nx - 1; bx += B) {
       const w = Math.min(B, nx - 1 - bx), h = Math.min(B, nz - 1 - bz); let any = false; for (let j = 0; j <= h && !any; j += 4) for (let i = 0; i <= w; i += 4) if (keep[(bz + j) * nx + bx + i]) { any = true; break; } if (!any) continue;
       const nv = (w + 1) * (h + 1), p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), mx = new Float32Array(nv * 3), ix = [];
@@ -292,7 +343,7 @@ export class World {
   }
   addMesh(me) { if (me.isInstancedMesh) me.computeBoundingSphere(); else me.geometry.computeBoundingSphere(); const s = me.isInstancedMesh ? me.boundingSphere : me.geometry.boundingSphere; me.userData.c = s.center.clone(); me.userData.r = s.radius; me.matrixAutoUpdate = false; this.group.add(me); this.meshes.push(me); }
   buildStrip() {
-    const st = this.st, m = mat(st.geo ? ["TERRAIN", "ROAD", "ORTHO", ...(st.schnee ? ['SCHNEE'] : [])] : ["TERRAIN", "ROAD"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r, road1: this.road[0], road2: this.road[1] , ...(st.geo ? this.ortho() : {}) }, { po: -1 }), CH = 96, n = st.n;
+    const st = this.st, m = mat(st.geo ? ["TERRAIN", "ROAD", "ORTHO", ...boden(st)] : ["TERRAIN", "ROAD"], { map: this.tx.g, mapB: this.tx.f, mapC: this.tx.r, road1: this.road[0], road2: this.road[1] , ...(st.geo ? this.ortho() : {}) }, { po: -1 }), CH = 96, n = st.n;
     const off = hw => [-hw - 7, -hw - 5, -hw - 3.6, -hw - 2.4, -hw - 1.5, -hw - 0.8, -hw - 0.3, -hw * 0.98, -hw * 0.6, -hw * 0.25, hw * 0.1, hw * 0.45, hw * 0.75, hw * 0.98, hw + 0.3, hw + 0.8, hw + 1.5, hw + 2.4, hw + 3.6, hw + 5, hw + 7], W = 21;
     for (let s0 = 2; s0 < n - 3; s0 += CH) {
       const s1 = Math.min(n - 3, s0 + CH), rows = []; for (let i = s0; i < s1; i += 2) rows.push(i); rows.push(s1); const nv = rows.length * W, p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), mx = new Float32Array(nv * 3), ru = new Float32Array(nv * 3), ix = [], P = {};
@@ -316,10 +367,10 @@ export class World {
   }
   /* Umland: Geländestücke und Bewuchs entstehen rund um die Kamera, beliebig weit */
   farTile(ia, ib) {
-    const st = this.st, C = st.cell, B = 32, W = B + 1, { nx, nz, keep } = st, drawn = (a, b) => { if (a < 0 || b < 0 || a >= nx - 1 || b >= nz - 1) return false; const q = b * nx + a; return !!(keep[q] || keep[q + 1] || keep[q + nx]); };
+    const st = this.st, C = st.cell, B = 32, W = B + 1, { nx, nz, keep } = st, W0 = st.tief, hoch = (a, b) => st.node(a, b) + (W0 && a >= 0 && b >= 0 && a < nx && b < nz ? W0[b * nx + a] : 0), drawn = (a, b) => { if (a < 0 || b < 0 || a >= nx - 1 || b >= nz - 1) return false; const q = b * nx + a; return !!(keep[q] || keep[q + 1] || keep[q + nx]); };
     const ix = []; for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) if (!drawn(ia * B + i, ib * B + j)) { const a = j * W + i, c = a + W; ix.push(a, c, a + 1, a + 1, c, c + 1); } if (!ix.length) return null;
     const nv = W * W, p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), mx = new Float32Array(nv * 3);
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i, a = ia * B + i, b = ib * B + j, x = st.gx0 + a * C, z = st.gz0 + b * C, gx = (st.node(a + 1, b) - st.node(a - 1, b)) / (2 * C), gz = (st.node(a, b + 1) - st.node(a, b - 1)) / (2 * C), l = 1 / Math.hypot(gx, 1, gz); p[k * 3] = x; p[k * 3 + 1] = st.node(a, b); p[k * 3 + 2] = z; nn[k * 3] = -gx * l; nn[k * 3 + 1] = l; nn[k * 3 + 2] = -gz * l; uv[k * 2] = x / 7; uv[k * 2 + 1] = z / 7; const t = this.tint(x, z), m = this.mixAt(x, z, l); col.set(t, k * 3); mx[k * 3] = m[0]; mx[k * 3 + 1] = m[1]; mx[k * 3 + 2] = a >= 0 && b >= 0 && a < nx && b < nz ? Math.min(0.55, st.shade[b * nx + a] * 0.85) : 0; }
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i, a = ia * B + i, b = ib * B + j, x = st.gx0 + a * C, z = st.gz0 + b * C, gx = (hoch(a + 1, b) - hoch(a - 1, b)) / (2 * C), gz = (hoch(a, b + 1) - hoch(a, b - 1)) / (2 * C), l = 1 / Math.hypot(gx, 1, gz); p[k * 3] = x; p[k * 3 + 1] = hoch(a, b); p[k * 3 + 2] = z; nn[k * 3] = -gx * l; nn[k * 3 + 1] = l; nn[k * 3 + 2] = -gz * l; uv[k * 2] = x / 7; uv[k * 2 + 1] = z / 7; const t = this.tint(x, z), m = this.mixAt(x, z, l); col.set(t, k * 3); mx[k * 3] = m[0]; mx[k * 3 + 1] = m[1]; mx[k * 3 + 2] = a >= 0 && b >= 0 && a < nx && b < nz ? Math.min(0.55, st.shade[b * nx + a] * 0.85) : 0; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('mixw', new THREE.BufferAttribute(mx, 3)); g.setIndex(ix); const me = new THREE.Mesh(g, this.terrMat); this.addMesh(me); return me;
   }
   farWald(ia, ib) {
@@ -334,7 +385,7 @@ export class World {
       for (let j = 0; j < N; j++) {
         const x = x0 + (i + R.range(0.15, 0.85)) * w,
           z = z0 + (j + R.range(0.15, 0.85)) * w;
-        if (!this.st.nick.wald(x, z) || st.distAt(x, z) < 58 || this.st.nick.sperrt(st, x, z, 17)) continue;
+        if (!this.st.nick.wald(x, z) || st.distAt(x, z) < 58 || this.st.nick.sperrt(st, x, z, 17) || imHaus(st, x, z, 8)) continue;
         const e = [
           [14, 0],
           [-14, 0],
@@ -359,6 +410,7 @@ export class World {
         (o, M, c) => {
           q.setFromAxisAngle(up, o.ry);
           M.compose(pos.set(o.x, o.y, o.z), q, sc.set(o.s, o.s * o.q, o.s));
+          reihe(st, M, 20);
           const k = 0.84 + 0.2 * o.v;
           c.setRGB(k, k, k);
         },
@@ -370,19 +422,19 @@ export class World {
   } 
   farPlants(ia, ib) {
     const st = this.st, S = 128, th = st.theme, R = rng((ia * 73856093 ^ ib * 19349663 ^ st.def.seed) >>> 0), x0 = st.gx0 + ia * S, z0 = st.gz0 + ib * S, L = {}, cols = [], K = { wald: ['fichte', 'kiefer', 'birke'], sued: ['zypresse', 'olive', 'pinie'], moor: ['kiefer', 'eiche', 'birke'], schnee: ['fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'eiche', 'birke'] }[th], wx = t => (st.schnee ? schneeArt(t) : t);
-    const put = (ty, x, z, s, v) => { const y = st.gridT(x, z); if (y < st.water + 0.3) return; const o = { type: ty, x, y, z, s, v, ry: R() * 3.1, far: 1 }; (L[ty] = L[ty] || []).push(o); const r = st.CR[ty] ? st.CR[ty] * s : ty === 'fels' && s > 0.5 ? 0.62 * s : 0; if (r) { const c = ty === 'fels' ? { t: 'c', r, h: 0.75 * s, hard: 1, m: 1100 * s * s * s, rock: 1 } : { t: 'c', r, h: 6, hard: 1, m: Infinity }; Object.assign(c, { x, y, z, p: o }); st.addCol(c); cols.push(c); } };
+    const put = (ty, x, z, s, v) => { const y = st.gridT(x, z); if (y < st.water + 0.3 || (st.geo && imHaus(st, x, z, 0.8))) return; const o = { type: ty, x, y, z, s, v, ry: R() * 3.1, far: 1 }; (L[ty] = L[ty] || []).push(o); const r = st.CR[ty] ? st.CR[ty] * s : ty === 'fels' && s > 0.5 ? 0.62 * s : 0; if (r) { const c = ty === 'fels' ? { t: 'c', r, h: 0.75 * s, hard: 1, m: 1100 * s * s * s, rock: 1 } : { t: 'c', r, h: 6, hard: 1, m: Infinity }; Object.assign(c, { x, y, z, p: o }); st.addCol(c); cols.push(c); } };
     const out = (x, z) => st.distAt(x, z) > 62, k0 = K[Math.floor(R() * 3)], k1 = K[Math.floor(R() * 3)]; let near = [];
     for (let i = 0; i < (st.geo ? 260 : 95); i++) { const x = x0 + R() * S, z = z0 + R() * S, a = R(), s = R.range(0.72, 1.3), v = R(), F = st.forest(x, z); if (a > (st.geo ? 0 : 0.1) + F * 0.80 || !out(x, z) || near.some(q => Math.hypot(q[0] - x, q[1] - z) < 3.4)) continue; near.push([x, z]); put( st.geo
-              ? wx(this.st.nick.klasse(x, z) === 2 ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde")
+              ? wx(this.st.nick.klasse(x, z) === 2 || (st.nick.pan && R() < 0.8) ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde")
               : vnoise(x / 60, z / 60, 91) + R() * 0.3 > 0.62 ? k1 : k0, x, z, s, v , ); }
     for (let b of st.fern?.get(ia + "," + ib) || []) {
         let [ty, s] = nickArt(b, st.schnee);
         put(ty, b.x, b.z, s, R());
       }
-      for (let  i = 0; i < 46; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z))) put(th === 'schnee' ? 'buschS' : 'busch', x, z, R.range(0.6, 1.3), R()); } if (th !== 'schnee') for (let i = 0; i < 90; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z) || this.st.nick.klasse(x, z) === 1)) put('gras', x, z, R.range(0.7, 1.4), R()); }
-    for (let i = 0; i < ( st.geo ? 0 : th === 'sued' ? 14 : 5); i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z)) put('fels', x, z, R.range(0.4, 1.5), R()); }
+      for (let  i = 0; i < 46; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z))) put(th === 'schnee' ? 'buschS' : 'busch', x, z, R.range(0.6, 1.3), R()); } if (th !== 'schnee' && !st.nick?.kalk) for (let i = 0; i < 90; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z) || this.st.nick.klasse(x, z) === 1)) put('gras', x, z, R.range(0.7, 1.4), R()); }
+    for (let i = 0; i < ( st.geo ? (st.nick.kalk ? 12 : 0) : th === 'sued' ? 14 : 5); i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z)) put('fels', x, z, R.range(0.4, 1.5), R()); }
     const n0 = this.meshes.length, q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), sc = new THREE.Vector3(), V = this.vg || (this.vg = {});
-    for (const ty in L) { const v = (ia + ib) & 1, fe = ty === 'fels', G = V[ty + v] || (V[ty + v] = fe ? { g: rockGeo(5 + v * 3), m: this.atMat } : { g: crossed(...PLANT[ty], ty === 'gras' ? 1 : 2, PLANT[ty][1] < 2 ? 0.08 : 0.25), m: mat(['PLANT', 'CUT'], { map: this.plants[ty][v] }, { side: THREE.DoubleSide }) }); this.instance(L[ty], G.g, G.m, (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y - (fe ? 0.08 : 0), o.z), q, sc.set(o.s, o.s * (fe ? 1 : 0.9 + 0.2 * o.v), o.s)); const k = 0.86 + 0.24 * ((o.v * 7.3) % 1); c.setRGB(k, k, k); }, 1e7, null, st.geo ? { gras: 130, farn: 130, busch: 260 }[ty] : 0); }
+    for (const ty in L) { const v = (ia + ib) & 1, fe = ty === 'fels', G = V[ty + v] || (V[ty + v] = fe ? { g: rockGeo(5 + v * 3), m: this.atMat } : { g: crossed(...PLANT[ty], ty === 'gras' ? 1 : 2, PLANT[ty][1] < 2 ? 0.08 : 0.25), m: mat(['PLANT', 'CUT'], { map: this.plants[ty][v] }, { side: THREE.DoubleSide }) }); this.instance(L[ty], G.g, G.m, (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y - (fe ? 0.08 : 0), o.z), q, sc.set(o.s, o.s * (fe ? 1 : 0.9 + 0.2 * o.v), o.s)); if (PLANT[ty]?.[1] < 2) neigen(M, hang(st, o.x, o.z, 0.7)); const k = 0.86 + 0.24 * ((o.v * 7.3) % 1); c.setRGB(k, k, k); }, 1e7, null, st.geo ? { gras: 130, farn: 130, busch: 260 }[ty] : 0); }
     const ms = this.meshes.slice(n0); for (const l of Object.values(L)) for (const o of l) this.inst.delete(o); return { ms, cols };
   }
   dropMesh(m, geo) { const i = this.meshes.indexOf(m); if (i >= 0) this.meshes.splice(i, 1); this.group.remove(m); if (geo) m.geometry.dispose(); else m.dispose(); }
@@ -412,19 +464,34 @@ export class World {
     const std = (sx = 1, sy = 1) => (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y, o.z), q, sc.set(o.s * sx, o.s * sy, o.s * sx)); const l = this.lum(o.x, o.z); c.setRGB(l, l, l); };
     for (const key in by) {
       const [ty, vs] = key.split('|'), v = +vs, l = by[key];
-      if (PLANT[ty]) { const [w, h] = PLANT[ty], small = h < 2; this.instance(l, crossed(w, h, ty === 'gras' ? 1 : 2, small ? 0.08 : 0.25), mat(['PLANT', 'CUT'], { map: this.plants[ty][v] }, { side: THREE.DoubleSide }), (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y, o.z), q, sc.set(o.s, o.s * (0.9 + 0.2 * o.v), o.s)); const k = (small ? this.lum(o.x, o.z) : 1) * (0.86 + 0.24 * ((o.v * 7.3) % 1)); c.setRGB(k * (0.96 + 0.1 * ((o.v * 3.7) % 1)), k, k * 0.97); }, st.geo ? (small ? 128 : 192) : small ? 72 : 128, null, st.geo && small ? (ty === 'gras' || ty === 'farn' ? 130 : 260) : 0); }
-      else if (ty === 'gruppe') this.instance(l, crossed(24, 12, 1, 0.6), mat(['PLANT', 'CUT'], { map: this.plants.gruppe[v] }, { side: THREE.DoubleSide }), std(), 160);
+      if (PLANT[ty]) { const [w, h] = PLANT[ty], small = h < 2; this.instance(l, crossed(w, h, ty === 'gras' ? 1 : 2, small ? 0.08 : 0.25), mat(['PLANT', 'CUT'], { map: this.plants[ty][v] }, { side: THREE.DoubleSide }), (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y, o.z), q, sc.set(o.s, o.s * (0.9 + 0.2 * o.v), o.s)); if (small) neigen(M, hang(st, o.x, o.z, 0.5)); const k = (small ? this.lum(o.x, o.z) : 1) * (0.86 + 0.24 * ((o.v * 7.3) % 1)); c.setRGB(k * (0.96 + 0.1 * ((o.v * 3.7) % 1)), k, k * 0.97); }, st.geo ? (small ? 128 : 192) : small ? 72 : 128, null, st.geo && small ? (ty === 'gras' || ty === 'farn' ? 130 : 260) : 0); }
+      else if (ty === 'gruppe') this.instance(l, crossed(24, 12, 1, 0.6), mat(['PLANT', 'CUT'], { map: this.plants.gruppe[v] }, { side: THREE.DoubleSide }), (o, M, c) => { std()(o, M, c); reihe(st, M, 24, 1); }, 160);
       else if (ty === 'fan') this.instance(l, fanGeo(), mat(['PLANT', 'CUT', 'FAN'], { map: this.fanT }), std(), 128, (g, a) => g.setAttribute('phase', new THREE.InstancedBufferAttribute(new Float32Array(a.map(o => o.v)), 1)));
       else if (ty === 'haus') this.instance(l, houseGeo(st.theme, v), am, std());
-      else if (ty === 'fels') this.instance(l, rockGeo(5 + v * 3), am, (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y - 0.08, o.z), q, sc.setScalar(o.s)); const k = this.lum(o.x, o.z); c.setRGB(k, k, k); });
+      else if (ty === 'fels') this.instance(l, rockGeo(5 + v * 3), am, (o, M, c) => { q.setFromAxisAngle(up, o.ry); M.compose(pos.set(o.x, o.y - 0.08, o.z), q, sc.setScalar(o.s)); const k = this.lum(o.x, o.z), h = st.nick?.kalk ? 1.07 : 1; c.setRGB(k * h, k * h * h, k * h * h * h); });
       else if (ty === 'gate') { const p = l[0], hw = st.hw[p.i] + 1.5, g = new Geo(); for (const s of [1, -1]) { g.box(s * hw - 0.22, -0.5, -0.22, s * hw + 0.22, 4.3, 0.22, 'band'); g.box(s * hw - 0.4, -0.3, -0.4, s * hw + 0.4, 0.3, 0.4, 'heu'); } const k = v ? 'ziel' : 'start'; g.quad([hw, 4.2, -0.2], [-hw, 4.2, -0.2], [-hw, 5.2, -0.2], [hw, 5.2, -0.2], k); g.quad([-hw, 4.2, 0.2], [hw, 4.2, 0.2], [hw, 5.2, 0.2], [-hw, 5.2, 0.2], k); g.quad([-hw, 4.2, -0.2], [hw, 4.2, -0.2], [hw, 4.2, 0.2], [-hw, 4.2, 0.2], 'dunkel'); g.quad([-hw, 5.2, 0.2], [hw, 5.2, 0.2], [hw, 5.2, -0.2], [-hw, 5.2, -0.2], 'weiss'); this.instance(l, g.build(), am, std()); }
-      else if (GEOS[ty]) this.instance(l, GEOS[ty](v), ty === "van" && VANS.tex ? (this.vanMat ??= mat([], { map: VANS.tex })) :  am, (o, M, c) => { std()(o, M, c); if (ty === 'mast') M.multiply(new THREE.Matrix4().makeRotationY(0)); });
+      else if (ty === 'tent') for (const p of l) this.instance([p], zeltGeo(st, p), am, std());
+      else if (ty === 'van') this.instance(l, vanGeo(v), VANS.tex ? (this.vanMat ??= mat([], { map: VANS.tex })) : am, (o, M, c) => { std()(o, M, c); stellen(st, o, M); });
+      else if (GEOS[ty]) this.instance(l, GEOS[ty](v), am, std());
     }
   }
   buildWalls() {
     if (this.st.geo) nickBruecken(this);
     const by = {}; for (const w of this.st.walls) { w.x = (w.ax + w.bx) / 2; w.z = (w.az + w.bz) / 2; (by[w.kind] = by[w.kind] || []).push(w); }
-    for (const k in by) this.instance(by[k], WALLG[k](), this.atMat, (w, M, c) => { const dx = w.bx - w.ax, dy = w.by - w.ay, dz = w.bz - w.az, l = Math.hypot(dx, dz) || 1; const s = w.d > 0 ? 1 : -1; /* Schauseite zur Fahrbahn */ if (s > 0) M.set(dx, 0, -dz / l, w.ax, dy, 1, 0, w.ay, dz, 0, dx / l, w.az, 0, 0, 0, 1); else M.set(-dx, 0, dz / l, w.bx, -dy, 1, 0, w.by, -dz, 0, -dx / l, w.bz, 0, 0, 0, 1); const q = this.lum(w.x, w.z); c.setRGB(q, q, q); });
+    for (const k in by) this.instance(by[k], k === 'netz' ? netzGeo() : WALLG[k](), k === 'netz' ? netzMat() : this.atMat, (w, M, c) => { const dx = w.bx - w.ax, dy = w.by - w.ay, dz = w.bz - w.az, l = Math.hypot(dx, dz) || 1; const s = w.d > 0 ? 1 : -1; /* Schauseite zur Fahrbahn */ if (s > 0) M.set(dx, 0, -dz / l, w.ax, dy, 1, 0, w.ay, dz, 0, dx / l, w.az, 0, 0, 0, 1); else M.set(-dx, 0, dz / l, w.bx, -dy, 1, 0, w.by, -dz, 0, -dx / l, w.bz, 0, 0, 0, 1); const q = this.lum(w.x, w.z); c.setRGB(q, q, q); });
+  }
+  /* Dunkler Saum am Boden, wo Autos, Zelte und Hauswände stehen */
+  buildKontakt() {
+    const st = this.st, E = {}, m = new THREE.ShaderMaterial({ uniforms: { ...U }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'attribute float al; varying float vA; varying vec3 vW; void main(){ vA=al; vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }', fragmentShader: 'varying float vA; varying vec3 vW; uniform vec2 uFog; void main(){ gl_FragColor=vec4(0.02,0.02,0.03,vA*(1.0-smoothstep(uFog.x*0.6,uFog.x+(uFog.y-uFog.x)*0.35,distance(vW,cameraPosition)))); }' });
+    const netz = (x, z) => (E[Math.floor(x / 160) + ',' + Math.floor(z / 160)] ??= { p: [], a: [], i: [] }), pkt = (e, x, z, a) => { e.p.push(x, st.height(x, z, -1) + 0.035, z); e.a.push(a); return e.a.length - 1; };
+    const fleck = (p, b, l, k, r) => { const e = netz(p.x, p.z), NX = 7, NZ = 9, q = []; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const u = (i / (NX - 1) - 0.5) * 2, v = (j / (NZ - 1) - 0.5) * 2, a = u * b, c = v * l; q.push(pkt(e, p.x + a * Math.cos(p.ry) + c * Math.sin(p.ry), p.z - a * Math.sin(p.ry) + c * Math.cos(p.ry), k * (1 - smooth(1 - r / b, 1, Math.abs(u))) * (1 - smooth(1 - r / l, 1, Math.abs(v))))); if (i && j) { const t = q.length - 1; e.i.push(t - NX - 1, t - 1, t - NX, t - NX, t - 1, t); } } const o = e.a.length - NX * NZ; for (let i = e.i.length - (NX - 1) * (NZ - 1) * 6; i < e.i.length; i++) e.i[i] += o; };
+    for (const p of st.props) if (p.type === 'van') fleck(p, 1.35, 2.75, 0.62, 0.65); else if (p.type === 'tent') fleck(p, 2.7, 3.1, 0.34, 0.9);
+    for (const [A, B, N] of this.kontakt || []) {
+      const l = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.max(1, Math.round(l / 4)), e = netz(A[0], A[2]), mx = (A[0] + B[0]) / 2, mz = (A[2] + B[2]) / 2, s = imHaus(st, mx + N[0] * 0.7, mz + N[2] * 0.7, 0) ? -1 : 1; if (s < 0 && imHaus(st, mx - N[0] * 0.7, mz - N[2] * 0.7, 0)) continue;
+      let v; for (let i = 0; i <= n; i++) { const x = lerp(A[0], B[0], i / n), z = lerp(A[2], B[2], i / n), q = [[-0.05, 0.5], [0.35, 0.3], [1.3, 0]].map(([d, a]) => pkt(e, x + N[0] * s * d, z + N[2] * s * d, a)); if (v) for (const j of [0, 1]) e.i.push(v[j], v[j + 1], q[j], q[j], v[j + 1], q[j + 1]); v = q; }
+    }
+    this.kontakt = null; m.side = THREE.DoubleSide;
+    for (const e of Object.values(E)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(e.p, 3)); g.setAttribute('al', new THREE.Float32BufferAttribute(e.a, 1)); g.setIndex(e.i); const me = new THREE.Mesh(g, m); me.renderOrder = 1; me.userData.weit = 330; this.addMesh(me); }
   }
   buildWires() {
     const p = []; for (const [a, b] of this.st.poles) for (const o of [-0.85, 0, 0.85]) { const A = [a.x + Math.cos(a.ry) * o, a.y + 7.7, a.z - Math.sin(a.ry) * o], B = [b.x + Math.cos(b.ry) * o, b.y + 7.7, b.z - Math.sin(b.ry) * o]; let L = A; for (let k = 1; k <= 6; k++) { const t = k / 6, q = [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - 4 * t * (1 - t) * 0.8, lerp(A[2], B[2], t)]; p.push(...L, ...q); L = q; } }
@@ -433,6 +500,7 @@ export class World {
   buildWater() {
     const st = this.st, tex = T.waterTex(), m = new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: tex } }, transparent: true, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vW; uniform sampler2D map,uSky; uniform float uTime; uniform vec3 uAmb; ${GL_LIGHT} ${GL_FOG} void main(){ vec2 n=texture2D(map,vW.xz*0.09+vec2(uTime*0.02,uTime*0.013)).rg+texture2D(map,vW.xz*0.13-vec2(uTime*0.017,0.0)).rg-0.75; vec3 v=normalize(vW-cameraPosition); vec3 r=vec3(v.x+n.x*0.25,abs(v.y),v.z+n.y*0.25); float az=atan(r.x,r.z)/3.14159; vec3 sk=texture2D(uSky,vec2(az,clamp(asin(clamp(normalize(r).y,0.0,1.0))/1.1,0.01,0.98))).rgb; float f=0.25+0.70*pow(1.0-abs(v.y),3.0); vec3 c=mix(vec3(0.16,0.20,0.19)*(uAmb*1.4),sk,f)+lamps(vW)*0.12; gl_FragColor=vec4(fogIt(c,vW,cameraPosition),0.90); }` });
     if (st.water > -1e3) { const w = st.nx * 4 + 900, h = st.nz * 4 + 900, me = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), m); me.position.set(st.gx0 + st.nx * 2, st.water, st.gz0 + st.nz * 2); me.updateMatrix(); me.matrixAutoUpdate = false; me.frustumCulled = false; this.group.add(me); this.lake = me; }
+    if (st.geo && st.nick.see) { const { box: [a, b, c, d], y } = st.nick.see, me = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c).rotateX(-Math.PI / 2), m); me.position.set((a + b) / 2, y, (c + d) / 2); me.updateMatrix(); me.matrixAutoUpdate = false; this.group.add(me); }
     for (const f of st.fords) { const g = new THREE.PlaneGeometry(26, f.half * 2 + 3, 1, 1).rotateX(-Math.PI / 2), me = new THREE.Mesh(g, m); me.position.set(st.x[f.s], f.y, st.z[f.s]); me.rotation.y = st.h[f.s]; me.updateMatrix(); this.group.add(me); }
   }
   buildFx() {
@@ -460,7 +528,7 @@ export class World {
   /* überträgt das Wetter auf Licht, Himmel, Sicht und Straße */
   applyWeather(dt, cam, camVel, car) {
     const W = this.weather, s = W.s, L = this.L, c = sat(s.cloud), n = this.st.tod.night; W.update(dt); const sk = 1 - 0.93 * smooth(0.15, 0.85, c), fl = W.flash, mixc = (a, b, k) => a + (b - a) * k, dk = 1 - 0.30 * s.storm; U.uSunC.value.set(L.sun[0] * sk, L.sun[1] * sk, L.sun[2] * sk); U.uAmb.value.set(...[0, 1, 2].map(i => mixc(L.amb[i], L.over[i] * dk, c) + fl * [0.55, 0.60, 0.72][i])); U.uGnd.value.set(...[0, 1, 2].map(i => mixc(L.gnd[i], L.over[i] * 0.62 * dk, c) + fl * 0.3)); const h1 = this.sky1.s.hor, h2 = this.sky2.s.hor; U.uFogC.value.set(...[0, 1, 2].map(i => mixc(h1[i], h2[i] * (1 - 0.16 * s.storm), smooth(0.2, 0.9, c)) + fl * 0.22));
-    const f = this.st.tod.fog, wk = (1 - 0.52 * s.rain) * (1 - 0.55 * s.snow), fg = 1 - 0.80 * smooth(0, 1, s.fog); U.uFog.value.set(f[0] * wk * fg * (1 - 0.6 * s.fog), Math.max(58, f[1] * wk * fg)); U.uWet.value = this.st.theme === 'schnee' ? 0 : this.st.wet; const g = W.wx; U.uWind.value.set(g[0], W.gust, g[1]); this.skyU.over.value = smooth(0.12, 0.95, c); this.skyU.flash.value = fl; this.skyU.mist.value = sat(s.fog * 1.25 + s.rain * 0.35 + s.snow * 0.55); this.skyU.off.value += dt * 0.0022 * (0.4 + s.wind * 2); this.skyInfo = c > 0.5 ? this.sky2.s : this.sky1.s; U.uSky.value = c > 0.5 ? this.sky2.t : this.sky1.t;
+    const f = this.st.tod.fog, bg = this.st.nick?.pan, wk = ((1 - 0.52 * s.rain) * (1 - 0.55 * s.snow)) ** (bg ? 3.2 : 1), fg = (1 - 0.80 * smooth(0, 1, s.fog)) ** (bg ? 2.3 : 1); U.uFog.value.set(f[0] * wk * fg * (1 - 0.6 * s.fog), Math.max(58, f[1] * wk * fg)); U.uWet.value = this.st.theme === 'schnee' ? 0 : this.st.wet; const g = W.wx; U.uWind.value.set(g[0], W.gust, g[1]); this.skyU.over.value = smooth(0.12, 0.95, c); this.skyU.flash.value = fl; this.skyU.mist.value = sat(s.fog * 1.25 + s.rain * 0.35 + s.snow * 0.55); U.uSkyK.value.x = this.skyU.over.value; U.uSkyK.value.y = this.skyU.mist.value; this.skyU.off.value += dt * 0.0022 * (0.4 + s.wind * 2); this.skyInfo = c > 0.5 ? this.sky2.s : this.sky1.s; U.uSky.value = c > 0.5 ? this.sky2.t : this.sky1.t;
     const pr = this.isRain ? s.rain : Math.max(s.snow, n ? 0.12 : 0); this.precip.visible = pr > 0.02; this.precip.geometry.setDrawRange(0, Math.floor(this.pK * sat(pr)) * (this.isRain ? 2 : 1)); this.uK.value = pr; const v = this.uFall.value.set(g[0] * (this.isRain ? 4.5 : 9), this.isRain ? -10 - 2 * pr : -1.5 - s.wind, g[1] * (this.isRain ? 4.5 : 9)), t = this.time; if (!this.isRain) { v.x += Math.sin(t * 0.7) * 0.6; v.z += Math.cos(t * 0.5) * 0.6; } this.off.addScaledVector(v, -dt); if (camVel) { this.off.addScaledVector(camVel, dt); this.uVel.value.copy(camVel); } this.uOff.value.copy(this.off);
     if (W.bolt) { if (this.boltS !== W.bolt.seed) { this.boltS = W.bolt.seed; this.drawBolt(W.bolt); } this.boltM.visible = fl > 0.25; } else this.boltM.visible = false;
     this.umKamera(dt, cam);
@@ -495,8 +563,8 @@ export class World {
     this.applyWeather(dt, cam, camVel);
   }
   sichtbar(cam) {
-    const far = U.uFog.value.y + 6, cx = cam.position.x, cz = cam.position.z;
-    for (const m of this.meshes) { const c = m.userData.c, d = Math.hypot(c.x - cx, c.z - cz) - m.userData.r; m.visible = d < (m.userData.weit || far); }
+    const weit = U.uFog.value.y + 6, far = this.st.nick?.pan ? Math.min(weit, 1300) : weit, cx = cam.position.x, cz = cam.position.z;
+    for (const m of this.meshes) { const c = m.userData.c, d = Math.hypot(c.x - cx, c.z - cz) - m.userData.r; m.visible = m.userData.berg ? weit > 760 && d < weit : d < Math.min(m.userData.weit || far, m.userData.weit > 900 ? weit : 1e9); }
   }
   /* zweite Bildhälfte: alles, was an der Kamera hängt, Zeit und Wetter laufen nur einmal */
   sicht2(dt, cam, camVel) {

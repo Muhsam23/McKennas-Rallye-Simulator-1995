@@ -3,6 +3,7 @@ import { RALLIES, SURF, TOD } from './rallies.js';
 import { PROFIL, haftung, mische, passend, wasserkeil } from './reifen.js';
 import { technik } from './technik.js';
 import { karteVon, nickProps, nickBaeume, schneeArt } from './nicklgut.js';
+import { imHaus } from './boden.js';
 
 const RAD = [8.8, 13.5, 21, 33, 52, 85, 140];
 export { RAD };
@@ -74,7 +75,7 @@ function selfClear(p, x = 0) {
 export class Stage {
   constructor(rally, def) {
     this.rally = rally; this.def = def; this.theme = rally.theme; this.tod = TOD[def.tod]; this.wet = 0; this.wx = { rain: 0, snow: 0 };
-    this.surfMain = SURF[rally.surf]; this.surfAlt = rally.alt ? SURF[rally.alt] : this.surfMain; this.surfOff = SURF[rally.off];
+    this.surfMain = SURF[rally.surf]; this.surfAlt = rally.alt ? SURF[rally.alt] : this.surfMain; this.surfOff = SURF[def.off || rally.off];
     let seed = def.seed, path, els; if (rally.geo) {
       this.nick = karteVon(def); this.schnee = rally.theme === 'schnee';
       let g = (this.geo = this.nick.weg(def));
@@ -96,7 +97,7 @@ export class Stage {
   zeit(k) {
     const t = TOD[k];
     this.def = { ...this.def, tod: k };
-    this.tod = !this.geo ? t : { ...t, fog: HANDY ? [t.fog[0], t.fog[1] + 60] : [t.fog[0] * 1.5, 860] };
+    this.tod = !this.geo ? t : { ...t, fog: this.nick.pan ? [t.fog[0] * 7, t.night ? 6000 : 11000] : HANDY ? [t.fog[0], t.fog[1] + 60] : [t.fog[0] * 1.5, 860] };
   }
 
   natural(x, z) { if (this.geo) return this.nick.hoehe(x, z); 
@@ -223,7 +224,7 @@ export class Stage {
     this.far = new Uint8Array(N); const fluss = this.geo && this.nick.fluss;
     for (let b = 0; b < nz; b++) for (let c = 0; c < nx; c++) {
       const q = b * nx + c, X = this.gx0 + c * C, Z = this.gz0 + b * C, N0 = this.natural(X, Z);
-      if (I[q] < 0 || (fluss && this.nick.klasse(X, Z) === 9)) { T[q] = N0; if (I[q] >= 0 && this.br?.[I[q]]) T[q] = Math.min(N0, this.y[I[q]] - 1.2); continue; }
+      if (I[q] < 0 || (fluss && this.nass(X, Z))) { T[q] = N0; if (I[q] >= 0 && this.br?.[I[q]]) T[q] = Math.min(N0, this.y[I[q]] - 1.2); continue; }
       if (this.br?.[I[q]]) { T[q] = D[q] < this.hw[I[q]] + 3 ? Math.min(N0, this.y[I[q]] - 0.6) : N0; continue; }
       const i = I[q], hw = this.hw[i], d = D[q], road = acc[q] / wac[q];
       const sd = (X - this.x[i]) * Math.cos(this.h[i]) - (Z - this.z[i]) * Math.sin(this.h[i]);
@@ -233,7 +234,7 @@ export class Stage {
     /* Flüsse: Grund unter dem Wasserspiegel absenken */
     if (fluss) {
       const w = new Uint8Array(N), W = this.tief = new Float32Array(N);
-      for (let b = 0; b < nz; b++) for (let c = 0; c < nx; c++) w[b * nx + c] = this.nick.klasse(this.gx0 + c * C, this.gz0 + b * C) === 9 ? 1 : 0;
+      for (let b = 0; b < nz; b++) for (let c = 0; c < nx; c++) w[b * nx + c] = this.nass(this.gx0 + c * C, this.gz0 + b * C) ? 1 : 0;
       for (let b = 1; b < nz - 1; b++) for (let c = 1; c < nx - 1; c++) { const q = b * nx + c; let s = 0; for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) s += w[q + j * nx + l]; if (s === 9) { W[q] = 1.7; T[q] -= 1.7; } }
     }
     /* entfernte Zellen ausblenden */
@@ -313,8 +314,11 @@ export class Stage {
   }
   height(x, z, hint = -1) { if (hint < 0 && this.distAt(x, z) > 20) return this.gridT(x, z); const p = { i: 0, t: 0, s: 0, d: 0 }; this.project(x, z, hint, p); return this.heightP(x, z, p); }
 
+  /* offenes Wasser; auf Karten ohne ausgearbeitete Durchlässe nur abseits der Strecke */
+  nass(x, z) { const f = this.nick?.fluss; return !!f && this.nick.klasse(x, z) === 9 && (f === 1 || this.distAt(x, z) > 24); }
   /* Wasserspiegel an einem Punkt, -1e4 ohne Wasser */
   spiegel(x, z) {
+    const s = this.nick?.see; if (s && this.nick.klasse(x, z) === 11) return s.y;
     if (!this.tief) return this.water; const C = this.cell, a = Math.round((x - this.gx0) / C), b = Math.round((z - this.gz0) / C); if (a < 0 || b < 0 || a >= this.nx || b >= this.nz) return -1e4; const q = b * this.nx + a; return this.tief[q] > 0 ? this.T[q] + this.tief[q] : -1e4;
   }
 
@@ -367,7 +371,8 @@ export class Stage {
     const add = (type, i, d, o = {}) => {
       const [x, z] = at(i, d), m = o.m ?? 1.2; if (!clear(x, z, m)) return null;
       const r = o.occ ?? 1; if (!o.force && !free(x, z, r)) return null;
-      const y = this.height(x, z, -1); if (y < this.water + 0.25 && !o.force) return null;
+      if (this.geo && type !== 'gate' && (this.nick.klasse(x, z) === 9 || imHaus(this, x, z, o.haus ?? 0.35))) return null;
+      const y = this.height(x, z, -1); if (y < this.water + 0.25 && !o.force) return null; if (d && this.br?.[clamp(Math.round(i), 0, n - 1)] && y < this.y[clamp(Math.round(i), 0, n - 1)] - 1.2) return null;
       const pr = { type, x, y, z, ry: (o.ry ?? 0) + (o.rel === false ? 0 : this.h[clamp(Math.round(i), 0, n - 1)]), s: o.scale ?? 1, i: Math.round(i), d, v: o.v ?? R(), sx: o.sx };
       P.push(pr); mark(x, z, r); return pr;
     };
@@ -376,19 +381,24 @@ export class Stage {
       const ab = typeof D === 'function' ? D : () => D; for (let i = i0; i < i1; i += 4) { const d = ab(i), a = at(i, d), b = at(Math.min(i + 4, i1), ab(Math.min(i + 4, i1))); if (!clear((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.35)) continue; const ya = this.height(a[0], a[1], i), yb = this.height(b[0], b[1], i + 4); this.walls.push({ kind, ax: a[0], az: a[1], ay: ya, bx: b[0], bz: b[1], by: yb, h, i, alive: true, d }); mark(a[0], a[1], 1.2); mark(b[0], b[1], 1.2); }
     };
     if (this.geo) nickProps(this, P, R, add, at, clear, mark, free, wall);
+    /* Zelt und Begleitfahrzeuge brauchen eine halbwegs ebene, freie Stelle */
+    const park = (type, s, sg, ab, o) => {
+      let b = null, bq = 1e9; for (const [k, e] of [0, 5, -5, 10, -10, 15].entries()) for (const t of [sg, -sg]) { const i = clamp(s + e, 4, n - 5), [x, z] = at(i, t * (this.hw[i] + ab)); if (!clear(x, z, o.m) || !free(x, z, o.occ) || (this.geo && (this.nick.klasse(x, z) === 9 || imHaus(this, x, z, o.haus)))) continue; const H = [[2, 2], [2, -2], [-2, 2], [-2, -2]].map(([a, c]) => this.height(x + a, z + c, -1)), q = Math.max(...H) - Math.min(...H) + k * 0.12 + (t === sg ? 0 : 0.3) + (Math.abs(H[0] + H[3] - H[1] - H[2]) > 0.5 ? 1 : 0); if (q < bq) { bq = q; b = [i, t]; } }
+      return b && bq < 2.6 ? add(type, b[0], b[1] * (this.hw[b[0]] + ab), o) : null;
+    };
     /* Start, Ziel, Zwischenzeiten */
     add('gate', this.start + 4, 0, { force: true, m: -99, v: 0 }); add('gate', this.finish, 0, { force: true, m: -99, v: 1 });
     for (const s of this.splits) for (const d of [1, -1]) add('board', s, d * (this.hw[s] + 1.7), { force: true, m: 0.5, v: 0.1 });
-    for (const [s, v] of [[this.start - 8, 0], [this.finish + 26, 1]]) { add('tent', s, this.hw[s] + 5.5, { v, m: 2.4, occ: 4, ry: Math.PI / 2 }); add('van', s + 14, -(this.hw[clamp(s + 14, 0, n - 1)] + 5), { m: 2, occ: 4, v }); add('van', s - 9, this.hw[clamp(s - 9, 0, n - 1)] + 5.5, { m: 2, occ: 4, v: R() }); }
+    for (const [s, v] of [[this.start - 8, 0], [this.finish + 26, 1]]) { park('tent', s, 1, 5.5, { v, m: 2.4, occ: 4, haus: 3, ry: Math.PI / 2 }); park('van', s + 14, -1, 5, { m: 2, occ: 4, haus: 2, v }); park('van', s - 9, 1, 5.5, { m: 2, occ: 4, haus: 2, v: R() }); }
     /* Kurvenbezogene Kulisse */
     this.crowds = []; let bag = []; const who = () => { if (bag.length < 3) { const add8 = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - 0.5).filter(q => !bag.includes(q)); bag = add8.concat(bag); } return (Math.floor(R() * 7) + (bag.pop() + R.range(0.1, 0.9)) / 8) / 7.31; };
     const crowd = (i0, sd, half = 14) => {
       const i1 = clamp(Math.round(i0), 24, n - 24), d = sd * (this.hw[i1] + 4.2), n0 = P.length;
       for (let j = -half; j < half; j += 4) {
         const i = clamp(i1 + j, 6, n - 12), a = at(i, d), b = at(i + 4, d), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1.5 || l > 7) continue; let ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; const o = Math.sign(sd), nx = uz * o, nz = -ux * o;
-        const H = q => this.height(mx + nx * q, mz + nz * q, -1), y0 = H(0); if (Math.max(Math.abs(H(0.6) - y0), Math.abs(H(1.4) - y0)) > 0.34 || y0 < this.water + 0.4 || (this.geo && this.nick.klasse(mx + nx, mz + nz) === 9) || !clear(mx, mz, 3) || !free(mx + nx, mz + nz, 1.6)) continue;
+        const H = q => this.height(mx + nx * q, mz + nz * q, -1), y0 = H(0); if (Math.max(Math.abs(H(0.6) - y0), Math.abs(H(1.4) - y0)) > 0.34 || y0 < this.water + 0.4 || (this.geo && (this.nick.klasse(mx + nx, mz + nz) === 9 || imHaus(this, mx + nx, mz + nz, 1.6) || imHaus(this, mx, mz, 1.9))) || !clear(mx, mz, 3) || !free(mx + nx, mz + nz, 1.6)) continue;
         const w0 = this.walls.length; wall(((i >> 2) & 1) ? 'bandeA' : 'bandeB', i, i + 4, d, 1.05); if (this.walls.length === w0) continue;
-        for (const [q, pr] of [[0.55, 0.74], [1.25, 0.50]]) for (let u = 0.4; u < l - 0.25; u += 0.70) { if (R() > pr) continue; const uu = (u + R.range(-0.12, 0.12)) / l, x = lerp(a[0], b[0], uu) + nx * q, z = lerp(a[1], b[1], uu) + nz * q, yw = lerp(this.walls[w0].ay, this.walls[w0].by, uu); P.push({ type: 'fan', x, y: yw + clamp(this.height(x, z, -1) - yw, -0.22, 0.28), z, ry: Math.atan2(-nx, -nz) + R.range(-0.18, 0.18), s: R.range(0.95, 1.04), i, d, v: who() }); mark(x, z, 0.6); }
+        for (const [q, pr] of [[0.55, 0.74], [1.25, 0.50]]) for (let u = 0.4; u < l - 0.25; u += 0.70) { if (R() > pr) continue; const uu = (u + R.range(-0.12, 0.12)) / l, x = lerp(a[0], b[0], uu) + nx * q, z = lerp(a[1], b[1], uu) + nz * q, yw = lerp(this.walls[w0].ay, this.walls[w0].by, uu); if (this.geo && this.nick.klasse(x, z) === 9) continue; P.push({ type: 'fan', x, y: yw + clamp(this.height(x, z, -1) - yw, -0.22, 0.28), z, ry: Math.atan2(-nx, -nz) + R.range(-0.18, 0.18), s: R.range(0.95, 1.04), i, d, v: who() }); mark(x, z, 0.6); }
       }
       if (P.length > n0 + 3) { const c = at(i1, d); this.crowds.push([c[0], c[1], half]); }
     };
@@ -403,7 +413,7 @@ export class Stage {
         if (th !== 'schnee' && R() < 0.55) for (let q = 0; q < 3; q++) add('bale', e.s0 + 2 + q * 2.2, e.dir * (this.hw[mid] + 1.3), { m: 0.7, occ: 0.8 });
       }
       if (th === 'sued' && e.g >= 1 && e.g <= 5 && R() < 0.75) { const kind = R() < 0.6 ? 'mauer' : 'planke'; wall(kind, Math.max(20, Math.round(e.s0 - 6)), Math.round(e.s1 + 8), out * (this.hw[mid] + 1.5), kind === 'mauer' ? 0.85 : 0.72); }
-      if (th === 'schnee' && e.g >= 2 && e.g <= 4 && R() < 0.25) wall('planke', Math.round(e.s0), Math.round(e.s1 + 6), out * (this.hw[mid] + 2.2), 0.95);
+      if (th === 'schnee' && e.g >= 2 && e.g <= 4 && R() < 0.25) { const nz = this.nick?.berg || this.def.piste; wall(nz ? 'netz' : 'planke', Math.round(e.s0), Math.round(e.s1 + 6), out * (this.hw[mid] + 2.2), nz ? 1.7 : 0.95); }
     }
     for (const c of this.crests) if (c.jump && R() < 0.8) crowd(clamp(c.s + 10, 40, n - 40), R() < 0.5 ? 1 : -1);
     /* Mauern, Zäune, Masten, Höfe */
@@ -421,7 +431,7 @@ export class Stage {
     let pole = null;
     for (let i = this.geo ? n :  70; i < n - 60; i += 34) { if (vnoise(i / 420, 1.1, this.def.seed + 71) < 0.42) { pole = null; continue; } const p = add('mast', i, pSide * (this.hw[i] + 4.4 + vnoise(i / 60, 2, 5) * 2), { m: 2.5, occ: 0.6 }); if (p && pole && Math.hypot(p.x - pole.x, p.z - pole.z) < 60) this.poles.push([pole, p]); pole = p; }
     /* Felsen */
-    const rk = this.geo ? 0 :  th === 'sued' ? 0.30 : th === 'schnee' ? 0.10 : 0.16;
+    const rk = this.geo ? (this.nick.kalk ? 0.15 : 0) :  th === 'sued' ? 0.30 : th === 'schnee' ? 0.10 : 0.16;
     for (let i = 60; i < n - 50; i += 5) for (const sg of [1, -1]) if (R() < rk) add('fels', i, sg * (this.hw[i] + R.range(1.9, 9)), { m: 1.5, occ: 0.9, scale: R.range(0.35, 1.15), v: R(), ry: R() * 6 });
     /* Bäume, Büsche, Kraut */
     const x0 = (i, sg) => at(i, sg * (this.hw[i] + 6));
@@ -429,7 +439,7 @@ export class Stage {
       for (let i = 12; i < n - 6; i++)
         for (let sg of [1, -1]) {
           let k = this.nick.klasse(...x0(i, sg));
-          if (k > 5 || this.schnee || R() < 0.25) continue;
+          if (k > 5 || this.schnee || this.nick.kalk || R() < 0.25) continue;
           add("gras", i, sg * (this.hw[i] + R.range(0.6, 3.6)), { m: 0.4, occ: 0.1, force: !0, scale: R.range(0.35, 0.8), v: R(), ry: R() * 3 });
         }
     let  forest = (x, z) => this.forest(x, z);
@@ -440,13 +450,13 @@ export class Stage {
         const d = this.hw[i] + near + Math.pow(R(), 1.7) * 38, [x, z] = at(i, sg * d);
         const F = forest(x, z), pr = F * (q ? 0.42 : 0.5) * (d < this.hw[i] + 6 ? 0.6 : 1);
         if (R() < pr) { const kv = vnoise(x / 60, z / 60, 91), k = this.geo
-                ? this.nick.klasse(x, z) === 2
-                  ? R() < 0.88 ? "fichte" : "kiefer"
+                ? this.nick.klasse(x, z) === 2 || (this.nick.pan && R() < 0.8)
+                  ? R() < (this.nick.pan ? 0.97 : 0.88) ? "fichte" : "kiefer"
                   : this.schnee && R() < 0.55 ? "fichte" : kv + R() * 0.5 > 1.04 ? "birke" : R() < 0.2 ? "fichte" : R() < 0.15 ? "eiche" : "linde"
                 :  kinds[clamp(Math.floor((kv * 0.8 + R() * 0.45) * 3.3), 0, 3)]; add(this.geo && this.schnee ? schneeArt(k) : k, i, sg * d, { m: near - 0.4, occ: 1.15, scale: R.range(0.72, 1.25), v: R(), ry: R() * 3 }); }
         else if (R() < 0.17 && (!this.geo || F > 0)) add(th === 'schnee' ? 'buschS' : R() < 0.5 ? 'busch' : 'farn', i, sg * (this.hw[i] + R.range(1.7, 9)), { m: 1.1, occ: 0.5, scale: R.range(0.6, 1.2), v: R(), ry: R() * 3 });
       }
-      if (th !== 'schnee' && R() < 0.62 && (!this.geo || ![6, 7, 9, 10].includes(this.nick.klasse(...x0(i, sg))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
+      if (th !== 'schnee' && !this.nick?.kalk && R() < 0.62 && (!this.geo || ![6, 7, 9, 10].includes(this.nick.klasse(...x0(i, sg))))) add('gras', i, sg * (this.hw[i] + R.range(0.9, 5)), { m: 0.55, occ: 0.1, force: true, scale: R.range(0.6, 1.25), v: R(), ry: R() * 3 });
       /* tiefe Baumgruppen */
       if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }
@@ -458,6 +468,7 @@ export class Stage {
       let l = Math.max(1, Math.ceil(Math.hypot(o.bx - o.ax, o.bz - o.az) / 5));
       for (let u = 0; u <= l; u++) put(lerp(o.ax, o.bx, u / l), lerp(o.az, o.bz, u / l), o);
     }
+    for (const o of this.pfosten || []) put(o.x, o.z, o);
     for (let  p of P) {
       let c = null;
       if (CR[p.type]) c = { t: 'c', r: CR[p.type] * p.s, h: 6, hard: 1, m: Infinity };
@@ -472,7 +483,7 @@ export class Stage {
       else if (p.type === 'gate') for (const sg of [1, -1]) { const [x, z] = at(p.i, sg * (this.hw[p.i] + 1.5)); put(x, z, { t: 'c', x, z, y: p.y, r: 0.3, h: 4, hard: 0.9, m: Infinity }); }
       if (c) { c.x = p.x; c.z = p.z; c.y = p.y; c.p = p; put(p.x, p.z, c); }
     }
-    for (const w of this.walls) { if (w.nur) continue; const o = { t: 's', ax: w.ax, az: w.az, bx: w.bx, bz: w.bz, y: Math.min(w.ay, w.by), h: w.h, hard: w.kind === 'planke' || w.kind === 'gelaender' ? 0.55 : w.kind.startsWith('bande') ? 0.35 : w.kind === 'zaun' ? 0.2 : 1, brk: w.kind === 'zaun' ? 1.2 : 0, w }; put(w.ax, w.az, o); put(w.bx, w.bz, o); }
+    for (const w of this.walls) { if (w.nur) continue; const o = { t: 's', ax: w.ax, az: w.az, bx: w.bx, bz: w.bz, y: Math.min(w.ay, w.by), h: w.h, hard: w.kind === 'planke' || w.kind === 'gelaender' ? 0.55 : w.kind.startsWith('bande') ? 0.35 : w.kind === 'netz' ? 0.3 : w.kind === 'zaun' ? 0.2 : 1, brk: w.kind === 'zaun' ? 1.2 : 0, w }; put(w.ax, w.az, o); put(w.bx, w.bz, o); }
   }
 
   /* Baumschatten auf Fahrbahn und Gelände */

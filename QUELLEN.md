@@ -9,6 +9,14 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Luftbild DOP20, Geländemodell DGM1, Gebäude LoD2 (bearbeitet)](https://geodaten.bayern.de/opengeodata/) – Bayerische Vermessungsverwaltung – www.geodaten.bayern.de – CC BY 4.0
 - [Straßen, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
 
+## Zugspitze
+
+- [Luftbild DOP20, Geländemodell DGM1, Gebäude LoD2 (bearbeitet)](https://geodaten.bayern.de/opengeodata/) – Bayerische Vermessungsverwaltung – www.geodaten.bayern.de – CC BY 4.0
+- [Terrain Tiles, Gelände jenseits der Grenze](https://registry.opendata.aws/terrain-tiles/) – Mapzen, Tilezen; enthält Digitales Geländemodell Österreich, geoland.at – CC BY 4.0
+- [Historisches Luftbild 2018, Zugspitzplatt im Sommer (bearbeitet)](https://geoservices.bayern.de/od/wms/histdop/v1/histdop) – Bayerische Vermessungsverwaltung – www.geodaten.bayern.de – CC BY 4.0
+- [Luftbild jenseits der Grenze (bearbeitet)](https://basemap.at) – basemap.at – CC BY 4.0
+- [Straßen, Wege, Pisten, Lifte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
 ## Subaru Impreza 555
 
 - [1996 Subaru Impreza World Rally Championship Car (49379464848)](https://commons.wikimedia.org/wiki/File:1996_Subaru_Impreza_World_Rally_Championship_Car_%2849379464848%29.jpg) – David Merrett from Daventry, England – CC BY 2.0

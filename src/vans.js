@@ -113,7 +113,9 @@ export const vanGeo = v => {
         A = [],
         B = [],
         C = [],
-        c0 = add([xa - s * 0.015, 0.33, z], [s, 0, 0], uv(456, 476));
+        c0 = add([xa - s * 0.015, 0.33, z], [s, 0, 0], uv(456, 476)),
+        // Innenseite schließen, sonst bleibt vom hinteren Rad nur eine Sichel
+        c1 = add([xi, 0.33, z], [-s, 0, 0], dunkel);
       for (let i = 0; i <= n; i++) {
         const a = (i / n) * Math.PI * 2,
           c = Math.cos(a),
@@ -130,6 +132,8 @@ export const vanGeo = v => {
         }
         tri(A[i], A[i + 1], B[i + 1], B[i], s < 0);
         tri(B[i], B[i + 1], C[i + 1], C[i], s < 0);
+        if (s > 0) I.push(c1, C[i], C[i + 1]);
+        else I.push(c1, C[i + 1], C[i]);
       }
     }
   const g = new THREE.BufferGeometry();

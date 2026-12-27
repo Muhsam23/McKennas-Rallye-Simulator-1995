@@ -52,7 +52,7 @@ export class Vehicle {
     this.telem = { latG: 0, lonG: 0 };
     this.E = new Kopplung();
   }
-  ruhe() { for (const W of this.wh) { W.om = 0; W.ks = W.ts = 0; W.fx = W.fy = 0; W.cv = 0; W.comp = W.sag; W.defl = W.dst; } this.v.fill(0); this.w.fill(0); this.rpm = this.spec.idle; this.gear = 1; this.shiftT = 0; this.kup = 0; this.Td = 0; this.upside = 0; this.steer = 0; this.steerIn = 0; this.fg = this.fb = 1; }
+  ruhe() { for (const W of this.wh) { W.om = 0; W.ks = W.ts = 0; W.fx = W.fy = 0; W.cv = 0; W.comp = W.sag; W.defl = W.dst; } this.v.fill(0); this.w.fill(0); this.rpm = this.spec.idle; this.gear = 1; this.zurueck = false; this.shiftT = 0; this.kup = 0; this.Td = 0; this.upside = 0; this.steer = 0; this.steerIn = 0; this.fg = this.fb = 1; }
   place(s, lat = 0) {
     const st = this.stage, i = clamp(Math.round(s), 0, st.n - 1), h = st.h[i];
     const x = st.x[i] + Math.cos(h) * lat, z = st.z[i] - Math.sin(h) * lat;
@@ -70,7 +70,7 @@ export class Vehicle {
 
   torqueAt(rpm) { const T = this.spec.torque; if (rpm <= T[0][0]) return T[0][1] * sat(rpm / T[0][0]); for (let i = 1; i < T.length; i++) if (rpm < T[i][0]) return lerp(T[i - 1][1], T[i][1], (rpm - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return 0; }
 
-  shift(d) { if (this.shiftT > 0) return; const n = clamp(this.gear + d, -1, this.spec.gears.length); if (n === this.gear) return; if (n === -1 && this.speed() > 3) return; const g = this.dmg.p.getriebe; if (g > 0.4 && Math.random() < (g - 0.4) * 0.5) { this.events.push({ k: 'grind' }); this.shiftT = 0.25; this.nextGear = this.gear; return; } this.nextGear = n; this.shiftT = this.spec.shift * (1 + g * 4); this.events.push({ k: 'shift', d }); }
+  shift(d) { if (this.shiftT > 0) return; this.zurueck = false; const n = clamp(this.gear + d, -1, this.spec.gears.length); if (n === this.gear) return; if (n === -1 && this.speed() > 3) return; const g = this.dmg.p.getriebe; if (g > 0.4 && Math.random() < (g - 0.4) * 0.5) { this.events.push({ k: 'grind' }); this.shiftT = 0.25; this.nextGear = this.gear; return; } this.nextGear = n; this.shiftT = this.spec.shift * (1 + g * 4); this.events.push({ k: 'shift', d }); }
   ratio(g = this.gear) { return g === 0 ? 0 : (g < 0 ? -this.spec.gears[0] * 1.05 : this.spec.gears[g - 1]) * this.fin; }
 
   update(dt, inp) {
@@ -83,11 +83,12 @@ export class Vehicle {
   control(dt, inp) {
     const S = this.spec, D = this.dmg, v = this.speed(), sp = Math.hypot(this.v[0], this.v[2]), hilf = inp.hilf ?? this.assist, frei = inp.analog && !inp.direkt; /* frei: Stick und Trigger, Gas dosiert man dort selbst besser */
     let thr = inp.throttle, brk = inp.brake;
-    /* Rückwärts mit der Bremse bei Automatik */
-    if (this.auto) {
-      if (this.gear > 0 && brk > 0.3 && thr < 0.1 && v < 0.8 && !this.hold) { this.revT = (this.revT || 0) + dt; if (this.revT > 0.25) { this.gear = -1; this.shiftT = 0; } } else if (this.gear > 0) this.revT = 0;
-      if (this.gear < 0) { if (thr > 0.2 && v > -1.2) { this.gear = 1; this.revT = 0; } else { const q = thr; thr = brk; brk = q; } }
-    }
+    /* Rückwärtsgang auf eigener Taste, er geht erst fast im Stand hinein. Die Bremse bremst nur */
+    const rk = inp.rueck || 0;
+    if (rk > 0.3 && thr < 0.1) {
+      if (this.gear >= 0) { if (v < 1.2 && !this.hold) { this.revT = (this.revT || 0) + dt; if (this.revT > 0.12) { this.gear = -1; this.shiftT = 0; this.zurueck = true; this.revT = 0; this.events.push({ k: 'shift', d: -1 }); } } else this.revT = 0; }
+      else thr = rk;
+    } else { this.revT = 0; if (this.gear < 0 && (this.auto || this.zurueck) && thr > 0.2) { if (v > -1.2) { this.gear = 1; this.zurueck = false; } else { brk = Math.max(brk, thr); thr = 0; } } }
     this.hilf = hilf; const vx = V.dot(this.v, this.X), wy = V.dot(this.w, this.Y), beta = sp > 3 && v > 1 ? Math.atan2(vx, v) : 0;
     /* Gasfuß: bei durchdrehenden Rädern lupfen, bei Heckantrieb auch im tiefen Drift */
     if (hilf > 0 && this.gear !== 0) {

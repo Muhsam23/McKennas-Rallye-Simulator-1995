@@ -5,6 +5,8 @@ import linien from 'linien';
 import { HANDY, clamp, lerp, vnoise } from './util.js';
 import { canvas } from './tex.js';
 import { RAD } from './stage.js';
+import { imHaus, stuetzen } from './boden.js';
+import { lifte } from './berge.js';
 
 /* Datenblock hinter dem Programm, kann beim Start noch unterwegs sein */
 const block = async id => {
@@ -28,12 +30,12 @@ const gebiet = (name, o = {}) => ({
   },
   frei() {
     this.t?.dispose();
-    this.J = this.H = this.K = this.HK = this.baeume = this.haeuser = this.img = this.t = this.p = null;
+    this.J = this.fern = this.H = this.K = this.HK = this.baeume = this.haeuser = this.img = this.t = this.p = null;
     this.ziel = undefined;
     this.ok = 0;
   },
   async lesen() {
-    const s = atob(await block(`k-${name}-bin`)),
+    const s = atob(await block(`k-${this.bin || name}-bin`)),
       b = new Uint8Array(s.length);
     for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
     let buf = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(),
@@ -63,6 +65,24 @@ const gebiet = (name, o = {}) => ({
         H[k] = q[k] * 0.1;
       }
     this.K = u8();
+    if (this.see) {
+      // vom tiefsten Punkt aus bis zum Wasserspiegel füllen
+      const { x, z, y } = this.see,
+        K = this.K,
+        B = [1e9, -1e9, 1e9, -1e9],
+        Q = [Math.round((z - J.gz0) / J.c) * nx + Math.round((x - J.gx0) / J.c)];
+      while (Q.length) {
+        const k = Q.pop();
+        if (K[k] === 11 || H[k] >= y) continue;
+        K[k] = 11;
+        B[0] = Math.min(B[0], k % nx);
+        B[1] = Math.max(B[1], k % nx);
+        B[2] = Math.min(B[2], Math.floor(k / nx));
+        B[3] = Math.max(B[3], Math.floor(k / nx));
+        Q.push(k - 1, k + 1, k - nx, k + nx);
+      }
+      this.see.box = B.map((v, i) => (i < 2 ? J.gx0 : J.gz0) + (v + (i % 2 ? 1.5 : -1.5)) * J.c);
+    }
     const cnt = u16(),
       bx = u8(),
       bz = u8(),
@@ -70,7 +90,7 @@ const gebiet = (name, o = {}) => ({
       B = (this.baeume = []);
     for (let c = 0, k = 0; c < cnt.length; c++)
       for (let n = cnt[c]; n > 0; n--, k++)
-        B.push({ x: J.gx0 + (c % J.tc) * 128 + bx[k] / 2, z: J.gz0 + Math.floor(c / J.tc) * 128 + bz[k] / 2, r: (ba[k] & 63) / 4, nadel: ba[k] >> 7 });
+        B.push({ x: J.gx0 + (c % J.tc) * 128 + bx[k] / 2, z: J.gz0 + Math.floor(c / J.tc) * 128 + bz[k] / 2, r: (ba[k] & 63) / 4, nadel: ba[k] >> 7 || (this.pan && (k * 7919 + c * 104729) % 100 < 78 ? 1 : 0) });
     const hd = new DataView(T[p++]),
       pl = u8(),
       vx = i16(),
@@ -101,6 +121,7 @@ const gebiet = (name, o = {}) => ({
       h.r = r;
       G.push(h);
     }
+    if (J.fern) this.fern = i16();
     const im = new Image();
     im.src = 'data:image/webp;base64,' + (await block(`k-${name}-webp`));
     await im.decode();
@@ -138,7 +159,7 @@ const gebiet = (name, o = {}) => ({
       fz = v - b;
     return lerp(lerp(H[k], H[k + 1], fx), lerp(H[k + nx], H[k + nx + 1], fx), fz);
   },
-  // 0 Feld 1 Wiese 2 Nadelwald 3 Laubwald 4 Strasse 5 Weg 6 Siedlung 7 Steinbruch 8 Solar 9 Wasser 10 Gewerbe
+  // 0 Feld 1 Wiese 2 Nadelwald 3 Laubwald 4 Strasse 5 Weg 6 Siedlung 7 Steinbruch 8 Solar 9 Wasser 10 Gewerbe 11 See im Steinbruch
   klasse(x, z) {
     const { gx0, gz0, c, nx, nz } = this.J,
       a = Math.round((x - gx0) / c),
@@ -197,7 +218,7 @@ const gebiet = (name, o = {}) => ({
       X = e.x,
       Z = e.z,
       q = e.h,
-      Y = 0,
+      Y = e.ya || 0,
       hs = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       x[i] = X;
@@ -295,9 +316,10 @@ const STADT = { pflaster: 1, stadt: 1, fest: 1, fluss: 1 },
   WINTER = { pflaster: 1, fest: 1 };
 export const KARTEN = Object.fromEntries(
   Object.entries({
-    nicklgut: {},
-    hausbach: { pflaster: 1 },
-    schloss: { pflaster: 1, stadt: 1, blick: { x: -112, z: -1179, h: 9, r: 26, von: [262, 280, 300, 340, 400, 470, 540, 610, 680, 860, 890, 920] } },
+    // Steinbruch Neustift: See auf der tiefsten Sohle
+    nicklgut: { fluss: 2, see: { x: 700, z: -35, y: -68 } },
+    hausbach: { pflaster: 1, fluss: 2 },
+    schloss: { pflaster: 1, stadt: 1, fluss: 2, blick: { x: -112, z: -1179, h: 9, r: 26, von: [262, 280, 300, 340, 400, 470, 540, 610, 680, 860, 890, 920] } },
     vilshofen: STADT,
     windorf: STADT,
     passau: STADT,
@@ -308,6 +330,11 @@ export const KARTEN = Object.fromEntries(
     arber: WINTER,
     dreisessel: WINTER,
     brotjackl: WINTER,
+    /* pan: Berge bis zum Horizont, berg: über der Baumgrenze, kalk: nackter Fels und Geröll, bin: Gelände einer anderen Karte */
+    zugspitze: { ...WINTER, berg: 1, pan: 1 },
+    zugspitze_s: { ...WINTER, bin: 'zugspitze', berg: 1, pan: 1, kalk: 1 },
+    eibsee: { ...WINTER, fluss: 1, pan: 1, kies: 1 },
+    eibsee_w: { ...WINTER, bin: 'eibsee', pan: 1 },
   }).map(([k, o]) => [k, gebiet(k, o)]),
 );
 export const karteVon = def => KARTEN[def.karte || 'nicklgut'];
@@ -317,7 +344,7 @@ export const behalte = n => {
 };
 /* Streckenverlauf einer Etappe ohne Gelände, für die Karte im Menü */
 export const linie = def => {
-  const L = linien[`${def.karte || 'nicklgut'}.${def.geo}`],
+  const L = linien[`${karteVon(def).bin || karteVon(def).name}.${def.geo}`],
     n = L.P.length / 2,
     start = def.race ? 80 : 34,
     finish = L.n - 95,
@@ -412,7 +439,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
     Z0 = st.gz0 - 700,
     Z1 = st.gz0 + st.nz * 4 + 700;
   for (let h of NICK.haeuser) {
-    if (h.x < X0 || h.x > X1 || h.z < Z0 || h.z > Z1) continue;
+    if (!NICK.berg && (h.x < X0 || h.x > X1 || h.z < Z0 || h.z > Z1)) continue;
     if (NICK.fest) h = ecken(st, h);
     let nah = st.distAt(h.x, h.z) < 90 + h.r,
       eng = 0,
@@ -455,9 +482,39 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
           }
       }
     }
+    const nurDach = h.f.every(f => f.dach);
+    // offenes Dach über der Fahrbahn: hoch genug zum Durchfahren oder weg
+    if (
+      nah &&
+      nurDach &&
+      h.f.some(f =>
+        f.P.some((p, i) => {
+          const q = f.P[(i + 1) % f.P.length];
+          return [0, 0.25, 0.5, 0.75].some(t => {
+            const x = lerp(p[0], q[0], t),
+              z = lerp(p[2], q[2], t);
+            return !clear(x, z, 0.2) && lerp(p[1], q[1], t) < st.y[st.nearest(x, z)] + 4;
+          });
+        }),
+      )
+    )
+      continue;
+    // kleines Dach auf Höhe des ersten Stocks oder über einem Haus: gehört zum Gebäude daneben, frei stehend wäre es ein Dach auf Stelzen
+    if (nurDach) {
+      let A = 0,
+        yu = 1e9;
+      for (const f of h.f) {
+        for (let i = 0; i < f.T.length; i += 3) {
+          const [a, b, c] = [f.P[f.T[i]], f.P[f.T[i + 1]], f.P[f.T[i + 2]]];
+          A += Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2;
+        }
+        for (const p of f.P) yu = Math.min(yu, p[1]);
+      }
+      if (yu - st.height(h.x, h.z, -1) > 4.2 && (A < 80 || NICK.haeuser.some(g => g !== h && Math.hypot(g.x - h.x, g.z - h.z) < g.r + 1.5 && g.f.some(f => !f.dach)))) continue;
+    }
     if (nah)
       for (const f of h.f) {
-        if (f.dach && h.art !== 3) continue;
+        if (f.dach && (nurDach || h.art !== 3)) continue;
         let fuss = h.y,
           neig = 0.6;
         if (NICK.fest) {
@@ -503,13 +560,20 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
         for (let t = 0; t <= 1.001; t += Math.min(1, 3 / m)) mark(lerp(a[0], b[0], t), lerp(a[2], b[2], t), 1.6);
       }
   }
+  stuetzen(st, clear, mark);
+  if (NICK.pan) lifte(st, clear, mark);
   // Brückengeländer, Leitplanken und Ufergeländer
   const { br = [], rail = [] } = st.geo.e;
   for (const [a, b] of br) for (const s of [1, -1]) wall('gelaender', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 0.6), 1.05);
   for (const [a, b, s, wasser] of rail) {
     const m = (a + b) >> 1,
       k = NICK.klasse(...at(m, -s * (st.hw[m] + 9)));
-    wall(wasser && (k === 6 || k === 10) ? 'gelaender' : 'planke', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 1.15), 0.9);
+    if (NICK.pan) {
+      // Pisten haben Fangnetze, die Eibseestraße Leitplanken, Forstwege und das Platt im Sommer nichts
+      if (st.schnee ? !NICK.berg && !st.def.piste && !st.fest[m] : !st.fest[m]) continue;
+    }
+    if (st.schnee && (NICK.berg || st.def.piste)) wall('netz', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 2.4), 1.7);
+    else wall(wasser && (k === 6 || k === 10) ? 'gelaender' : 'planke', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 1.15), 0.9);
   }
   // andere Brücken der Gegend: über der Strecke genug Durchfahrt lassen
   st.stege = [];
@@ -526,6 +590,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
   const setz = (type, x, z, o = {}) => {
     if (!o.frei && !clear(x, z, o.m ?? 0.9)) return null;
     if (!o.frei && !free(x, z, o.occ ?? 0.6)) return null;
+    if (imHaus(st, x, z, 0.3)) return null;
     const p = { type, x, y: st.height(x, z, -1), z, ry: o.ry ?? 0, s: o.s ?? 1, i: st.nearest(x, z), d: 0, v: o.v ?? R(), ...(o.x || {}) };
     P.push(p);
     mark(x, z, o.occ ?? 0.6);
@@ -550,7 +615,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
   st.schilder = [];
   const schild = (o, i, d, ry) => {
     const [x, z] = at(i, d);
-    if (!clear(x, z, 0.7)) return;
+    if (!clear(x, z, 0.7) || imHaus(st, x, z, 0.5)) return;
     st.schilder.push({ ...o, x, z, y: st.height(x, z, -1), ry: st.h[i] + (ry || 0), i });
     mark(x, z, 1);
   };
@@ -585,6 +650,16 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
     if (st.distAt(x, z) < 40 && !clear(x, z, 1.4)) {
       st.project(x, z, st.nearest(x, z), p);
       [x, z] = at(p.i, Math.sign(p.d || 1) * (st.hw[p.i] + 1.8));
+    }
+    // nicht mitten im Ortsschild oder im Haus
+    if (st.distAt(x, z) < 40) {
+      st.project(x, z, st.nearest(x, z), p);
+      for (const e of [0, 4, -4, 8, -8]) {
+        const [a, b] = e ? at(p.i + e, p.d) : [x, z];
+        if (!clear(a, b, 1.2) || imHaus(st, a, b, 0.8) || st.schilder.some(s => Math.hypot(s.x - a, s.z - b) < 3)) continue;
+        [x, z] = [a, b];
+        break;
+      }
     }
     st.kreuze.push([x, st.height(x, z, -1), z, st.h[st.nearest(x, z)] + Math.PI / 2]);
     mark(x, z, 1.2);
@@ -623,6 +698,7 @@ export const nickBaeume = (st, P, R, clear, mark, free) => {
     const d = st.distAt(b.x, b.z),
       [ty, s] = nickArt(b, st.schnee);
     if (NICK.blick && NICK.sperrt(st, b.x, b.z, 15 * s)) continue;
+    if (NICK.klasse(b.x, b.z) === 9 || imHaus(st, b.x, b.z, b.r < 1.4 ? 0.5 : 0.9)) continue;
     if (d < 62) {
       if (!clear(b.x, b.z, b.r < 1.4 ? 1 : 1.2) || !free(b.x, b.z, 0.5)) continue;
       P.push({ type: ty, x: b.x, y: st.height(b.x, b.z, -1), z: b.z, ry: R() * 3, s, i: st.nearest(b.x, b.z), d: 0, v: R() });

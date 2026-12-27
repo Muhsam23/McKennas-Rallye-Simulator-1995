@@ -1,4 +1,4 @@
-/* Fünf Rallyes auf echten Straßen in Niederbayern. */
+/* Rallyes auf echten Straßen in Niederbayern, dazu die Zugspitze im Winter und im Sommer. */
 /* Kurvengrade: 0 Kehre, 1 bis 6 von eng nach schnell */
 export const SURF = {
   schotter: { name: 'Schotter', mu: 0.84, kp: 0.17, ap: 0.21, fall: 0.03, roll: 0.022, rough: 0.012, dust: 1.0, col: 0x9d948a, loose: 1 },
@@ -7,15 +7,16 @@ export const SURF = {
   schnee:   { name: 'Schnee',   mu: 0.42, kp: 0.20, ap: 0.24, fall: 0.02, roll: 0.028, rough: 0.008, dust: 1.1, col: 0xeef4fb, loose: 1 },
   schlamm:  { name: 'Schlamm',  mu: 0.62, kp: 0.22, ap: 0.25, fall: 0.02, roll: 0.038, rough: 0.015, dust: 0.35, col: 0x6b5238, loose: 1 },
   wiese:    { name: 'Wiese',    mu: 0.55, kp: 0.22, ap: 0.26, fall: 0.03, roll: 0.060, rough: 0.034, dust: 0.25, col: 0x6d6a3c, loose: 1 },
+  geroell:  { name: 'Geröll',   mu: 0.70, kp: 0.21, ap: 0.25, fall: 0.02, roll: 0.045, rough: 0.036, dust: 0.9, col: 0xb7b1a6, loose: 1 },
   tiefschnee:{ name: 'Tiefschnee', mu: 0.34, kp: 0.26, ap: 0.30, fall: 0.0, roll: 0.088, rough: 0.022, dust: 1.7, col: 0xf6faff, loose: 1 },
 };
 
 /* Reifenmischung wirkt als Faktor auf den Griffwert */
 export const TYRES = {
-  schotter: { name: 'Schotter', on: { schotter: 1, staub: 1, asphalt: 0.86, schnee: 0.80, schlamm: 0.96, wiese: 1, tiefschnee: 0.85 }, tough: 1 },
-  asphalt:  { name: 'Asphalt',  on: { schotter: 0.80, staub: 0.80, asphalt: 1, schnee: 0.55, schlamm: 0.66, wiese: 0.75, tiefschnee: 0.55 }, tough: 0.55 },
-  matsch:   { name: 'Matsch',   on: { schotter: 0.95, staub: 0.94, asphalt: 0.80, schnee: 0.88, schlamm: 1.12, wiese: 1.08, tiefschnee: 0.95 }, tough: 0.95 },
-  spikes:   { name: 'Spikes',   on: { schotter: 0.82, staub: 0.80, asphalt: 0.62, schnee: 1.32, schlamm: 0.86, wiese: 0.9, tiefschnee: 1.1 }, tough: 0.8 },
+  schotter: { name: 'Schotter', on: { schotter: 1, staub: 1, asphalt: 0.86, schnee: 0.80, schlamm: 0.96, wiese: 1, geroell: 1, tiefschnee: 0.85 }, tough: 1 },
+  asphalt:  { name: 'Asphalt',  on: { schotter: 0.80, staub: 0.80, asphalt: 1, schnee: 0.55, schlamm: 0.66, wiese: 0.75, geroell: 0.8, tiefschnee: 0.55 }, tough: 0.55 },
+  matsch:   { name: 'Matsch',   on: { schotter: 0.95, staub: 0.94, asphalt: 0.80, schnee: 0.88, schlamm: 1.12, wiese: 1.08, geroell: 0.96, tiefschnee: 0.95 }, tough: 0.95 },
+  spikes:   { name: 'Spikes',   on: { schotter: 0.82, staub: 0.80, asphalt: 0.62, schnee: 1.32, schlamm: 0.86, wiese: 0.9, geroell: 0.82, tiefschnee: 1.1 }, tough: 0.8 },
 };
 
 export const RALLIES = [
@@ -77,6 +78,26 @@ export const RALLIES = [
       { name: 'Arbersee', geo: 'a1', karte: 'arber', len: 5206, seed: 94252, tod: 'morgen', wx: 'wolkig', schnee: 1 },
       { name: 'Dreisessel', geo: 'd1', karte: 'dreisessel', len: 5782, seed: 94089, tod: 'abend', wx: 'regen', schnee: 1 },
       { name: 'Sonnenwald', geo: 'j1', karte: 'brotjackl', len: 5637, seed: 94572, tod: 'nacht', wx: 'klar', schnee: 1 },
+    ],
+  },
+  {
+    id: 'zugspitze', name: 'Zugspitze Winter', im: 'auf der Zugspitze', land: 'Gletscher, Schnee, Fels, Kehren', geo: 1,
+    theme: 'schnee', surf: 'schnee', off: 'tiefschnee', tyre: 'spikes',
+    stages: [
+      { name: 'Zugspitzplatt', geo: 'z1', karte: 'zugspitze', len: 6615, seed: 82475, tod: 'tag', wx: 'klar', schnee: 1 },
+      { name: 'Wetterwandeck', geo: 'z2', karte: 'zugspitze', len: 3916, seed: 82476, tod: 'morgen', wx: 'wolkig', schnee: 1 },
+      { name: 'Riffelabfahrt', geo: 'w2', karte: 'eibsee_w', len: 3733, seed: 82491, tod: 'tag', wx: 'klar', schnee: 1, piste: 1 },
+      { name: 'Grainau', geo: 'w1', karte: 'eibsee_w', len: 4125, seed: 82492, tod: 'abend', wx: 'regen', schnee: 1 },
+    ],
+  },
+  {
+    id: 'zugspitzesommer', name: 'Zugspitze Sommer', im: 'an der Zugspitze', land: 'Kalk, Geröll, Bergwald, Eibsee', geo: 1,
+    theme: 'bayern', surf: 'schotter', alt: 'asphalt', off: 'wiese', tyre: 'schotter',
+    stages: [
+      { name: 'Eibsee', geo: 'g1', karte: 'eibsee', len: 6055, seed: 82493, tod: 'tag', wx: 'klar', tyre: 'asphalt' },
+      { name: 'Riffelwald', geo: 'g2', karte: 'eibsee', len: 5311, seed: 82494, tod: 'morgen', wx: 'wolkig' },
+      { name: 'Nordufer', geo: 'g3', karte: 'eibsee', len: 5271, seed: 82495, tod: 'abend', wx: 'klar' },
+      { name: 'Zugspitzplatt', geo: 's1', karte: 'zugspitze_s', len: 5683, seed: 82496, tod: 'tag', wx: 'klar', off: 'geroell' },
     ],
   },
 ];

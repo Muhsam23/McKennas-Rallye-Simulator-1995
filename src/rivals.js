@@ -3,6 +3,12 @@ import { lenken, pedale } from './fahrer.js';
 import { nassgriff } from './reifen.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+/* Mit kaputtem Auto: Das Auto selbst verliert Leistung, Grip und Bremse genau wie beim Spieler. Hier steht nur, wie der Fahrer sein Kurventempo daran anpasst:
+   nach dem Grip der schwächeren Achse (dieselben Werte wie im Reifenmodell), dazu Lenkung, Bremsen und Sicht */
+const RAD = [0, 1, 2, 3];
+export const tempo = D => { const g = i => (D.wheelOff[i] ? 0.35 : D.tyre[i] >= 0.5 ? lerp(0.62, 0.42, D.tyre[i]) : 1) * (1 - 0.18 * D.p['fw' + i]), [a, b, c, d] = RAD.map(g), achse = (x, y) => 0.4 * Math.max(x, y) + 0.6 * Math.min(x, y); return Math.sqrt(Math.min(achse(a, b), achse(c, d))) * (1 - 0.14 * D.p.lenkung - 0.05 * D.p.bremsen - 0.04 * D.p.scheibe); };
+/* 0 heil, 1 so kaputt, dass kein Aufholen mehr hilft */
+export const wund = D => sat(2.5 * Math.max(D.p.motor, D.p.turbo, D.p.getriebe, D.p.lenkung, D.p.bremsen, D.p.fw0, D.p.fw1, D.p.fw2, D.p.fw3, ...D.tyre.map(t => (t >= 0.5 ? 1 : 0)), ...D.wheelOff));
 /* Fahrer eines Gegners: Ideallinie, Bremspunkte, Ausweichen, Überholen, eigene Fehler */
 /* Hinter dem Ziel sind es nur knapp 95 m: was die Reifen dort nicht mehr schaffen, bremst der Auslauf */
 export function auslauf(v, e, dt) {
@@ -12,7 +18,7 @@ export class Rival {
   constructor(v, prof, o) { this.v = v; this.prof = prof; this.k = o.k; this.name = o.name; this.car = o.car; this.R = rng(o.seed); this.off = o.lane || 0; this.want = this.off; this.agg = o.agg ?? 0.5; this.react = 0.06 + this.R() * lerp(0.40, 0.14, this.agg); this.block = 0; this.heat = 0; this.def = 0; this.defT = 0; this.inp = { steer: 0, throttle: 0, brake: 0, hand: 0, analog: true, direkt: true, hilf: 1 }; this.err = 0; this.errT = 8 + this.R() * 25; this.stuck = 0; this.t = null; this.t0 = 0; this.side = 0; this.rev = 0; }
   drive(dt, field, player, race) {
     const c = this.v, st = c.stage, sp = Math.max(0, c.speed()), s = c.p.s, I = this.inp, ci = q => clamp(Math.round(q), 0, st.n - 1); I.hand = 0;
-    if (race.t < this.react) { I.steer = 0; I.throttle = race.t < 0 ? 0.7 : 0; I.brake = 0; return I; }
+    I.rueck = 0; if (race.t < this.react) { I.steer = 0; I.throttle = race.t < 0 ? 0.7 : 0; I.brake = 0; return I; }
     const hd = Math.atan2(c.Z[0], c.Z[2]), /* Gasse: hintereinander, mittig, genau auf der Linie */ gasse = st.nick?.fest ? smooth(2.95, 2.5, Math.min(st.hw[ci(s)], st.hw[ci(s + 6 + sp)])) : 0; let genau = gasse; if (st.nick?.fest) { let m = 0; for (let x = -6; x <= 4 + sp * 0.9; x += 2) m = Math.max(m, Math.abs(st.k[ci(s + x)])); genau = Math.max(gasse, 0.85 * smooth(0.028, 0.055, m)); } const ia = ci(s + lerp(2 + sp * 0.32, 0.2 + sp * 0.11, genau)), hw = st.hw[ia]; let kf = 0; for (let j = 0; j < 5; j++) kf += st.k[ci(s + 1 + sp * (0.12 + j * 0.09) * lerp(1, 0.5, genau))] / 5;
     /* gelegentliche Fahrfehler */
     this.errT -= dt; if (this.errT < 0) { this.err = this.R.range(0.5, 1.4) * (1 - 0.35 * this.agg); this.errT = this.R.range(16, 46) * (1 + 0.5 * this.agg); } this.err = Math.max(0, this.err - dt * 0.7);
@@ -38,15 +44,17 @@ export class Rival {
     if (gasse > 0 && this.t == null) { line *= 1 - 0.85 * gasse; if (near) { lim = Math.min(lim, Math.max(0, near.speed()) + (nd - 6.2) * 0.8); this.heat *= 1 - gasse; } }
     let eng = hw - 1.1 - 0.35 * smooth(16, 34, sp) * (gasse ? 0 : 1); if (st.nick?.fest) for (let x = 0; x <= 8 + sp * 1.8; x += 3) { const q = x / Math.max(sp, 5); eng = Math.min(eng, st.hw[ci(s + x)] - 1.3 + Math.min(x * 0.09, q * q)); } /* Engstelle voraus */
     /* nebeneinander passt es dort nicht: der Hintere steckt zurück */ if (eng < 1.95 && this.t == null) { if (beside && beside.p.s > s) lim = Math.min(lim, Math.max(3, beside.speed() - 2.5)); else if (near && nd < 9) lim = Math.min(lim, Math.max(3, near.speed() + (nd - 6.5) * 0.9)); }
-    eng = Math.max(eng, 0.3); line = clamp(line, -eng, eng); if (c.dmg.dead) line = (c.p.d >= 0 ? 1 : -1) * (hw - 0.8); this.want = line; /* Seitwärts nur so schnell, wie die Reifen neben der Kurve noch Reserve zum Abfangen haben */ let ku = 0; for (let j = 0; j < 7; j++) ku = Math.max(ku, Math.abs(st.k[ci(s + sp * 0.25 * j)]));
+    eng = Math.max(eng, 0.3); /* schleppt sich nur noch weiter: am Rand bleiben, damit die anderen vorbeikommen */ if (this.t == null && (c.dmg.p.motor > 0.85 || c.dmg.wheelOff.some(Boolean))) line = (this.rand ??= c.p.d >= 0 ? 1 : -1) * eng; line = clamp(line, -eng, eng); if (c.dmg.dead) line = (c.p.d >= 0 ? 1 : -1) * (hw - 0.8); this.want = line; /* Seitwärts nur so schnell, wie die Reifen neben der Kurve noch Reserve zum Abfangen haben */ let ku = 0; for (let j = 0; j < 7; j++) ku = Math.max(ku, Math.abs(st.k[ci(s + sp * 0.25 * j)]));
     const qg = Math.min(1, ku * sp * sp / (Math.max(0.3, c.haft) * 9.81)), rq = Math.max(0.8, 9.81 * c.haft * 0.42 * Math.sqrt(1 - qg * qg)), weg = line - this.off, qz = Math.sign(weg) * Math.min((1.1 + sp * 0.05) * (1 + 0.35 * A * (near || behind ? 1 : 0)), Math.sqrt(2 * rq * Math.abs(weg)) * 0.85);
     const v0 = this.vq || 0, /* hinüber sanft, abfangen darf er immer kräftig */ aq = dt * (qz * v0 < 0 || Math.abs(qz) < Math.abs(v0) ? Math.max(rq * 1.2, 4.5) : rq * 1.2); this.vq = clamp(qz, v0 - aq, v0 + aq); if (Math.abs(this.off) > eng && this.off * this.vq > 0) this.vq = 0; if (Math.abs(weg) < 0.03 && Math.abs(this.vq) < 0.15) { this.vq = 0; this.off = line; } this.off += this.vq * dt;
-    let str = lenken(c, this.off, genau, this.vq) - c.dmg.steerPull * 0.7;
+    /* verbogene Lenkung: gegenhalten und weiter einschlagen, wie es ein Fahrer tut. Der volle Einschlag bleibt trotzdem verloren */
+    let str = (lenken(c, this.off, genau, this.vq) - c.dmg.steerPull * 0.7) / (1 - 0.3 * c.dmg.p.lenkung);
     /* Tempo: Profil mal Können, Schaden macht vorsichtig */
-    let k = this.k * (1 + 0.10 * this.err) * (1 - 0.10 * c.dmg.p.lenkung - 0.06 * Math.max(...c.dmg.tyre)); if (race.keep && player) { const g = player.p.s - s; k *= 1 + clamp((Math.abs(g) - 35) * Math.sign(g) * 0.00050, -0.060, 0.050 + 0.025 * A); }
+    let k = this.k * (1 + 0.10 * this.err) * tempo(c.dmg); if (race.keep && player) { const g = player.p.s - s; k *= 1 + clamp((Math.abs(g) - 35) * Math.sign(g) * 0.00050, -0.060, (0.050 + 0.025 * A) * (1 - wund(c.dmg))); }
     /* Angriff: später bremsen, früher ans Gas, solange einer in Reichweite ist */ if (this.t == null) k *= 1 + 0.040 * A * this.heat + (beside ? 0.022 * A : 0) + (behind && !near ? 0.018 * A : 0);
     /* Straße nasser oder trockener als gedacht */ const nf = c.wh[0].surf.mB || 0; if (Math.abs(st.wet - this.prof.wet) > 0.02) k *= Math.sqrt(nassgriff(nf, st.wet, sp, c.prof) / nassgriff(nf, this.prof.wet, sp, c.prof));
     let vt = Infinity; for (let j = 0; j < 8; j++) vt = Math.min(vt, this.prof.roll[ci(s + sp * 0.10 * j + 1)] * k); vt = Math.max(vt, gasse > 0.5 ? 3.6 : 5); vt = Math.min(vt, Math.max(gasse > 0.5 ? 0 : 2, lim)); if (this.t != null) { const e = race.park(this) - s; auslauf(c, e, dt); vt = Math.min(vt, Math.sqrt(Math.max(0, e) * 5)); if (e < 1.2) { I.steer = 0; I.throttle = 0; I.brake = 1; I.hand = 1; return I; } }
+    /* nachts mit kaputten Scheinwerfern nur so schnell, wie er auf Sicht anhalten kann */ if (st.tod.night && c.dmg.lampL + c.dmg.lampR < 2) vt = Math.min(vt, Math.sqrt(2 * 0.7 * Math.max(0.3, c.haft) * 9.81 * (c.dmg.lampL + c.dmg.lampR > 0 ? 48 : 20)));
     /* trägt es ihn nach außen: lupfen, nicht hineinbremsen */ if (sp > 7 && c.vhalt < sp) vt = Math.min(vt, Math.max(6, c.vhalt, sp - 0.8));
     /* mit Rädern in der Wiese: vom Gas, bis die Reifen für den Bogen zurück reichen */ const drin = Math.abs(c.p.d) + 0.8 - hw; if (drin > 0 && sp > 7) { let q = 0; for (let j = 0; j < 4; j++) q = Math.max(q, Math.abs(st.k[ci(s + sp * 0.3 * j)])); vt = Math.min(vt, Math.max(8, Math.sqrt(0.75 * Math.max(0.25, c.haft) * 9.81 / (q + 0.004 + 0.004 * sat(drin))))); }
     pedale(c, vt, A, I); if (Math.abs(c.p.d) > hw - 0.5) I.throttle *= 0.7;
@@ -54,7 +62,7 @@ export class Rival {
     /* festgefahren: zurücksetzen, sonst Helfer */
     if (gasse > 0) { if (!(Math.abs(s - this.fs) < 1.5)) { this.fs = s; this.ft = race.t; } else if (race.t - this.ft > 3 && this.rev <= 0 && race.t > 4 && this.t == null && !(near && nd < 7.5 && race.t - this.ft < 9)) { this.rev = 1.1 + this.R() * 0.6; this.tries = (this.tries || 0) + 1; this.ft = race.t; } }
     if (sp < 0.9 && Math.abs(c.speed()) < 0.9 && race.t > 3 && this.t == null && this.rev <= 0 && !(gasse > 0.5 && near && nd < 7.5 && this.stuck < 0.01 && (this.wart = (this.wart || 0) + dt) < 6)) { this.stuck += dt; if (this.stuck > (c.Z[1] > 0.12 ? 5 : 1.8)) { this.rev = 1.3; this.tries = (this.tries || 0) + 1; this.stuck = 0; } } else if (sp > 4) { this.stuck = 0; this.tries = 0; this.wart = 0; }
-    if (this.rev > 0) { this.rev -= dt; I.throttle = 0; I.brake = 1; str = clamp(wrap(hd - st.h[ci(s)]) * 1.4 + (c.p.d - this.off) * 0.12, -1, 1) * c.spec.steer; }
+    if (this.rev > 0) { this.rev -= dt; I.throttle = 0; I.brake = c.speed() > 0.8 ? 1 : 0; I.rueck = I.brake ? 0 : 1; str = clamp(wrap(hd - st.h[ci(s)]) * 1.4 + (c.p.d - this.off) * 0.12, -1, 1) * c.spec.steer; }
     I.steer = clamp(str / c.spec.steer, -1, 1); return I;
   }
   /* kommt seit einer Weile nicht mehr voran */

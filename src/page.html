@@ -84,6 +84,7 @@ body:not(.touch) #tr{display:none}body:not(.touch) #dm{top:calc(16px + var(--st)
 #tsteer{position:absolute;left:0;bottom:0;width:46%;height:62%}#tknob{position:absolute;left:28%;top:64%;width:104px;height:104px;margin:-52px 0 0 -52px;opacity:.55}#tknob.on{opacity:.95}#tknob svg{width:100%;height:100%;display:block}
 .ped{position:absolute;opacity:.66}.ped svg{display:block;height:100%}.ped.on{opacity:1}
 #tgas{right:calc(18px + var(--sr));bottom:calc(14px + var(--sb));height:min(39vh,150px);padding:0 8px}#tbrake{right:calc(112px + var(--sr));bottom:calc(14px + var(--sb));height:min(30vh,112px);padding:0 8px}#thand{right:calc(222px + var(--sr));bottom:calc(14px + var(--sb));height:min(27vh,100px);padding:0 8px}
+#trev{right:calc(116px + var(--sr));bottom:calc(26px + min(30vh,112px) + var(--sb));height:54px;padding:0 8px}
 #tup,#tdn{right:calc(222px + var(--sr));width:64px;height:54px}#tup{bottom:calc(196px + var(--sb))}#tdn{bottom:calc(132px + var(--sb))}
 .touch #sp{right:auto;left:50%;width:138px;height:138px;margin-left:-40px;bottom:calc(6px + var(--sb))}.touch #tacho{width:138px;height:138px}.touch #gear{font-size:36px;bottom:8px}.touch #kmh{font-size:56px;right:calc(100% + 2px)}
 #rep{position:fixed;left:calc(28px + var(--sl));bottom:calc(16px + var(--sb));display:flex;gap:30px;align-items:baseline}#rep b{font:400 46px/1 "Jersey 25",monospace;color:var(--y);animation:blk 1.2s steps(1) infinite}@keyframes blk{60%{opacity:0}}#rep button{font-size:29px;min-height:44px}
@@ -116,6 +117,7 @@ button:focus-visible{outline:2px dotted var(--y);outline-offset:2px}
 <div id="tgas" class="ped"><svg viewBox="0 0 74 150"><path d="M16 4H58L68 146H22Z" fill="#e8edf4"/><path d="M22 30H60M23 54H62M24 78H64M25 102H65M26 126H67" stroke="#1a2338" stroke-width="6"/></svg></div>
 <div id="tbrake" class="ped"><svg viewBox="0 0 92 100"><path d="M8 6H84L78 94H14Z" fill="#e8edf4"/><path d="M18 26H76M19 50H74M20 74H73" stroke="#1a2338" stroke-width="6"/></svg></div>
 <div id="thand" class="ped"><svg viewBox="0 0 60 100"><path d="M20 98L30 40" stroke="#e8edf4" stroke-width="9"/><path d="M27 50L36 8" stroke="#ee3a22" stroke-width="18" stroke-linecap="round"/></svg></div>
+<div id="trev" class="ped"><svg viewBox="0 0 84 54"><path d="M4 4H80V50H4Z" fill="none" stroke="#e8edf4" stroke-width="7"/><path d="M33 43V12H45Q53 12 53 20T45 28H33M43 28L54 43" fill="none" stroke="#e8edf4" stroke-width="7"/></svg></div>
 <div id="tup" class="ped" hidden><svg viewBox="0 0 64 54"><path d="M8 44L32 12L56 44" fill="none" stroke="#e8edf4" stroke-width="10"/></svg></div>
 <div id="tdn" class="ped" hidden><svg viewBox="0 0 64 54"><path d="M8 10L32 42L56 10" fill="none" stroke="#e8edf4" stroke-width="10"/></svg></div></div>
 <div id="dim"></div><div id="ui" hidden></div>

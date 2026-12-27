@@ -2,7 +2,7 @@ import { clamp, lerp, sat, rng } from './util.js';
 
 /* Regie der Wiederholung.
    Aus der Aufzeichnung aller Autos werden Höhepunkte gesucht: Unfälle, Rempler, Überholmanöver, Drifts, Sprünge, Start und Ziel.
-   Dazwischen kommen Bilder des eigenen Fahrers, die langen Strecken ohne Ereignis fallen weg. */
+   Im Mittelpunkt stehen die Wagen der Spieler, von außen gesehen. Blicke ins Auto bleiben kurz und selten, die langen Strecken ohne Ereignis fallen weg. */
 
 /* Aufbau eines Bildes der Aufzeichnung: Ort 0, Lage 3, Tempo 7, Räder ab 18 je fünf Werte, Strecke 38, Abstand zur Mitte 39 */
 export const BILD = 0.05, S = 38;
@@ -52,31 +52,32 @@ export function hoehepunkte(autos, ich, los, ziel) {
       hinten = -1;
     }
   }
-  const t = fin[ich[0]]; if (t < n) H.push({ t: t * BILD, a: ich[0], b: -1, art: 'ziel', w: 99 });
+  const t = fin[ich[0]]; for (const i of ich) if (fin[i] < n) H.push({ t: fin[i] * BILD, a: i, b: -1, art: 'ziel', w: i === ich[0] ? 99 : 98 });
   const erst = fin.indexOf(Math.min(...fin)); if (!mein(erst) && fin[erst] < n && fin[erst] < t - 100) H.push({ t: fin[erst] * BILD, a: erst, b: -1, art: 'sieger', w: 5 });
   return H;
 }
 
-/* Kameras für Bilder des eigenen Fahrers, reihum */
-const REIHE = ['bord', 'strecke', 'vorn', 'mitfahrt', 'strecke', 'rad', 'bord', 'strecke', 'folgen', 'cockpit', 'strecke', 'seite'];
+/* Kameras für Fahrbilder der Spielerwagen, reihum. INNEN: Blicke ins Auto, höchstens einer je 45 Sekunden Wiederholung */
+const REIHE = ['strecke', 'vorn', 'strecke', 'bug', 'folgen', 'strecke', 'seite', 'strecke', 'rad', 'vorn', 'strecke', 'folgen'], INNEN = ['bord', 'mitfahrt', 'cockpit'];
 export function schnittplan(autos, ich, los, ziel, saat = 1) {
   const R = rng(saat), n = Math.min(...ich.map(i => autos[i].f.length)), ende = (n - 3) * BILD, mein = i => ich.includes(i), P = [];
   const H = hoehepunkte(autos, ich, los, ziel).sort((a, b) => b.w - a.w), rennen = Math.max(1, ende - los), L = clamp(rennen * 0.5, Math.min(rennen, 45), 105);
   const summe = f => P.reduce((s, p) => s + (f(p) ? p.t1 - p.t0 : 0), 0), frei = (a, b) => P.every(p => b <= p.t0 + 1e-6 || a >= p.t1 - 1e-6);
-  const start = Math.min(ende, los + 6.6); P.push({ t0: Math.max(0, los - 1.3), t1: start, a: ich[0], b: -1, art: 'start', t: los });
+  const start = Math.min(ende, los + 6.6); const ab0 = Math.min(start, los + 2.6); P.push({ t0: Math.max(0, los - 1.3), t1: ab0, a: ich[0], b: -1, art: 'start', kam: 'start', t: los });
+  if (start - ab0 > 1) P.push({ t0: ab0, t1: start, a: ich[1] ?? ich[0], b: -1, art: 'start', kam: 'oben', t: (ab0 + start) / 2 });
   const oft = {};
   for (const h of H) {
     const F = FENSTER[h.art]; let a = Math.max(0, h.t - F[0]), b = Math.min(ende, h.t + (h.dauer || 0) + F[1]); const muss = h.art === 'ziel';
     /* ein Stück darf wegfallen, wenn davor oder danach schon etwas läuft */
     for (const p of P) { if (p.t1 > a && p.t1 < h.t - 0.7) a = p.t1; if (p.t0 < b && p.t0 > h.t + (h.dauer || 0) + 0.7) b = p.t0; }
     if (b - a < 1.6 || !frei(a, b)) continue;
-    if (!muss) { const k = h.art + (mein(h.a) || mein(h.b)); if ((oft[k] = (oft[k] || 0) + 1) > (h.art === 'drift' || h.art === 'sprung' ? 3 : 7)) continue; if (summe(p => p.art !== 'fahrt') + b - a > L * 0.8) continue; if (!mein(h.a) && !mein(h.b) && summe(p => !mein(p.a) && !mein(p.b)) + b - a > L * 0.3) continue; }
+    if (!muss) { if (!mein(h.a) && !mein(h.b) && !['unfall', 'dach', 'sieger'].includes(h.art)) continue; const k = h.art + (mein(h.a) || mein(h.b)); if ((oft[k] = (oft[k] || 0) + 1) > (h.art === 'drift' || h.art === 'sprung' ? 3 : 7)) continue; if (summe(p => p.art !== 'fahrt') + b - a > L * 0.8) continue; if (!mein(h.a) && !mein(h.b) && summe(p => !mein(p.a) && !mein(p.b)) + b - a > L * 0.12) continue; }
     P.push({ ...h, t0: a, t1: b });
   }
-  /* Rest mit dem eigenen Fahrer füllen: gern in Kurven, dicht bei anderen, verteilt über das Rennen */
+  /* Rest mit den Spielerwagen füllen: gern in Kurven, dicht bei anderen, verteilt über das Rennen, zu zweit bekommen beide gleich viel Bildzeit */
   let nr = 0;
   while (summe(() => true) < L && nr < 40) {
-    const wer = ich.length > 1 && nr % 3 === 2 ? ich[1] : ich[0], f = autos[wer].f, dauer = 4.4 + R() * 1.8; let best = null;
+    const wer = ich.reduce((x, i) => (summe(p => p.a === i) < summe(p => p.a === x) - 0.5 ? i : x), ich[0]), f = autos[wer].f, dauer = 4.4 + R() * 1.8; let best = null;
     for (let a = start; a + dauer <= ende; a += 0.8) {
       if (!frei(a, a + dauer)) continue; let q = 0; for (let t = a; t < a + dauer; t += 0.4) { const k = Math.min(f.length - 1, Math.round(t / BILD)), x = f[k], y = f[Math.min(f.length - 1, k + 4)], v = tempo(x), dreh = Math.abs(Math.atan2(x[7] * y[9] - x[9] * y[7], x[7] * y[7] + x[9] * y[9])) / 0.2; let d = 60; autos.forEach((A, j) => { if (j !== wer && A.f[k]) d = Math.min(d, weg(A.f[k], x)); }); q += sat(v / 25) * 0.5 + sat(dreh * v / 9) * 0.5 + 0.7 * sat(1.3 - d / 25) - (v < 3 ? 1.5 : 0); }
       let luecke = 14; for (const p of P) luecke = Math.min(luecke, Math.max(0, a > p.t1 ? a - p.t1 : p.t0 - a - dauer)); const w = q / (dauer / 0.4) + luecke * 0.07 + R() * 0.1; if (!best || w > best.w) best = { t0: a, t1: a + dauer, w };
@@ -86,12 +87,16 @@ export function schnittplan(autos, ich, los, ziel, saat = 1) {
   P.sort((a, b) => a.t0 - b.t0);
   /* winzige Lücken schließen, lange Stücke in zwei Einstellungen teilen, Kameras verteilen */
   for (let i = 1; i < P.length; i++) if (P[i].t0 - P[i - 1].t1 < 1.2) P[i - 1].t1 = P[i].t0;
-  const Q = []; let k = Math.floor(R() * REIHE.length), innen = 0;
+  const Q = []; let k = Math.floor(R() * REIHE.length), innen = 0, fahrten = 0; const blicke = Math.max(1, Math.round(summe(() => true) / 45)), takt = Math.max(2, Math.floor(P.filter(p => p.art === 'fahrt').length / blicke)), ab = Math.floor(R() * INNEN.length);
   const naechste = () => REIHE[k++ % REIHE.length];
   for (const p of P) {
-    if (p.art === 'start') { const m = Math.min(p.t1, los + 2.6); Q.push({ ...p, t1: m, kam: 'start' }); if (p.t1 - m > 1) Q.push({ ...p, t0: m, t: (m + p.t1) / 2, kam: 'oben' }); }
-    else if (p.art === 'fahrt') Q.push({ ...p, kam: naechste() });
-    else if (p.art === 'platz' || p.art === 'rempler') Q.push({ ...p, kam: p.a === ich[0] && innen < 2 && R() < 0.3 && ++innen ? 'mitfahrt' : R() < 0.55 ? 'oben' : 'strecke' });
+    if (p.art === 'start') Q.push(p);
+    else if (p.art === 'fahrt') {
+      /* kurzer Blick ins Auto, danach gleich wieder der Wagen */
+      if (fahrten++ % takt === 1 && innen < blicke) { const m = p.t0 + 2.4; Q.push({ ...p, t1: m, t: (p.t0 + m) / 2, kam: INNEN[(ab + innen++) % (p.a === ich[0] ? 3 : 2)] }); Q.push({ ...p, t0: m, t: (m + p.t1) / 2, kam: naechste() }); }
+      else Q.push({ ...p, kam: naechste() });
+    }
+    else if (p.art === 'platz' || p.art === 'rempler') Q.push({ ...p, kam: R() < 0.45 ? 'oben' : 'strecke' });
     else if (p.art === 'drift') Q.push({ ...p, kam: R() < 0.7 ? 'strecke' : 'folgen' });
     else Q.push({ ...p, kam: 'strecke' });
   }
@@ -124,8 +129,9 @@ export function standort(st, pfade, mitte, R) {
       let ok = st.sicht(x, z, p[0], p[2], Math.max(y, p[1]) - 0.3, 0.1) > 0.98; const D = Math.hypot(p[0] - x, p[2] - z); dm += D / X.length; if (D > 75 || ok && verdeckt(st, x, z, y, p[0], p[2], p[1] + 0.35)) ok = false;
       for (let q = 1; ok && q < 6; q++) { const u = q / 6, a = lerp(x, p[0], u), b = lerp(z, p[2], u); if (st.height(a, b, i) > lerp(y, p[1] + 0.5, u)) ok = false; } sieht += ok ? 1 / X.length : 0;
     }
+    /* andere Autos vor dem Wagen */ let zu = 0; X.forEach((p, i) => { for (let j = 1; j < pfade.length; j++) { const b = pfade[j][i]; if (!b) continue; const ex = p[0] - x, ez = p[2] - z, D = ex * ex + ez * ez, u = ((b[0] - x) * ex + (b[2] - z) * ez) / D; if (u > 0.05 && (1 - u) * Math.sqrt(D) > 1.8 && Math.abs((b[0] - x) * ez - (b[2] - z) * ex) / Math.sqrt(D) < 1.7 && lerp(y, p[1], u) < b[1] + 1.2) { zu += 1 / X.length; break; } } });
     /* Bäume im Blick */ let laub = 0; for (const p of [X[X.length >> 1]]) for (let q = 1; q < 5; q++) { const u = q / 5; laub += st.shadeAt(lerp(x, p[0], u), lerp(z, p[2], u)) * 0.25; }
-    wahl.push({ p: [x, y, z], w: sieht * 4 - Math.abs(dm - 17) / 22 - laub * 0.5 + R() * 0.7, sieht });
+    wahl.push({ p: [x, y, z], w: sieht * 4 - Math.abs(dm - 17) / 22 - laub * 0.5 - zu * 2.6 + R() * 0.7, sieht });
   }
   wahl.sort((a, b) => b.w - a.w); return wahl.length && wahl[0].sieht > 0.72 ? wahl[0].p : null;
 }

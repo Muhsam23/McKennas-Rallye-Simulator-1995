@@ -40,10 +40,10 @@ export function rockTex(col, seed) {
 }
 /* Fahrbahn: u quer über die Straße, v längs, Alpha an den Rändern ausgefranst */
 export function roadTex(kind, seed) {
-  const S = 512, P = { schotter: [0x9b8f80, 18], staub: [0xbdb09c, 16], asphalt: [0x6c6a68, 9], asphaltL: [8222322, 8], pflaster: [0x77736d, 7],  schnee: [0xe3eaf2, 9], schlamm: [0x655a4f, 18] }[kind];
+  const S = 512, P = { schotter: [0x9b8f80, 18], kalk: [0xa8a49a, 15], staub: [0xbdb09c, 16], asphalt: [0x6c6a68, 9], asphaltL: [8222322, 8], pflaster: [0x77736d, 7],  schnee: [0xe3eaf2, 9], schlamm: [0x655a4f, 18] }[kind];
   const [c, g] = base(S, P[0], P[1], seed, 8, 6), R = rng(seed), q = px(P[0]);
   const track = (u, w, col, a) => { const x = u * S, r = w * S, gr = g.createLinearGradient(x - r, 0, x + r, 0); gr.addColorStop(0, C(...col, 0)); gr.addColorStop(0.35, C(...col, a)); gr.addColorStop(0.65, C(...col, a)); gr.addColorStop(1, C(...col, 0)); g.fillStyle = gr; g.fillRect(x - r, 0, 2 * r, S); };
-  if (kind === 'schotter' || kind === 'staub') {
+  if (kind === 'schotter' || kind === 'staub' || kind === 'kalk') {
     const lt = q.map(v => v * 1.17), dk = q.map(v => v * 0.70);
     track(0.5, 0.10, dk, 0.42); track(0.12, 0.10, dk, 0.40); track(0.88, 0.10, dk, 0.40); track(0.33, 0.12, lt, 0.60); track(0.67, 0.12, lt, 0.60);
     for (let i = 0; i < 9000; i++) { let u = R(); const off = Math.min(Math.abs(u - 0.33), Math.abs(u - 0.67)); if (off < 0.08 && R() < 0.72) continue; const r = R.range(0.5, 1.1) * (R() < 0.08 ? 2.2 : 1), y = R() * S; wrap(g, S, u * S, y, 3, () => { const k = R.range(0.62, 1.26); g.fillStyle = C(20, 15, 10, 0.30); g.fillRect(-r + 0.8, -r + 1, 2 * r, 1.6 * r); g.fillStyle = C(q[0] * k, q[1] * k, q[2] * k); g.fillRect(-r, -r, 2 * r, 1.5 * r); }); }
@@ -201,7 +201,7 @@ export function atlasCanvas(theme) {
 }
 
 /* Himmel mit gemalten Wolken und fernem Horizont, waagrecht nahtlos */
-export function skyCanvas(theme, tod, seed) {
+export function skyCanvas(theme, tod, seed, berge) {
   const W = 1024, H = 384, c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
   const P = {
     morgen: { top: 0x5589b8, mid: 0xaac6da, hor: 0xdfe4e6, cl: 0xfffaf4, sh: 0xa3b0c0, cov: 0.50 }, tag: { top: 0x3a78b6, mid: 0x86b4d8, hor: 0xd2e2ea, cl: 0xffffff, sh: 0x9fb0bf, cov: 0.52 },
@@ -218,8 +218,9 @@ export function skyCanvas(theme, tod, seed) {
   const R = rng(seed); if (tod === 'nacht') { for (let i = 0; i < 520; i++) { g.fillStyle = C(220, 228, 255, R.range(0.25, 0.95)); g.fillRect(R() * W, R() * H * 0.72, R() < 0.12 ? 2 : 1.1, 1.1); } for (let k = 0; k < 3; k++) for (let x = 0; x < W; x += 3) { const y = H * 0.38 + Math.sin(x / W * 6.283 * (1 + k) + k * 2) * 26 + k * 12, h = 60 + 46 * vnoise(x / 14, k, 3), a = 0.13 * smooth(0.35, 0.8, vnoise(x / W * 6, k * 3, 8, 6)); const gr = g.createLinearGradient(0, y - h, 0, y); gr.addColorStop(0, C(70, 200, 160, 0)); gr.addColorStop(0.8, C(110, 230, 170, a)); gr.addColorStop(1, C(110, 230, 170, 0)); g.fillStyle = gr; g.fillRect(x, y - h, 3, h); } }
   /* Bergketten im Dunst */
   const mt = { wald: [[14, 0.7], [9, 0.45]], sued: [[62, 0.60], [38, 0.42], [20, 0.26]], moor: [[40, 0.55], [22, 0.3]], schnee: [[30, 0.6], [16, 0.38]], bayern: [[24, 0.66], [13, 0.42]] }[theme], hz = q.hor, tint = { wald: [70, 96, 92], sued: [112, 114, 120], moor: [92, 98, 88], schnee: [108, 126, 142] , bayern: [78, 100, 92]  }[theme], nk = tod === 'nacht' || tod === 'dichtN' ? 0.18 : tod === 'abend' || tod === 'dichtA' ? 0.8 : 1;
+  if (berge) mt.splice(0, 2, [7, 0.92]);
   mt.forEach(([h, mix], k) => { for (let x = 0; x < W; x++) { const n = fbm(x / W * 8, k * 9.1, seed + 60, 6, 8), y = H - 6 - h * (0.25 + 1.25 * n * n * 1.6), col = [0, 1, 2].map(j => lerp(tint[j] * nk, hz[j], mix)); g.fillStyle = C(...col); g.fillRect(x, y, 1, H - y); if (theme === 'schnee' || (theme === 'sued' && k === 0)) { const s2 = fbm(x / W * 64, k + 4, seed, 3, 64); g.fillStyle = C(...hz.map(v => Math.min(255, v * 1.05)), theme === 'schnee' ? 0.3 : 0.18); g.fillRect(x, y, 1, h * 0.35 * s2); } } });
-  if (theme === 'wald' || theme === 'moor' || theme === "bayern" ) for (let x = 0; x < W; x += 2) { const h = 5 + 6 * vnoise(x / 4, 1, seed, 256) + 5 * vnoise(x / 40, 5, seed), col = tint.map((v, j) => lerp(v * 0.72 * nk, hz[j], 0.32)); g.fillStyle = C(...col); g.fillRect(x, H - h, 2.2, h); }
+  if (!berge && (theme === 'wald' || theme === 'moor' || theme === "bayern")) for (let x = 0; x < W; x += 2) { const h = 5 + 6 * vnoise(x / 4, 1, seed, 256) + 5 * vnoise(x / 40, 5, seed), col = tint.map((v, j) => lerp(v * 0.72 * nk, hz[j], 0.32)); g.fillStyle = C(...col); g.fillRect(x, H - h, 2.2, h); }
   return { c, hor: q.hor.map(v => v / 255), mid: q.mid.map(v => v / 255), top: q.top.map(v => v / 255) };
 }
 export function waterTex() { const S = 128, [c, g] = base(S, 0x5a7480, 14, 5, 8, 4), R = rng(4); for (let i = 0; i < 220; i++) { g.strokeStyle = R() < 0.5 ? 'rgba(200,220,228,0.25)' : 'rgba(30,48,58,0.25)'; const x = R() * S, y = R() * S, l = R.range(6, 22); wrap(g, S, x, y, 24, () => { g.beginPath(); g.moveTo(-l / 2, 0); g.quadraticCurveTo(0, -2, l / 2, 0); g.stroke(); }); } return toTex(c); }

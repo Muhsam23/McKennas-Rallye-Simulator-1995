@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { canvas, toTex } from './tex.js';
 import { rng, lerp, vnoise, clamp } from './util.js';
 import { mat, Geo } from './world.js';
+import { daecher, imHaus } from './boden.js';
 
 const nickTex = {};
 /* Weiler auf Vilshofener Gebiet, alle anderen gehören zu Ortenburg */
@@ -139,6 +140,33 @@ const nickBild = k => {
       g.fillStyle = 'rgba(0,0,0,0.3)';
       g.fillRect(28, y, 200, 3);
     }
+  } else if (k === 'haustuer') {
+    // Achse 3,1 m x Geschoss 2,75 m: Haustür mit Oberlicht und Stufe
+    putz(232, 0.06);
+    g.fillStyle = 'rgba(0,0,0,0.16)';
+    g.fillRect(78, 48, 104, 208);
+    g.fillStyle = '#f1efe8';
+    g.fillRect(82, 50, 92, 206);
+    g.fillStyle = '#2c363c';
+    g.fillRect(90, 57, 76, 26);
+    g.fillStyle = '#6a4a30';
+    g.fillRect(90, 88, 76, 160);
+    g.fillStyle = 'rgba(0,0,0,0.3)';
+    for (const [x, y, b, h] of [
+      [98, 98, 26, 58],
+      [132, 98, 26, 58],
+      [98, 168, 26, 66],
+      [132, 168, 26, 66],
+    ]) {
+      g.fillRect(x, y, b, 2);
+      g.fillRect(x, y, 2, h);
+      g.fillRect(x, y + h, b, 1);
+      g.fillRect(x + b, y, 1, h);
+    }
+    g.fillStyle = '#d8c88e';
+    g.fillRect(154, 160, 8, 4);
+    g.fillStyle = '#a9a59b';
+    g.fillRect(74, 246, 112, 10);
   } else if (k === 'dach') {
     // Biberschwanz / Pfanne, 8 x 8 Reihen auf 2,4 m
     g.fillStyle = '#b9b9b9';
@@ -242,11 +270,11 @@ const nickSchild = o => {
   return (nickTex[k] = toTex(c, { clampS: 1, clampT: 1, aniso: 8 }));
 };
 
-export const nickHaeuser = w => {
-  const st = w.st,
+export const nickHaeuser = w0 => {
+  const st = w0.st,
     NICK = st.nick,
     E = {},
-    M = (w.nickM = {}),
+    M = (w0.nickM = {}),
     netz = (k, x, z) => (E[k + '|' + Math.floor(x / 384) + ',' + Math.floor(z / 384)] ??= { p: [], n: [], u: [], c: [] }),
     ton = [
       [1, 0.99, 0.95],
@@ -272,25 +300,39 @@ export const nickHaeuser = w => {
         e.c.push(...col);
       }
     },
-    // Dreieck an der Hoehe y0 teilen
-    teile = (T, y0, unten) => {
-      const o = [];
+    // Dreieck abschneiden, stehen bleibt, wo f nicht negativ ist
+    schnitt = (T, f) => {
+      const o = [],
+        r = [];
       for (let i = 0; i < 3; i++) {
         const a = T[i],
           b = T[(i + 1) % 3],
-          ia = unten ? a[1] <= y0 : a[1] >= y0,
-          ib = unten ? b[1] <= y0 : b[1] >= y0;
-        if (ia) {
-          o.push(a);
-        }
-        if (ia !== ib) {
-          const t = (y0 - a[1]) / (b[1] - a[1]);
-          o.push([lerp(a[0], b[0], t), y0, lerp(a[2], b[2], t)]);
-        }
+          u = f(a),
+          v = f(b);
+        if (u >= 0) o.push(a);
+        if (u >= 0 !== v >= 0) o.push([0, 1, 2].map(k => lerp(a[k], b[k], u / (u - v))));
       }
-      const r = [];
       for (let i = 1; i < o.length - 1; i++) r.push([o[0], o[i], o[i + 1]]);
       return r;
+    },
+    // Dreieck an der Hoehe y0 teilen
+    teile = (T, y0, unten) => schnitt(T, unten ? q => y0 - q[1] : q => q[1] - y0),
+    // Balken mit vier Seiten
+    balken = (e, x, z, r, u, o, c) => {
+      const E = [
+        [r, r],
+        [r, -r],
+        [-r, -r],
+        [-r, r],
+      ];
+      E.forEach(([a, b], i) => {
+        const [a2, b2] = E[(i + 1) % 4],
+          N = [(a + a2) / 2 / r, 0, (b + b2) / 2 / r],
+          q = (a, b, y) => [x + a, y, z + b],
+          uf = p => [(p[0] + p[2]) / 1.2, p[1] / 2.4];
+        dreieck(e, q(a2, b2, u), q(a, b, u), q(a, b, o), N, uf, c);
+        dreieck(e, q(a2, b2, u), q(a, b, o), q(a2, b2, o), N, uf, c);
+      });
     };
   const feld = new Map(),
     dicht = h => {
@@ -309,8 +351,11 @@ export const nickHaeuser = w => {
   st.haeuser.forEach(h => {
     const zf = vnoise(h.x * 0.37, h.z * 0.41, 3),
       l0 = (h.c[0] + h.c[1] + h.c[2]) / 3,
-      dc = st.schnee ? [0.95, 0.97, 1.02] : h.c.map(v => clamp(v * 1.75 + 0.02, 0.08, 1.15)),
-      boden = st.height(h.x, h.z, -1),
+      // Dächer im Schatten sind auf dem Luftbild fast schwarz und blaustichig
+      grau = clamp((0.27 - l0) / 0.12, 0, 0.85),
+      dc = st.schnee ? [0.95, 0.97, 1.02] : h.c.map((v, i) => clamp(lerp(v, Math.max(l0, 0.17) * [1.08, 0.98, 0.92][i], grau) * 1.75 + 0.02, 0.08, 1.15)),
+      frei = !!h.pf,
+      waende = [],
       eh0 = Math.max(2.2, h.e),
       gross = h.r > 7.5,
       // Ortskern: verputzte Bürgerhäuser statt Scheunen
@@ -340,10 +385,12 @@ export const nickHaeuser = w => {
         const hl = Math.hypot(N[0], N[2]),
           tx = hl > 0.02 ? N[2] / hl : 1,
           tz = hl > 0.02 ? -N[0] / hl : 0,
-          e = netz(st.schnee ? 'putz' : l0 > 0.52 ? 'blech' : 'dach', h.x, h.z);
+          e = netz(st.schnee ? 'putz' : l0 > 0.52 || (frei && h.r < 9) ? 'blech' : 'dach', h.x, h.z);
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
           dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], dc);
+          // Unterseite offener Dächer: Schalung im Schatten
+          if (frei) dreieck(netz('brett', h.x, h.z), ...T.map(q => [q[0], q[1] - 0.14, q[2]]), [0, -1, 0], q => [q[0] / 2.4, q[2] / 2.4], [0.62, 0.55, 0.48]);
         }
       } else {
         let hl = Math.hypot(N[0], N[2]) || 1,
@@ -373,7 +420,7 @@ export const nickHaeuser = w => {
         const L = hi - lo,
           y0 = h.y,
           ye = y0 + eh,
-          art =
+          art0 =
             h.art > 5
               ? h.art === 7
                 ? 'bruch'
@@ -407,35 +454,120 @@ export const nickHaeuser = w => {
                 : kern
                   ? 'putz'
                   : 'blech',
+          dort = d => [P[0][0] + (d - P[0][0] * tx - P[0][2] * tz) * tx, P[0][2] + (d - P[0][0] * tx - P[0][2] * tz) * tz],
+          bod = d => st.height(...dort(d), -1),
+          // Garagentor nur, wo der Boden davor liegt
+          art = art0 === 'tor' && bod((lo + hi) / 2) > y0 + 0.5 ? 'putz' : art0,
           nu = h.art === 6 ? Math.max(1, Math.round(L / 5)) : art === 'scheune' || art === 'blech' ? L / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(L / (art === 'schloss' ? 3.8 : art === 'kirche' ? (eh > 2.2 * L ? 20 : 5.5) : 3.1))),
           nv = h.art === 6 ? Math.max(1, Math.round(eh / 4.5)) : art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : art === 'schloss' ? Math.max(1, Math.round(eh / 4)) : art === 'kirche' ? Math.max(1, Math.round(eh / (eh > 2.2 * L ? 9 : 14))) : Math.max(1, Math.round(eh / 2.75)),
           ug = q => [(q[0] * tx + q[2] * tz) / 2.4, q[1] / 2.4],
           uf = art === 'bruch' || art === 'back' ? ug : q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
           giebel = h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 7 ? 'bruch' : h.art === 8 ? 'back' : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
           weiss = art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : h.art === 7 ? [0.92, 0.9, 0.86] : h.art === 8 ? (art === 'back' ? [1, 1, 1] : [0.8, 0.49, 0.39]) : h.art === 9 ? [0.98, 0.87, 0.67] : col;
-        for (let i = 0; i < f.T.length; i += 3) {
-          const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
-          for (const t of top > ye + 0.3 ? teile(T, ye, true) : [T]) dreieck(netz(art, h.x, h.z), t[0], t[1], t[2], N, uf, weiss);
-          if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : giebel === 'back' ? [1, 1, 1] : h.art > 3 ? weiss : col);
-        }
-        // Sockel bis unter das Gelaende
-        if (boden < y0 + 3 && !f.offen) {
-          const a = [lo, hi].map(d => {
-              let b = P[0];
-              for (const q of P)
-                if (q[1] < y0 + 0.6 && Math.abs(q[0] * tx + q[2] * tz - d) < Math.abs(b[0] * tx + b[2] * tz - d)) {
-                  b = q;
-                }
-              return b;
-            }),
-            e = netz('putz', h.x, h.z),
-            A = [a[0][0], y0 - 2.5, a[0][2]],
-            B = [a[1][0], y0 - 2.5, a[1][2]],
-            gr = [0.62, 0.61, 0.59];
-          dreieck(e, A, B, [a[1][0], y0, a[1][2]], N, ug, gr);
-          dreieck(e, A, [a[1][0], y0, a[1][2]], [a[0][0], y0, a[0][2]], N, ug, gr);
-        }
+        waende.push({ f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, dort, bod });
       }
+    }
+    // Haustür: Achse zur Straße hin, deren Schwelle auf dem Boden liegt
+    let tuer = null;
+    if (st.distAt(h.x, h.z) < 170)
+      for (const w of waende)
+        if (w.art === 'fenster' || w.art === 'laden')
+          for (let i = 0; i < w.nu; i++) {
+            const d = w.lo + ((i + 0.5) * w.L) / w.nu,
+              [x, z] = w.dort(d);
+            if (Math.abs(w.bod(d) - w.y0) > 0.4 || Math.min(...w.f.P.map(q => q[1])) > w.y0 + 0.3) continue;
+            const aus = [1, -1].map(s => imHaus(st, x + w.N[0] * s * 1.1, z + w.N[2] * s * 1.1, 0));
+            if (aus[0] && aus[1]) continue;
+            const q = st.distAt(x, z) + (h.art === 0 ? 0 : 3) + Math.abs(i - (w.nu - 1) / 2) * 0.4;
+            if (!tuer || q < tuer.q) tuer = { w, i, q };
+          }
+    for (const w of waende) {
+      const { f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, bod } = w,
+        lang = q => q[0] * tx + q[2] * tz,
+        // Fenster, vor denen Erde liegt, zumauern
+        sims = { fenster: 0.25, laden: 0.25, schloss: 0.21 }[art],
+        S = [];
+      if (sims && (tuer?.w === w || Math.max(bod(lo), bod((lo + hi) / 2), bod(hi)) > y0 + (sims * eh) / nv)) {
+        for (let i = 0; i < nu; i++) {
+          const g = Math.max(bod(lo + ((i + 0.3) * L) / nu), bod(lo + ((i + 0.7) * L) / nu)),
+            k = clamp(Math.ceil(((g + 0.05 - y0) / eh) * nv - sims), 0, nv),
+            t = tuer?.w === w && tuer.i === i && !k,
+            v = S[S.length - 1];
+          if (v && v.k === k && !v.t && !t) v.b = i + 1;
+          else S.push({ a: i, b: i + 1, k, t });
+        }
+        S[0].a = -1;
+        S[S.length - 1].b = nu + 1;
+      } else S.push(null);
+      for (let i = 0; i < f.T.length; i += 3) {
+        const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
+        for (const t of top > ye + 0.3 ? teile(T, ye, true) : [T])
+          for (const s of S) {
+            if (!s) {
+              dreieck(netz(art, h.x, h.z), t[0], t[1], t[2], N, uf, weiss);
+              continue;
+            }
+            const ys = y0 + ((s.t ? 1 : s.k) * eh) / nv;
+            for (const a of schnitt(t, q => lang(q) - lo - (s.a * L) / nu))
+              for (const b of schnitt(a, q => lo + (s.b * L) / nu - lang(q))) {
+                if (s.t || s.k) for (const c of teile(b, ys, true)) dreieck(netz(s.t ? 'haustuer' : 'putz', h.x, h.z), ...c, N, s.t ? uf : ug, weiss);
+                for (const c of s.t || s.k ? teile(b, ys, false) : [b]) dreieck(netz(art, h.x, h.z), ...c, N, uf, weiss);
+              }
+          }
+        if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : giebel === 'back' ? [1, 1, 1] : h.art > 3 ? weiss : (kern ? markt : ton)[Math.floor(zf * 997) % 6]);
+      }
+      // Sockel bis unter das Gelände, auch wo die Straße den Hang angeschnitten hat
+      if (f.offen || L < 0.05) continue;
+      const fuss = d => {
+          let b = null;
+          for (const q of P) if (Math.abs(lang(q) - d) < 0.3 && (!b || q[1] < b[1])) b = q;
+          return b;
+        },
+        A = fuss(lo),
+        B = fuss(hi);
+      if (!A || !B) continue;
+      const g = Math.min(bod(lo), bod((lo + hi) / 2), bod(hi)),
+        hochw = Math.min(A[1], B[1]) > y0 + 0.6;
+      if (!hochw && L > 0.4 && st.distAt(h.x, h.z) < 130 + h.r) (w0.kontakt ||= []).push([A, B, N]);
+      if (g > Math.max(A[1], B[1]) + 0.05) continue;
+      if (hochw) {
+        // obere Wand über einem Anbau: darunter liegt schon ein Dach
+        if (Math.min(A[1], B[1]) - g < 0.15) continue;
+        const [mx, mz] = w.dort((lo + hi) / 2);
+        if (
+          [
+            [0.5, 0],
+            [-0.5, 0],
+            [0, 0.5],
+            [0, -0.5],
+            [1, 1],
+            [-1, -1],
+            [1, -1],
+            [-1, 1],
+          ].some(([a, b]) => daecher(st, mx + a, mz + b).some(o => o.lo < Math.min(A[1], B[1]) + 1))
+        )
+          continue;
+      }
+      const mauer = art === 'bruch' || art === 'back',
+        e = netz(mauer ? art : 'putz', h.x, h.z),
+        c = mauer || hochw || Math.min(A[1], B[1]) - g > 1.8 ? weiss : [0.62, 0.61, 0.59],
+        a = [A[0], g - 0.6, A[2]],
+        b = [B[0], g - 0.6, B[2]];
+      dreieck(e, a, b, B, N, ug, c);
+      dreieck(e, a, B, A, N, ug, c);
+    }
+    // offenes Dach: Traufbrett und Pfosten
+    if (h.pf) {
+      const e = netz('brett', h.x, h.z);
+      for (const [p, q] of h.rand) {
+        const l = Math.hypot(q[0] - p[0], q[2] - p[2]) || 1,
+          N = [(q[2] - p[2]) / l, 0, (p[0] - q[0]) / l],
+          t = v => [v[0], v[1] - 0.2, v[2]],
+          uf = v => [v[1] / 2.4, (v[0] + v[2]) / 2.4];
+        dreieck(e, t(p), t(q), q, N, uf, [0.8, 0.72, 0.64]);
+        dreieck(e, t(p), q, p, N, uf, [0.8, 0.72, 0.64]);
+      }
+      for (const [x, z, a, b] of h.pf) balken(e, x, z, 0.09, a, b, [0.85, 0.76, 0.66]);
     }
   });
   // Solarfelder
@@ -446,8 +578,10 @@ export const nickHaeuser = w => {
     for (let i = 0; i < m; i++) {
       const a = [lerp(x0, x1, i / m), lerp(z0, z1, i / m)],
         b = [lerp(x0, x1, (i + 0.96) / m), lerp(z0, z1, (i + 0.96) / m)],
-        ya = NICK.hoehe(...a),
-        yb = NICK.hoehe(...b),
+        // Aufständerung auf dem gezeichneten Boden, Unterkante mindestens 0,7 m frei
+        hub = ([x, z]) => Math.max(st.height(x, z - 1.6, -1) + 0.7, st.height(x, z + 1.6, -1) - 0.9),
+        ya = hub(a) - 0.7,
+        yb = hub(b) - 0.7,
         e = netz('solar', x0, z0),
         // Sueden = -z; Unterkante sueden, Oberkante norden
         p = [
@@ -466,6 +600,15 @@ export const nickHaeuser = w => {
         [0, 3, 2],
       ])
         dreieck(e, p[t[0]], p[t[1]], p[t[2]], N, uf, c);
+      for (const t of [0.12, 0.88])
+        for (const [o, y] of [
+          [-1.1, 0.9],
+          [1.1, 1.85],
+        ]) {
+          const x = lerp(a[0], b[0], t),
+            z = lerp(a[1], b[1], t) + o;
+          balken(netz('blech', x0, z0), x, z, 0.05, st.height(x, z, -1) - 0.3, lerp(ya, yb, t) + y, [0.72, 0.74, 0.76]);
+        }
     }
   }
   for (const k in E) {
@@ -477,7 +620,10 @@ export const nickHaeuser = w => {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(e.u, 2));
     g.setAttribute('farbe', new THREE.Float32BufferAttribute(e.c, 3));
     M[art] ??= mat(['VFARBE'], { map: nickBild(art) }, { side: THREE.DoubleSide });
-    w.addMesh(new THREE.Mesh(g, M[art]));
+    const me = new THREE.Mesh(g, M[art]);
+    // im Hochgebirge bleiben die Gipfelstationen über Kilometer sichtbar
+    if (st.nick.pan) me.userData.weit = st.nick.berg ? 9000 : 2600;
+    w0.addMesh(me);
   }
   // Schilder
   for (const o of st.schilder) {
@@ -485,7 +631,7 @@ export const nickHaeuser = w => {
       [a, b, y] = o.art === 'ort' ? [0.62, 0.82, 1.55] : [0.3, 0.4, 2.0];
     if (o.art === 'ort') for (const x of [-0.5, 0.5]) g.box(x - 0.03, -0.4, -0.03, x + 0.03, y + b, 0.03, 'metall');
     else g.box(-0.03, -0.4, -0.03, 0.03, y, 0.03, 'metall');
-    const s = new THREE.Mesh(g.build(), w.atMat),
+    const s = new THREE.Mesh(g.build(), w0.atMat),
       f = new THREE.BufferGeometry(),
       // Vorderseite zeigt dem ankommenden Fahrer entgegen (-z im Schildsystem)
       z = -0.045;
@@ -505,7 +651,7 @@ export const nickHaeuser = w => {
       m.position.set(0, 0, 0);
       m.rotation.y = 0;
       m.updateMatrix();
-      w.addMesh(m);
+      w0.addMesh(m);
     }
   }
   for (const [x, y, z, ry] of st.kreuze) {
@@ -517,10 +663,10 @@ export const nickHaeuser = w => {
     g.box(-0.5, 2.2, -0.13, 0.5, 2.28, -0.07, 'weiss');
     g.quad([-0.95, 2.75, -0.32], [0, 3.35, -0.32], [0, 3.35, 0.3], [-0.95, 2.75, 0.3], 'dunkel');
     g.quad([0, 3.35, -0.32], [0.95, 2.75, -0.32], [0.95, 2.75, 0.3], [0, 3.35, 0.3], 'dunkel');
-    const m = new THREE.Mesh(g.build(), w.atMat);
+    const m = new THREE.Mesh(g.build(), w0.atMat);
     m.geometry.applyMatrix4(new THREE.Matrix4().makeRotationY(ry));
     m.geometry.applyMatrix4(new THREE.Matrix4().makeTranslation(x, y, z));
-    w.addMesh(m);
+    w0.addMesh(m);
   }
 };
 

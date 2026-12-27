@@ -1,10 +1,10 @@
 # McKenna's Rallye Simulator 1995
 
-Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen nach echten Vorbildern, 22 Etappen in fünf Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
+Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen nach echten Vorbildern, 30 Etappen in sieben Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Form und Lackierung der Autos stammen aus freien Fotos der Originale, vom Mini Cooper S bis zum Subaru Impreza 555.
 
-Alle Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten.
+Die Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten. Dazu kommen acht Etappen an der Zugspitze, im Winter auf Pisten und verschneiten Straßen, im Sommer auf Forstwegen am Eibsee und Schotterwegen auf dem Platt.
 
 | Rallye | Etappen |
 |---|---|
@@ -13,6 +13,8 @@ Alle Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände,
 | Passau | Veste Oberhaus, Altstadt, Ilztal, Hacklberg |
 | Donau und Isar | Befreiungshalle, Weltenburg, Bogenberg, Trausnitz |
 | Bayerischer Wald | Ruselberg, Arbersee, Dreisessel, Sonnenwald, alles im Schnee |
+| Zugspitze Winter | Zugspitzplatt, Wetterwandeck, Riffelabfahrt, vom Eibsee nach Grainau |
+| Zugspitze Sommer | von Grainau zum Eibsee, Riffelwald, Nordufer, vom Brunntal zum Sonnalpin |
 
 Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` und den Ordner `musik/` herunterladen und die HTML Datei im Browser öffnen.
 
@@ -34,8 +36,9 @@ Das Radio hat neun Sender, dazu kommen Titelmusik und Zielmusik. Jedes Rennen be
 |---|---|---|
 | Lenken | Pfeile oder A und D | linker Stick |
 | Gas, Bremse | Pfeile oder W und S | Schultertasten hinten |
+| Rückwärts | Q | Schultertaste vorn links |
 | Handbremse | Leertaste | B |
-| Schalten | E und Q | A und X |
+| Schalten | E und X | A und X |
 | Kamera | C | Y |
 | Zurück auf die Strecke | Enter | Zurück |
 | Radio an und aus | R | Steuerkreuz hoch |
@@ -45,19 +48,20 @@ Das Radio hat neun Sender, dazu kommen Titelmusik und Zielmusik. Jedes Rennen be
 
 ### Zu zweit
 
-Beide fahren an einer Tastatur im geteilten Bild, auf Wunsch mit bis zu sieben KI Gegnern.
+Beide fahren an einer Tastatur im geteilten Bild, auf Wunsch mit bis zu zehn KI Gegnern.
 
 | | Spieler 1 | Spieler 2 |
 |---|---|---|
 | Lenken, Gas, Bremse | W, A, S, D | Pfeile |
+| Rückwärts | Q | Nummernblock 2 |
 | Handbremse | Leertaste | Nummernblock 0 |
-| Schalten | E und Q | Nummernblock 6 und 4 |
+| Schalten | E und X | Nummernblock 6 und 4 |
 | Kamera | C | Nummernblock 5 |
-| Zurück auf die Strecke | F | Enter |
+| Zurück auf die Strecke | Shift links | Enter |
 
 Sind zwei Gamepads angeschlossen, gehört das erste Spieler 1 und das zweite Spieler 2. Radiosender liegen zu zweit nur auf der oberen Zahlenreihe.
 
-Am Handy lenkt Ziehen in der linken Bildhälfte, rechts liegen Gas, Bremse und Handbremse.
+Am Handy lenkt Ziehen in der linken Bildhälfte, rechts liegen Gas, Bremse, Handbremse und Rückwärtsgang.
 
 ## Bauen
 
