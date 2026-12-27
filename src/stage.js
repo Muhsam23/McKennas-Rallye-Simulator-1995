@@ -1,5 +1,7 @@
 import { rng, vnoise, fbm, clamp, lerp, sat, smooth, HANDY } from './util.js';
 import { RALLIES, SURF, TOD } from './rallies.js';
+import { PROFIL, haftung, mische, passend, wasserkeil } from './reifen.js';
+import { technik } from './technik.js';
 import { karteVon, nickProps, nickBaeume, schneeArt } from './nicklgut.js';
 
 const RAD = [8.8, 13.5, 21, 33, 52, 85, 140];
@@ -110,12 +112,15 @@ export class Stage {
     this.hw = new Float32Array(n); this.bank = new Float32Array(n); this.alt = new Float32Array(n); this.rgh = new Float32Array(n);
     if (this.geo) {
       const g = this.geo, e = g.e, marke = L => { const m = new Uint8Array(n); for (const [a, b] of L || []) m.fill(1, a, b + 1); return m; };
-      this.br = e.br?.length ? marke(e.br) : null; this.tor = marke(e.tor); this.fest = g.al;
+      this.br = e.br?.length ? marke(e.br) : null; this.tor = marke(e.tor);
+      /* Steile Feldwege sind befestigt, Schotter würde dort beim ersten Regen ausgewaschen */
+      const al = Uint8Array.from(g.al); if (!this.schnee && (this.def.tyre || this.rally.tyre) === 'asphalt') { let z = -99; for (let i = 6; i < n - 6; i++) if (!al[i] && Math.abs(g.y[i + 6] - g.y[i - 6]) > 1.8) { al.fill(1, i - z < 50 ? z : i - 8, i + 9); z = i; } }
+      this.fest = al;
       /* Platz neben der Fahrbahn: zwischen Häusern und auf Brücken bleibt die echte Breite */
       const platz = new Float32Array(n).fill(1); for (const [a, b] of [...(e.eng || []), ...(e.tor || []), ...(e.br || [])]) for (let i = Math.max(0, a - 16); i < Math.min(n, b + 17); i++) platz[i] = Math.min(platz[i], sat((i < a ? a - i : i > b ? i - b : 0) / 14 - 0.1));
       const pf = marke(e.pf), S = this.pf = new Float32Array(n);
       for (let i = 0; i < n; i++) {
-        let a = 0, p = 0; for (let j = -3; j <= 3; j++) { const q = clamp(i + j, 0, n - 1); a += g.al[q] || pf[q]; p += pf[q]; }
+        let a = 0, p = 0; for (let j = -3; j <= 3; j++) { const q = clamp(i + j, 0, n - 1); a += al[q] || pf[q]; p += pf[q]; }
         this.alt[i] = this.schnee ? 0 : a / 7; S[i] = this.schnee ? 0 : p / 7;
         this.hw[i] = g.w[i] + ((this.def.race ? 1.2 : 0) + sat(Math.abs(this.k[i]) * 14 - 0.35) * 0.55) * platz[i];
         this.bank[i] = clamp(-this.k[i] * 0.7, -0.035, 0.035);
@@ -285,8 +290,9 @@ export class Stage {
       if (a < d && a <= b) { i--; d = a; } else if (b < d) { i++; d = b; } else break;
     }
     const sh = Math.sin(this.h[i]), ch = Math.cos(this.h[i]), dx = x - this.x[i], dz = z - this.z[i];
-    let t = dx * sh + dz * ch;
-    out.i = i; out.t = clamp(t, -1, 1); out.s = i + out.t; out.d = dx * ch - dz * sh;
+    const t = dx * sh + dz * ch; out.d = dx * ch - dz * sh;
+    /* in der Kurve ist der Weg innen kürzer und außen länger als auf der Mittellinie */
+    out.i = i; out.t = clamp(t / Math.max(0.2, 1 - this.k[i] * out.d), -1, 1); out.s = i + out.t;
     if (Math.abs(t) > 1.5) out.d = Math.sign(out.d || 1) * Math.sqrt(d);
     return out;
   }
@@ -297,9 +303,11 @@ export class Stage {
   soil(x, z, p) { const y = this.heightP(x, z, p); if (this.theme !== 'schnee') return y; const o = Math.abs(p.d) - this.hw[p.i]; return o < 0.15 ? y : y - 0.36 * smooth(0.15, 1.5, o) + 0.26 * smooth(2, 6.5, o); }
   heightP(x, z, p) {
     const i = p.i, hw = this.hw[i], a = Math.abs(p.d), W0 = hw + 3.6, W1 = hw + 7;
-    if (this.br?.[i]) return a <= hw + 0.86 ? this.yAt(p.s) + this.profile(i, p.d) : this.gridT(x, z);
+    /* Querneigung stufenlos zwischen den Stützstellen */
+    const q = clamp(p.t || 0, -0.5, 0.5), j = q > 0 ? Math.min(this.n - 1, i + 1) : Math.max(0, i - 1), pr = () => { const u = this.profile(i, p.d); return q === 0 ? u : u + (this.profile(j, p.d) - u) * Math.abs(q); };
+    if (this.br?.[i]) return a <= hw + 0.86 ? this.yAt(p.s) + pr() : this.gridT(x, z);
     if (a >= W1) return this.gridT(x, z);
-    const r = this.yAt(p.s) + this.profile(i, p.d);
+    const r = this.yAt(p.s) + pr();
     if (a <= W0) return r;
     return lerp(r, this.gridT(x, z), smooth(W0, W1, a));
   }
@@ -509,16 +517,28 @@ export class Stage {
 
 export function stageDef(ri, si) { return [RALLIES[ri], RALLIES[ri].stages[si]]; }
 
-/* Quasistatische Rundenzeit als Grundlage für die Gegnerzeiten */
-export function lapSim(st, car, tyreFactor = 1) {
-  const n = st.n, v = new Float32Array(n), g = 9.81, sf = {};
-  const mu = new Float32Array(n);
-  for (let i = 0; i < n; i++) { st.surfaceAt({ i, s: i, d: 0 }, sf); mu[i] = sf.mu * tyreFactor * car.grip; let k = Math.abs(st.k[i]) * 0.86, q = 1; if (st.nick?.fest) { let m = 0; for (let j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++) m = Math.max(m, Math.abs(st.k[j])); /* enge Ecken in der Stadt */ k = Math.max(k, m * smooth(0.05, 0.1, m)); q = lerp(1, st.hw[i] < 2.5 ? 0.68 : 0.82, smooth(0.05, 0.13, m)); } v[i] = Math.min(car.vmax, q * Math.sqrt(mu[i] * g * 0.86 / Math.max(k, 1e-4))); }
+/* Schnellstmögliche Fahrt entlang der Mittellinie mit den Griffwerten der Fahrphysik: Tempo und Zeit je Meter.
+   Kurven, Kuppen und Senken, Steigung, Leistung, Luftwiderstand, Lastverteilung beim Beschleunigen und Kreis aus Längs- und Seitenkraft */
+export function lapSim(st, car, tyre = 'schotter') {
+  const n = st.n, v = new Float32Array(n), g = 9.81, sf = {}, o = {}, r = st.rally, P = PROFIL[tyre] || PROFIL.schotter, T = technik(car), B = [passend(r.surf, tyre), passend(r.alt || r.surf, tyre), passend(r.off, tyre)];
+  const mu = new Float32Array(n), mB = new Float32Array(n), /* Griff beim Tempo u, nasser Asphalt trägt schnell weniger */ mv = (i, u) => mu[i] * (1 - wasserkeil(mB[i], st.wet || 0, u, P)), kr = new Float32Array(n), ku = new Float32Array(n), rr = new Float32Array(n), D = car.drive, fest = st.nick?.fest, at = i => Math.max(0, Math.min(n - 1, i));
+  for (let i = 0; i < n; i++) {
+    st.surfaceAt({ i, s: i, d: 0 }, sf); mische(o, B, sf, 0, 0.3, 0, P);
+    mu[i] = haftung(o, 1, lerp(0.105, 0.24, sat(o.lam * 1.8))) * car.grip * 0.97 * (1 - 0.07 * (st.wx?.snow || 0)); rr[i] = (o.rr + o.ws) * g;
+    ku[i] = (st.g[at(i + 4)] - st.g[at(i - 4)]) / 8;
+    let k = Math.abs(st.k[i]) * 0.86, q = 1; if (fest) { let m = 0; for (let j = i - 3; j <= i + 3; j++) m = Math.max(m, Math.abs(st.k[at(j)])); /* enge Ecken in der Stadt */ k = Math.max(k, m * smooth(0.05, 0.1, m)); q = lerp(1, st.hw[i] < 2.5 ? 0.68 : 0.82, smooth(0.05, 0.13, m)); }
+    kr[i] = k; mB[i] = sf.mB || 0; const zz = m => Math.min(car.vmax * 1.05, q * Math.sqrt(m * g * 0.90 / Math.max(k - m * ku[i], 1e-4))); v[i] = zz(mu[i]); if (st.wet > 0.45 && mB[i] > 0) for (let j = 0; j < 8; j++) v[i] = (v[i] + zz(mv(i, v[i]))) / 2; if (ku[i] < -0.004) v[i] = Math.min(v[i], Math.sqrt(1.5 * g / -ku[i]));
+  }
   for (const c of st.crests) if (c.jump) v[c.s] = Math.min(v[c.s], 33);
-  v[st.start] = 0;
-  for (let i = st.start + 1; i < n; i++) { const u = Math.max(3, v[i - 1]), a = Math.min(car.power / (car.mass * u), mu[i] * g * car.traction) - 0.0004 * u * u - 0.25 - st.g[i] * g; v[i] = Math.min(v[i], Math.sqrt(Math.max(4, v[i - 1] ** 2 + 2 * a))); }
-  for (let i = n - 2; i >= st.start; i--) { const a = mu[i] * g * (st.nick?.fest && st.hw[i] < 2.5 ? 0.55 : 0.80); v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * a)); }
-  const T = new Float32Array(n); let t = 0;
-  for (let i = st.start + 1; i < n; i++) { t += 1 / Math.max(1.5, (v[i] + v[i - 1]) / 2); T[i] = t; }
-  return { v, T };
+  const roll = v.slice(); v[st.start] = 0; const cw = 0.6 * T.cda / car.mass, hl = car.cgH / car.wb, quer = (i, u) => Math.sqrt(Math.max(0.06, 1 - Math.pow(Math.min(1, u * u * kr[i] / (mv(i, u) * g)), 2)));
+  for (let i = st.start + 1; i < n; i++) {
+    const u = Math.max(3, v[i - 1]), zug = D.f && D.r ? 0.94 : D.f ? car.cgF - mu[i] * hl * 0.8 : 1 - car.cgF + mu[i] * hl * 0.8;
+    const a = Math.min(car.power * 0.80 / (car.mass * u), mv(i, u) * g * zug * quer(i, u)) - cw * u * u - rr[i] - st.g[i] * g; v[i] = Math.min(v[i], Math.sqrt(Math.max(4, v[i - 1] ** 2 + 2 * a)));
+  }
+  for (let i = n - 2; i >= st.start; i--) { const u = v[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
+  /* Tempo zum Nachfahren: hinter dem Start ohne das Anfahren aus dem Stand, wer weiter hinten steht, rollt dort schon */
+  const w = Math.min(n - 2, st.start + 260); for (let i = 0; i < n; i++) if (i > w) roll[i] = v[i]; for (let i = w; i >= 0; i--) { const u = roll[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; roll[i] = Math.min(roll[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
+  const Z = new Float32Array(n); let t = 0;
+  for (let i = st.start + 1; i < n; i++) { t += 1 / Math.max(1.5, (v[i] + v[i - 1]) / 2); Z[i] = t; }
+  return { v, roll, T: Z, mu, wet: st.wet || 0 };
 }

@@ -120,6 +120,22 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Schotter, Gras, Reifenquietschen, Federung (über Stunt Rally)](https://vdrift.net) – VDrift – GPL
 - [Schnee, Eis, Regen, Sturm, Donner, Wischer, Steinschlag, Jubel (Freesound)](https://freesound.org) – Bidone, Magdaadga, CHallSmith, Berwitz, Tristan, DBlover, csengeri, Yoyodaman234, kev_durr, qubodup, kyles – CC0 1.0
 
+## Fahrphysik
+
+Verwendet wurden Zahlenwerte und Formeln, keine Texte oder Programme.
+
+- [Trägheitsmomente von Personenwagen](https://www.mdpi.com/2032-6653/15/6/266) – Previati, Mastinu, Gobbi, 2024
+- [Reifenmodell nach Pacejka mit Beiwerten](https://www.mathworks.com/help/vdynblks/ref/combinedslipwheel2dof.html) – MathWorks
+- [Investigations on the powerslide of automobiles](https://repositum.tuwien.at/bitstream/20.500.12708/65776/1/Edelmann-2008-Investigations%20on%20the%20powerslide%20of%20automobiles-am.pdf) – Edelmann, TU Wien, 2008
+- [Bremsweg mit und ohne ABS, auch auf Schotter](https://www.nhtsa.gov/sites/nhtsa.dot.gov/files/sae1999-01-1287.pdf) – NHTSA, SAE 1999-01-1287
+- [Bremsen auf Schotter](https://saemobilus.sae.org/content/2010-01-0066) – SAE 2010-01-0066
+- [Seitenkräfte auf Schnee und Eis](https://saemobilus.sae.org/content/2006-01-1627/) – SAE 2006-01-1627
+- Fahrbahnunebenheit – ISO 8608
+- Motorreibung – Heywood, Internal Combustion Engine Fundamentals
+- [Subaru Impreza 555 Gruppe A, technische Daten](https://isdc.ie/forum/threads/subaru-impreza-555-group-a-technical-specifications-and-stats-impreza555-com.42273/) – isdc.ie
+- [Subaru Impreza Gruppe A](https://www.ultimatecarpage.com/spec/8213/Subaru-Impreza-Group-A.html), [Peugeot 205 T16](https://www.ultimatecarpage.com/spec/1953/Peugeot-205-T16.html) – ultimatecarpage.com
+- Schottereinstellungen heutiger Rallyewagen: [Citroën C3](https://raceandrally.com/cdn/shop/files/Setup_Base_Gravel_240218_72a1fc4f-83da-42f2-a422-5313bf7be980.pdf), [Peugeot 208](https://raceandrally.com/cdn/shop/files/Gravel_Setup_208_R2.pdf), [weiteres Einstellblatt](https://raceandrally.com/cdn/shop/files/Gravel.pdf) – raceandrally.com
+
 ## Technik
 
 - [three.js](https://threejs.org) – MIT

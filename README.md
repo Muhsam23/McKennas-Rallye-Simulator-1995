@@ -20,6 +20,8 @@ Im Titelmenü schaltet ein Knopf das Vollbild ein und aus.
 
 Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zurückgesetzt. Abkürzungen kosten Zeit.
 
+Die Fahrphysik rechnet Reifen, Untergrund, Fahrwerk und Antrieb jedes Autos nach veröffentlichten Messwerten. Die KI Gegner fahren mit derselben Physik.
+
 Tageszeit und Wetter sind im Rennen gegen die KI und bei einzelnen Etappen wählbar.
 
 Motoren, Reifen, Aufprall und Wetter klingen nach echten Aufnahmen.
