@@ -1,7 +1,7 @@
 import { V, Q, clamp, lerp, sat, smooth } from './util.js';
 import { TYRES } from './rallies.js';
 import { Damage } from './damage.js';
-import { PROFIL, STEIFE_X, mische, passend, rauhAt, spurVon, spurZelle, steifeY, wasserkeil, zSpitze } from './reifen.js';
+import { LAENGS, PROFIL, STEIFE_X, mische, passend, rauhAt, spurVon, spurZelle, steifeY, wasserkeil, zSpitze } from './reifen.js';
 import { rampe, technik } from './technik.js';
 import { haende, lenken, pedale } from './fahrer.js';
 
@@ -38,11 +38,11 @@ export class Vehicle {
         R: S.wr, vl: 0, vs: 0, sp: 0.2, surf: {}, o: {}, p: { i: -1, t: 0, s: 0, d: 0 }, y: 0, n: [0, 1, 0], F: [0, 0, 1], S: [1, 0, 0], r: [0, 0, 0], rl: [0, 0, 0], c3: [0, 0, 0], bot: 0, tb: 0,
       });
     }
-    this.rpm = S.idle; this.gear = 1; this.shiftT = 0; this.nextGear = 1; this.boost = 0; this.kup = 0; this.thr = 0; this.brk = 0; this.hb = 0; this.steer = 0; this.steerIn = 0; this.fg = 1; this.fb = 1; this.Td = 0; this.mz = 0; this.haft = 0.8; this.lose = 0.5; this.gef = [1.4, 1.4]; this.dreh = 0;
+    this.rpm = S.idle; this.gear = 1; this.shiftT = 0; this.nextGear = 1; this.boost = 0; this.kup = 0; this.thr = 0; this.brk = 0; this.hb = 0; this.hebel = 1; this.b0 = this.bv = 0; this.steer = 0; this.steerIn = 0; this.fg = 1; this.fb = 0.96; this.Td = 0; this.mz = 0; this.haft = 0.8; this.lose = 0.5; this.gef = [1.4, 1.4]; this.dreh = 0;
     this.p = { i: -1, t: 0, s: 0, d: 0 }; this.surf = {}; this.events = []; this.t = 0; this.acc = 0; this.hold = true; this.airT = 0; this.cut = 0; this.pop = 0; this.scrape = 0; this.upside = 0;
     this.fin = S.final * (1 - st.gear * 0.05); this.tmax = Math.max(...S.torque.map(t => t[1])); this.je = T.je;
     /* Bremsbalance: auf Asphalt so, dass bei voller Verzögerung vorne und hinten zugleich ans Limit kommen, sonst Schottereinstellung */
-    this.bb = clamp((st.tyre === 'asphalt' ? this.b / S.wb + 0.95 * this.cgH / S.wb + [0.015, -0.01, 0][+(S.drive.f > 0) + (S.drive.f > 0 && S.drive.r > 0)] : T.bb + (st.tyre === 'spikes' ? -0.03 : 0)) + st.brake * 0.025, 0.4, 0.8);
+    this.bb = clamp((st.tyre === 'asphalt' ? this.b / S.wb + 1.12 * this.cgH / S.wb + [0.015, -0.01, 0][+(S.drive.f > 0) + (S.drive.f > 0 && S.drive.r > 0)] : T.bb + (st.tyre === 'spikes' ? -0.03 : 0)) + st.brake * 0.025, 0.4, 0.8);
     this.hull = []; const L = S.L / 2, W = S.W / 2 - 0.04, H = S.H - this.cgH, B = 0.20 - this.cgH;
     for (const z of [L - 0.06, -L + 0.06]) for (const x of [W - 0.08, -W + 0.08]) { this.hull.push([x, B + 0.05, z]); this.hull.push([x, 0.62 - this.cgH, z]); }
     for (const x of [W, -W]) for (const z of [0.0, 0.62, -0.62]) this.hull.push([x, B, z]);
@@ -81,7 +81,7 @@ export class Vehicle {
 
   /* Hände und Füße des Fahrers. inp.hilf: wie weit der rechte Fuß Schlupf selbst ausregelt, inp.direkt: Lenkwinkel ohne Umrechnung */
   control(dt, inp) {
-    const S = this.spec, D = this.dmg, v = this.speed(), sp = Math.hypot(this.v[0], this.v[2]), hilf = inp.hilf ?? (inp.analog ? 0 : this.assist);
+    const S = this.spec, D = this.dmg, v = this.speed(), sp = Math.hypot(this.v[0], this.v[2]), hilf = inp.hilf ?? this.assist, frei = inp.analog && !inp.direkt; /* frei: Stick und Trigger, Gas dosiert man dort selbst besser */
     let thr = inp.throttle, brk = inp.brake;
     /* Rückwärts mit der Bremse bei Automatik */
     if (this.auto) {
@@ -91,32 +91,47 @@ export class Vehicle {
     this.hilf = hilf; const vx = V.dot(this.v, this.X), wy = V.dot(this.w, this.Y), beta = sp > 3 && v > 1 ? Math.atan2(vx, v) : 0;
     /* Gasfuß: bei durchdrehenden Rädern lupfen, bei Heckantrieb auch im tiefen Drift */
     if (hilf > 0 && this.gear !== 0) {
-      const rad = 1.25 + 1.5 * (1 - hilf); let q = 0, b = 0, m = 9, su = 0, sn = 0;
+      const rad = 1.25 + 1.5 * (1 - hilf), quer = inp.direkt ? sat(Math.abs(this.telem.latG) / this.haft * 1.4) : Math.abs(this.steerIn), gerade = this.lose * (1 - quer); let q = 0, b = 0, m = 9, su = 0, sn = 0;
       for (let i = 0; i < 4; i++) {
         const W = this.wh[i]; if (!W.on) continue;
         if (S.drive[i < 2 ? 'f' : 'r'] > 0.1) { const y = Math.abs(W.ts) / W.sp, k = 1 / W.sp / Math.sqrt(Math.max(0.12, 1 - y * y / (rad * rad))), u = Math.abs(W.ks) * k, z = Math.max(0, Math.abs(W.ks) - 0.5 / Math.max(2, sp)) * k; q = Math.max(q, u); m = Math.min(m, z); su += z * W.load; sn += W.load; }
-        b = Math.max(b, -W.ks / (W.sp * (i < 2 ? 1.25 : 1.0)));
+        b = Math.max(b, -W.ks / (W.sp * (i < 2 ? 1.25 : lerp(1, 3, gerade))));
       }
       /* im Schritttempo darf ein entlastetes Rad durchdrehen, solange das andere noch zieht */
       if (sn > 0 && sp < 9) q = lerp(Math.min(q, (m + su / sn) / 2), q, smooth(5, 9, sp));
       /* wer lenkt, braucht den Griff für die Kurve */
       const ziel = (S.drive.f === 0 ? 1.0 - 0.45 * smooth(0.12, 0.5, Math.abs(beta)) : 1.25) * (inp.direkt ? 1 : 1 - 0.68 * Math.abs(this.steerIn) * smooth(5, 12, sp));
-      this.fg = clamp(this.fg + clamp((ziel - q) * 7, -7, 2.4) * dt, 0.15, 1); this.fb = brk < 0.05 ? 1 : clamp(this.fb + clamp((0.92 - b) * 8, -6, 2.2) * dt, 0.2, 1);
-      const w = smooth(0.3, 2, sp); thr *= 1 - hilf * w * (1 - this.fg); if (v > 0) brk *= 1 - Math.min(1, hilf * 1.15) * w * (1 - this.fb);
+      this.fg = clamp(this.fg + clamp((ziel - q) * 7, -7, 2.4) * dt, 0.15, 1);
+      const w = smooth(0.3, 2, sp); thr *= 1 - hilf * (frei ? 0.5 : 1) * w * (1 - this.fg);
+      /* Bremsfuß: gleich so viel Druck, wie die Reifen tragen, dann am Schlupf nachgefühlt; auf losem Grund bremsen fast blockierte Räder am besten;
+         wer dabei lenkt, lässt vorne Griff für die Kurve übrig */
+      const db = lerp(1, 2.4, gerade) * (1 - 0.35 * quer) - b, p0 = LAENGS * this.haft * this.m * G * S.wr / (2 * (S.brake[0] + S.brake[1]));
+      this.fb = brk < 0.05 ? 0.96 : clamp(this.fb + clamp(db * 3, -4, 1.6) * dt, 0.35, 1.6); if (v > 0) brk = lerp(brk, Math.min(brk, p0 * (this.fb + clamp(db, -0.8, 0.2) * 0.5)), Math.min(1, hilf * 1.35) * w);
     }
-    this.thr += clamp(thr - this.thr, -dt * 9, dt * 6); this.brk += clamp(brk - this.brk, -dt * 12, dt * 8); this.hb += clamp(inp.hand - this.hb, -dt * 12, dt * 12);
+    this.thr += clamp(thr - this.thr, -dt * 9, dt * 6); this.brk += clamp(brk - this.brk, -dt * 12, dt * 8); this.hb += clamp(inp.hand - this.hb, -dt * 12, dt * (inp.analog ? 12 : 7));
     /* Lenkung. Das Rad dreht sich von selbst in die Rutschrichtung der Hinterachse, die Hand gibt den Schräglauf vorne dazu */
     const max = S.steer; let lim;
     if (inp.direkt) lim = max;
     else if (!inp.analog) lim = Math.min(max, S.wb * this.haft * G / Math.max(sp * sp, 1) + lerp(0.09, 0.17, this.lose));
-    else lim = lerp(max, max * 0.62, smooth(8, 42, sp));
+    else lim = lerp(lerp(max, max * 0.62, smooth(8, 42, sp)), Math.min(max, S.wb * this.haft * G / Math.max(sp * sp, 1) + lerp(0.09, 0.17, this.lose)), Math.max(smooth(0.05, 0.4, this.hb), smooth(0.10, 0.28, Math.abs(beta))) * this.assist);
     const heck = sp > 2 && v > 1 ? Math.atan2(vx - wy * this.b, v) : 0, selbst = inp.direkt ? 0 : clamp(heck, -0.6, 0.6) * this.assist * smooth(3, 9, sp);
     const rate = inp.analog ? 9 : (Math.abs(inp.steer) > Math.abs(this.steerIn) && inp.steer * this.steerIn >= 0 ? 2.7 : 7.5);
     this.steerIn += clamp(inp.steer - this.steerIn, -dt * rate, dt * rate);
     const pl = D.p.lenkung, play = pl > 0.2 ? Math.sin(this.t * 9 + this.pos[0]) * 0.025 * pl * sat(sp / 10) : 0;
-    /* Fahrhilfe: die Taste sagt, wohin es gehen soll, die Hände erledigen das Gegenlenken; mit der Handbremse darf das Heck kommen */
+    /* Fahrhilfe: die Taste sagt, wohin es gehen soll, die Hände erledigen das Gegenlenken */
     let soll = this.steerIn * lim + selbst;
-    if (!inp.direkt && this.assist > 0 && v > 2) { const h = (inp.analog ? 0.6 : 1) * smooth(0.2, 0.9, this.assist) * smooth(4, 9, v) * (1 - smooth(0.05, 0.4, this.hb)) * smooth(1.25, 0.8, Math.abs(beta)); if (h > 0) soll = lerp(soll, haende(this, this.steerIn * Math.min(lerp(1.04, 0.78, this.lose) * this.haft * G / Math.max(sp * sp, 9), max / S.wb), /* Taste losgelassen: das Auto wird wieder gerade gezogen */ (0.06 + 0.14 * this.lose) * lerp(0.12, 1, Math.abs(this.steerIn))), h); }
+    this.hebel = 1;
+    if (!inp.direkt && this.assist > 0 && v > 2) {
+      /* An der Handbremse kommt das Heck in Lenkrichtung, bei Tempo aber nur so weit, wie es ein Fahrer noch hält. Langsam, in der Kehre, darf das Auto ganz herum */
+      const zug = smooth(0.05, 0.4, this.hb), e = Math.abs(this.steerIn), kehre = smooth(13, 8.5, sp), wild = zug * e * kehre, ab = Math.abs(beta), kann = smooth(0.2, lerp(0.9, 0.7, zug), this.assist);
+      /* kommt das Auto quer genug, lässt er den Hebel rechtzeitig nach, damit die Hinterräder wieder führen */
+      this.bv += ((beta - this.b0) / dt - this.bv) * Math.min(1, dt * 20); this.hebel = 1 - kann * (1 - kehre) * smooth(0.36, 0.56, Math.abs(beta + 0.2 * clamp(this.bv, -2, 2)));
+      const h = (frei ? lerp(0.6, 1, Math.max(zug, smooth(0.10, 0.28, ab))) : 1) * kann * smooth(4, 9, v) * smooth(lerp(1.25, 1.55, zug), lerp(0.8, 1.25, zug), ab) * (1 - wild);
+      const k = this.steerIn * Math.min(lerp(1.04, 0.78, this.lose) * this.haft * G / Math.max(sp * sp, 9) + 0.6 * zug / Math.max(sp, 4), max / S.wb);
+      /* Taste losgelassen: das Auto wird wieder gerade gezogen */
+      if (h > 0) soll = lerp(soll, haende(this, k, (0.06 + 0.14 * this.lose) * lerp(0.12, 1, e)), h);
+    }
+    this.b0 = beta;
     const target = clamp(soll * (1 - 0.35 * pl) + D.steerPull * 0.8 + play, -max, max), sr = 3.4 * (1 - 0.45 * pl);
     this.steer += clamp(target - this.steer, -dt * sr, dt * sr);
     /* Schalten */
@@ -188,10 +203,10 @@ export class Vehicle {
       const kx = W.ks + kd * vg, ky = W.ts - kd * vs, zu2 = 0.85 * nei * (1 - 0.4 * o.lam);
       let mu = o.mu * (1 - 0.13 * (Math.min(df, 3) - 1) * (1 - 0.5 * o.lam)) * W.mf * (1 - 1.1 * nei * nei) * Math.max(0.72, 1 - o.vs * W.slipV), g = W.mf;
       if (flat >= 0.5) { const q = lerp(0.62, 0.42, flat); mu *= q; g *= q; } if (off) { mu = 0.35; g = 0.4; }
-      const Kx = STEIFE_X * o.st, Ky = steifeY(Math.max(df, 0.05)) * o.st, zx = Kx * kx, zy = Ky * ky + zu2, z = Math.hypot(zx, zy) / mu + 1e-9, C = o.C, x = z / C, at = Math.atan(x), q = 1.9 * x - 0.9 * at, ph = C * Math.atan(q), sF = Math.sin(ph), tF = Math.max(0, Math.cos(ph)) * (1.9 - 0.9 / (1 + x * x)) / (1 + q * q);
+      const Kx = STEIFE_X * o.st, Ky = steifeY(Math.max(df, 0.05)) * o.st, zx = Kx * kx / LAENGS, zy = Ky * ky + zu2, z = Math.hypot(zx, zy) / mu + 1e-9, C = o.C, x = z / C, at = Math.atan(x), q = 1.9 * x - 0.9 * at, ph = C * Math.atan(q), sF = Math.sin(ph), tF = Math.max(0, Math.cos(ph)) * (1.9 - 0.9 / (1 + x * x)) / (1 + q * q);
       const sl = Math.hypot(kx, ky) + 1e-9, Q1 = o.q * sl, ex = Math.exp(-Math.min(Q1, 40)), sch = Q1 < 0.02 ? Q1 / 2 : 1 - (1 - ex) / Q1, tch = Q1 < 0.02 ? 0.5 : (1 - ex - Q1 * ex) / (Q1 * Q1), L = (o.ml * sch + o.pf * smooth(0.2, 0.9, sl)) * g, la = o.lam, cx = zx / (z * mu), cx2 = cx * cx;
       const Fh = (1 - la) * mu * sF * N, Fl = la * L * N;
-      W.lx = Fh * cx + Fl * kx / sl; W.ly = Fh * zy / (z * mu) + Fl * ky / sl;
+      W.lx = Fh * cx * LAENGS + Fl * kx / sl; W.ly = Fh * zy / (z * mu) + Fl * ky / sl;
       E.F[i] = W.lx; E.D[i] = off ? 0 : N * ((1 - la) * Kx * (tF * cx2 + sF / z * (1 - cx2)) + la * g * o.ml * (tch * o.q * cx2 + sch / sl * (1 - cx2))) * (dk + kd * Re);
       W.kap = W.ks; W.alp = W.ts; W.slip = lerp(z / W.zp, sl / 0.2, la);
       /* Rollwiderstand am Rad, Walkarbeit im Boden, Furt */
@@ -290,7 +305,7 @@ export class Vehicle {
     /* Anfahren mit Gefühl: nur so viel Kupplung, wie die Antriebsräder übertragen können */
     if (this.hilf > 0 && Math.abs(this.gear) === 1) { const N = (dr.f ? wh[0].load + wh[1].load : 0) + (dr.r ? wh[2].load + wh[3].load : 0), zug = this.haft * N * S.wr / (Math.abs(r) * eta) * (1.22 + 0.06 * this.lose) * (1 - 0.5 * smooth(lerp(0.4, 1.5, this.lose), lerp(3, 7, this.lose), Math.abs(wg) * S.wr - Math.abs(this.speed()))); Tk = Math.min(Tk, zug * lerp(4, 1, smooth(0.2, 0.7, this.hilf)) * (1 + 3 * smooth(4, 10, Math.abs(wg) * S.wr))); }
     for (let i = 0; i < 4; i++) {
-      const W = wh[i], heat = lerp(1, 0.5, sat((W.temp - 560) / 330)), S0 = S.brake[0] + S.brake[1]; let Tb = S0 * (i < 2 ? this.bb : 1 - this.bb) * this.brk * heat * (1 - 0.6 * D.p.bremsen); if (i > 1) Tb = Math.max(Tb, S.hb * this.hb); if (this.hold) Tb = 6000; if (D.wheelOff[i]) Tb = 0; W.tb = Tb;
+      const W = wh[i], heat = lerp(1, 0.5, sat((W.temp - 560) / 330)), S0 = S.brake[0] + S.brake[1]; let Tb = S0 * (i < 2 ? this.bb : 1 - this.bb) * this.brk * heat * (1 - 0.6 * D.p.bremsen); if (i > 1) Tb = Math.max(Tb, S.hb * this.hb * this.hebel); if (this.hold) Tb = 6000; if (D.wheelOff[i]) Tb = 0; W.tb = Tb;
       W.temp += (Math.min(Tb, 3000) * Math.abs(W.om) * sat(Math.abs(W.vl)) / 6200 - (W.temp - 20) * (0.010 + Math.abs(W.vl) * 0.0011)) * dt;
       const J = W.iw / dt, dq = E.D[i] * (W.Re || S.wr); A.a[i] = J + dq; A.b[i] = J * W.om - (W.on ? E.F[i] * W.Re + W.rm : 0) + dq * W.om; A.u[i] = W.om;
     }

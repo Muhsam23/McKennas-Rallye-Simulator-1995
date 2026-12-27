@@ -64,6 +64,8 @@ export const scherung = q => (q < 0.02 ? q / 2 : 1 - (1 - Math.exp(-q)) / q);
 /* bezogene Seitensteife je Newton Last, nimmt mit der Last ab (Pacejka PKY1 20.5, PKY2 2.03 für 205/60 R 15) */
 export const steifeY = df => { const x = df / 2.03; return 20.5 * 2 * x / (1 + x * x) / df; };
 export const STEIFE_X = 21.4;
+/* Auf der festen Schicht hält ein Reifen längs mehr als quer (Pacejka PDX1 1.21 gegen PDY1 0.99, Rallyereifen liegen näher beieinander) */
+export const LAENGS = 1.12;
 
 /* größter Kraftbeiwert bei gegebener Last, für Gegnerlinie und Rundenrechnung */
 export const haftung = (o, df = 1, s = 0.35) => {

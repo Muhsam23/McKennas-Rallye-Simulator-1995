@@ -535,9 +535,9 @@ export function lapSim(st, car, tyre = 'schotter') {
     const u = Math.max(3, v[i - 1]), zug = D.f && D.r ? 0.94 : D.f ? car.cgF - mu[i] * hl * 0.8 : 1 - car.cgF + mu[i] * hl * 0.8;
     const a = Math.min(car.power * 0.80 / (car.mass * u), mv(i, u) * g * zug * quer(i, u)) - cw * u * u - rr[i] - st.g[i] * g; v[i] = Math.min(v[i], Math.sqrt(Math.max(4, v[i - 1] ** 2 + 2 * a)));
   }
-  for (let i = n - 2; i >= st.start; i--) { const u = v[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
+  for (let i = n - 2; i >= st.start; i--) { const u = v[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
   /* Tempo zum Nachfahren: hinter dem Start ohne das Anfahren aus dem Stand, wer weiter hinten steht, rollt dort schon */
-  const w = Math.min(n - 2, st.start + 260); for (let i = 0; i < n; i++) if (i > w) roll[i] = v[i]; for (let i = w; i >= 0; i--) { const u = roll[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; roll[i] = Math.min(roll[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
+  const w = Math.min(n - 2, st.start + 260); for (let i = 0; i < n; i++) if (i > w) roll[i] = v[i]; for (let i = w; i >= 0; i--) { const u = roll[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; roll[i] = Math.min(roll[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
   const Z = new Float32Array(n); let t = 0;
   for (let i = st.start + 1; i < n; i++) { t += 1 / Math.max(1.5, (v[i] + v[i - 1]) / 2); Z[i] = t; }
   return { v, roll, T: Z, mu, wet: st.wet || 0 };

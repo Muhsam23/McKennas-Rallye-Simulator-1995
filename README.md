@@ -22,7 +22,7 @@ Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zu
 
 Die Fahrphysik rechnet Reifen, Untergrund, Fahrwerk und Antrieb jedes Autos nach veröffentlichten Messwerten. Die KI Gegner fahren mit derselben Physik.
 
-Tageszeit und Wetter sind im Rennen gegen die KI und bei einzelnen Etappen wählbar.
+Tageszeit und Wetter sind im Rennen gegen die KI und bei einzelnen Etappen wählbar. Die Gegner ziehen ihre Autos zufällig aus dem Jahrgang des Spielers. Die Wiederholung zeigt die Höhepunkte der Fahrt.
 
 Motoren, Reifen, Aufprall und Wetter klingen nach echten Aufnahmen.
 
@@ -37,7 +37,7 @@ Das Radio hat neun Sender, dazu kommen Titelmusik und Zielmusik. Jedes Rennen be
 | Handbremse | Leertaste | B |
 | Schalten | E und Q | A und X |
 | Kamera | C | Y |
-| Auf die Strecke stellen | Rücktaste | Zurück |
+| Zurück auf die Strecke | Enter | Zurück |
 | Radio an und aus | R | Steuerkreuz hoch |
 | Radiosender | 1 bis 9 | Steuerkreuz links und rechts |
 | Ton | M | |
@@ -53,7 +53,7 @@ Beide fahren an einer Tastatur im geteilten Bild, auf Wunsch mit bis zu sieben K
 | Handbremse | Leertaste | Nummernblock 0 |
 | Schalten | E und Q | Nummernblock 6 und 4 |
 | Kamera | C | Nummernblock 5 |
-| Auf die Strecke stellen | F | Nummernblock 1 |
+| Zurück auf die Strecke | F | Enter |
 
 Sind zwei Gamepads angeschlossen, gehört das erste Spieler 1 und das zweite Spieler 2. Radiosender liegen zu zweit nur auf der oberen Zahlenreihe.
 
