@@ -5,6 +5,11 @@ import linien from 'linien';
 import { HANDY, clamp, lerp, vnoise } from './util.js';
 import { canvas } from './tex.js';
 import { RAD } from './stage.js';
+import { OSTKARTEN } from './ostrallies.js';
+import { ostWaende } from './osten.js';
+
+const spiegeln = v => (v > 2592 ? 5184 - v : v < -2592 ? -5184 - v : v);
+import { INSELN, inselLesen, fernHoehe } from './island_strecken.js';
 import { imHaus, stuetzen } from './boden.js';
 import { lifte } from './berge.js';
 
@@ -30,9 +35,10 @@ const gebiet = (name, o = {}) => ({
   },
   frei() {
     this.t?.dispose();
-    this.J = this.fern = this.H = this.K = this.HK = this.baeume = this.haeuser = this.img = this.t = this.p = null;
+    this.J = this.fernH = this.extra = this.W2 = this.H = this.K = this.HK = this.baeume = this.haeuser = this.img = this.t = this.p = null;
     this.ziel = undefined;
     this.ok = 0;
+    this.fernT?.dispose(); this.F0 = this.F1 = this.F2 = this.fernT = this.fernBild = null;
   },
   async lesen() {
     const s = atob(await block(`k-${this.bin || name}-bin`)),
@@ -121,7 +127,9 @@ const gebiet = (name, o = {}) => ({
       h.r = r;
       G.push(h);
     }
-    if (J.fern) this.fern = i16();
+    if (J.fern && this.pan) this.fernH = i16();
+    if (J.fern && this.insel) await inselLesen(this, T.slice(p));
+    if (this.ost) this.extra = T.slice(p);
     const im = new Image();
     im.src = 'data:image/webp;base64,' + (await block(`k-${name}-webp`));
     await im.decode();
@@ -144,10 +152,41 @@ const gebiet = (name, o = {}) => ({
     t.needsUpdate = true;
     return t;
   },
+  /* Fernsicht: Höhen in Dezimetern und Farben, 80 m Raster */
+  weit() {
+    return (this.W2 ??= [new Int16Array(this.extra[0]), new Uint8Array(this.extra[1])]);
+  },
+  /* außerhalb des feinen Geländes weiche Überleitung ins grobe */
+  aussenOst(x, z) {
+    const W = this.J.ost.weit,
+      [H] = this.weit(),
+      f = (x, z) => {
+        const u = clamp((x - W.x0) / W.c, 0, W.n - 1.001),
+          v = clamp((z - W.z0) / W.c, 0, W.n - 1.001),
+          a = Math.floor(u),
+          b = Math.floor(v),
+          k = b * W.n + a;
+        return lerp(lerp(H[k], H[k + 1], u - a), lerp(H[k + W.n], H[k + W.n + 1], u - a), v - b) / 10;
+      },
+      X = clamp(x, -2465, 2425),
+      Z = clamp(z, -2475, 2415),
+      d = Math.hypot(x - X, z - Z);
+    return f(x, z) + (this.hoehe(X, Z) - f(X, Z)) * Math.max(0, 1 - d / 260);
+  },
   uv(x, z) {
+    if (this.ost) {
+      x = spiegeln(x);
+      z = spiegeln(z);
+    }
     return [(2600 - x) / 5200, (2600 + z) / 5200];
   },
   hoehe(x, z) {
+    if (this.ost && (x < -2466 || x > 2426 || z < -2476 || z > 2416)) return this.aussenOst(x, z);
+    const m = this.F1 ? Math.max(Math.abs(x), Math.abs(z)) : 0;
+    if (m > 2495) return fernHoehe(this, x, z);
+    return m > 2400 ? lerp(this.hoehe0(x, z), fernHoehe(this, x, z), (m - 2400) / 95) : this.hoehe0(x, z);
+  },
+  hoehe0(x, z) {
     const { gx0, gz0, c, nx, nz } = this.J,
       u = clamp((x - gx0) / c, 0, nx - 1.001),
       v = clamp((z - gz0) / c, 0, nz - 1.001),
@@ -161,10 +200,14 @@ const gebiet = (name, o = {}) => ({
   },
   // 0 Feld 1 Wiese 2 Nadelwald 3 Laubwald 4 Strasse 5 Weg 6 Siedlung 7 Steinbruch 8 Solar 9 Wasser 10 Gewerbe 11 See im Steinbruch
   klasse(x, z) {
+    if (this.ost && Math.max(Math.abs(x), Math.abs(z)) > 2592) {
+      const k = this.klasse(spiegeln(x), spiegeln(z));
+      return k === 9 || k === 4 || k === 6 ? 1 : k;
+    }
     const { gx0, gz0, c, nx, nz } = this.J,
       a = Math.round((x - gx0) / c),
       b = Math.round((z - gz0) / c);
-    return a < 0 || b < 0 || a >= nx || b >= nz ? 0 : this.K[b * nx + a];
+    return a < 0 || b < 0 || a >= nx || b >= nz ? (this.insel ? this.aussen(x, z) : 0) : this.K[b * nx + a];
   },
   wald(x, z) {
     const k = this.klasse(x, z);
@@ -330,6 +373,8 @@ export const KARTEN = Object.fromEntries(
     arber: WINTER,
     dreisessel: WINTER,
     brotjackl: WINTER,
+    ...OSTKARTEN,
+    ...INSELN,
     /* pan: Berge bis zum Horizont, berg: über der Baumgrenze, kalk: nackter Fels und Geröll, bin: Gelände einer anderen Karte */
     zugspitze: { ...WINTER, berg: 1, pan: 1 },
     zugspitze_s: { ...WINTER, bin: 'zugspitze', berg: 1, pan: 1, kalk: 1 },
@@ -562,6 +607,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
   }
   stuetzen(st, clear, mark);
   if (NICK.pan) lifte(st, clear, mark);
+  ostWaende(st);
   // Brückengeländer, Leitplanken und Ufergeländer
   const { br = [], rail = [] } = st.geo.e;
   for (const [a, b] of br) for (const s of [1, -1]) wall('gelaender', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 0.6), 1.05);
@@ -667,21 +713,21 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
   // Leitpfosten an den Asphaltstrassen ausserorts
   for (let i = 60; i < n - 40; i += 1) {
     const kr = Math.abs(st.k[i]) > 0.012;
-    if (i % (st.schnee ? 25 : kr ? 20 : 50) || !st.fest[i]) continue;
+    if (i % (st.schnee ? 25 : kr ? 20 : 50) || (!st.fest[i] && !NICK.insel)) continue;
     for (const s of [1, -1]) {
       const [x, z] = at(i, s * (st.hw[i] + 0.75)),
         [x2, z2] = at(i, s * (st.hw[i] + 9)),
         k = NICK.klasse(x2, z2);
       if (k === 6 || k === 10 || k === 9 || st.br?.[i] || !clear(x, z, 0.5) || !free(x, z, 0.4)) continue;
-      setz(st.schnee ? 'stange' : 'pfosten', x, z, { ry: st.h[i], m: 0.5, occ: 0.4, v: s > 0 ? 1 : 0 });
+      setz(NICK.insel ? 'stika' : st.schnee ? 'stange' : 'pfosten', x, z, { ry: st.h[i], m: 0.5, occ: 0.4, v: s > 0 ? 1 : 0 });
     }
   }
 };
 
 const WEISS = { fichte: 'fichteS', kiefer: 'fichteS', busch: 'buschS' };
 export const schneeArt = t => WEISS[t] || 'birkeS';
-export const nickArt = (b, schnee) => {
-  const [t, s] = sorte(b);
+export const nickArt = (b, schnee, nick) => {
+  const [t, s] = nick?.arten && b.r >= 1.4 ? [nick.arten(b.nadel ? 2 : 3, vnoise(b.x / 60, b.z / 60, 91), () => vnoise(b.x * 3.1, b.z * 2.7, 5)), clamp((0.42 + b.r * 0.14) * (nick.wuchs || 1), 0.3, 1.35)] : sorte(b);
   return [schnee ? schneeArt(t) : t, s];
 };
 const sorte = b =>
@@ -696,7 +742,7 @@ export const nickBaeume = (st, P, R, clear, mark, free) => {
   st.fern = new Map();
   for (const b of NICK.baeume) {
     const d = st.distAt(b.x, b.z),
-      [ty, s] = nickArt(b, st.schnee);
+      [tt, s] = nickArt(b, st.schnee, NICK), ty = NICK.insel && !b.nadel && tt !== 'busch' ? 'birke' : tt;
     if (NICK.blick && NICK.sperrt(st, b.x, b.z, 15 * s)) continue;
     if (NICK.klasse(b.x, b.z) === 9 || imHaus(st, b.x, b.z, b.r < 1.4 ? 0.5 : 0.9)) continue;
     if (d < 62) {

@@ -17,6 +17,24 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Luftbild jenseits der Grenze (bearbeitet)](https://basemap.at) – basemap.at – CC BY 4.0
 - [Straßen, Wege, Pisten, Lifte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
 
+## Eismeer und Tschernobyl
+
+- [Höhenmodell ArcticDEM v4.1 (bearbeitet)](https://www.pgc.umn.edu/data/arcticdem/) – Polar Geospatial Center, DigitalGlobe/Maxar – CC BY 4.0
+- [Höhenmodell Copernicus GLO-30 (bearbeitet)](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) – hergestellt mit Copernicus WorldDEM-30 © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS von der Europäischen Union und der ESA; alle Rechte vorbehalten – Copernicus DEM Lizenz
+- [Satellitenbild Sentinel 2 (bearbeitet)](https://sentinels.copernicus.eu/web/sentinel/terms-conditions) – enthält veränderte Copernicus Sentinel Daten 2018 bis 2026, ESA – Copernicus Sentinel Lizenz
+- [Bodenbedeckung ESA WorldCover 10 m 2021](https://esa-worldcover.org) – ESA WorldCover project, Copernicus Sentinel Daten – CC BY 4.0
+- [Straßen, Gebäude, Gleise, Masten](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
+## Island
+
+- [Geländemodell IslandsDEM v1.0 (bearbeitet)](https://gatt.natt.is/geonetwork/srv/api/records/e6712430-a63c-4ae5-9158-c89d16da6361) – Náttúrufræðistofnun (Natural Science Institute of Iceland) – CC BY 4.0
+- [Grunnkort Loftmynd, Luftbilder von Jökulsárlón, Mjóifjörður und Seyðisfjörður (bearbeitet)](https://www.natt.is/en/resources/open-data) – Náttúrufræðistofnun – CC BY 4.0
+- [Uppréttar sögulegar loftmyndir frá 1974 til 2000, Luftbilder von Djúpavatn 1986, Kaldidalur 1985, Landmannalaugar 1996, Vík 1990 und Krafla 1991 (eingefärbt)](https://gatt.natt.is/geonetwork/srv/api/records/4fd787a1-5f3f-43ab-8d23-280ecbe6a3fb) – Náttúrufræðistofnun, Landmælingar Íslands – CC BY 4.0
+- [ArcticDEM Mosaik v4.1 (bearbeitet)](https://www.pgc.umn.edu/data/arcticdem/) – Polar Geospatial Center, University of Minnesota – CC BY 4.0
+- [Sentinel 2 L2A, Farbe der Luftbilder](https://dataspace.copernicus.eu/) – enthält veränderte Copernicus Sentinel Daten – freie Nutzung mit Quellenangabe
+- [Sentinel-2 cloudless 2016, ferne Berge](https://s2maps.eu) – EOX IT Services GmbH (enthält veränderte Copernicus Sentinel Daten 2016 und 2017) – CC BY 4.0
+- [Straßen, Flüsse, Orte, Häuser, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
 ## Subaru Impreza 555
 
 - [1996 Subaru Impreza World Rally Championship Car (49379464848)](https://commons.wikimedia.org/wiki/File:1996_Subaru_Impreza_World_Rally_Championship_Car_%2849379464848%29.jpg) – David Merrett from Daventry, England – CC BY 2.0
@@ -143,6 +161,13 @@ Verwendet wurden Zahlenwerte und Formeln, keine Texte oder Programme.
 - [Subaru Impreza 555 Gruppe A, technische Daten](https://isdc.ie/forum/threads/subaru-impreza-555-group-a-technical-specifications-and-stats-impreza555-com.42273/) – isdc.ie
 - [Subaru Impreza Gruppe A](https://www.ultimatecarpage.com/spec/8213/Subaru-Impreza-Group-A.html), [Peugeot 205 T16](https://www.ultimatecarpage.com/spec/1953/Peugeot-205-T16.html) – ultimatecarpage.com
 - Schottereinstellungen heutiger Rallyewagen: [Citroën C3](https://raceandrally.com/cdn/shop/files/Setup_Base_Gravel_240218_72a1fc4f-83da-42f2-a422-5313bf7be980.pdf), [Peugeot 208](https://raceandrally.com/cdn/shop/files/Gravel_Setup_208_R2.pdf), [weiteres Einstellblatt](https://raceandrally.com/cdn/shop/files/Gravel.pdf) – raceandrally.com
+
+## Unfälle und Feuer
+
+- Steifigkeit der Fahrzeugfront, lineares Modell nach Campbell und CRASH3: [arXiv physics/0511127](https://arxiv.org/abs/physics/0511127)
+- Stoßzahl über der Aufprallgeschwindigkeit: [Patent US 6,885,981](https://patents.google.com/patent/US6885981B2)
+- Verlauf von Motorraumbränden und Benzinbränden: [SAE 2005-01-1555](https://saemobilus.sae.org/content/2005-01-1555), [University of Washington, Vehicle Fire Investigation](https://depts.washington.edu/vehfire/)
+- Seite, Heck, Dach und Unterboden, Pfahlbreite sowie die Zündwahrscheinlichkeit sind Schätzwerte. Brände wachsen im Spiel schneller als in Wirklichkeit.
 
 ## Technik
 

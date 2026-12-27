@@ -326,6 +326,13 @@ export class Sound {
   burst(o) { const c = this.ctx; if (!c || !this.on) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + (o.at || 0); s.buffer = this.noise; s.playbackRate.value = o.r || 1; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.d); f.Q.value = o.q || 0.7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.g, t + (o.a || 0.003)); g.gain.exponentialRampToValueAtTime(0.0008, t + o.d); s.connect(f); f.connect(g); g.connect(this.fx); s.start(t, Math.random() * 2); s.stop(t + o.d + 0.05); }
   ping(f, d, g, type = 'sine', at = 0) { const c = this.ctx; if (!c || !this.on) return; const o = c.createOscillator(), a = c.createGain(), t = c.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.004); a.gain.exponentialRampToValueAtTime(0.0006, t + d); o.connect(a); a.connect(this.fx); o.start(t); o.stop(t + d + 0.02); }
   bums(f, d, g, at = 0) { const c = this.ctx; if (!c || !this.on) return; const o = c.createOscillator(), a = c.createGain(), t = c.currentTime + at; o.frequency.setValueAtTime(f * 1.7, t); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.004); a.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(a); a.connect(this.fx); o.start(t); o.stop(t + d + 0.02); }
+  /* Feuer: tiefes Fauchen aus Rauschen, dazu Knistern */
+  feuer(k) {
+    const c = this.ctx; if (!c || !this.fx || !this.noise) return; let F = this.fe;
+    if (!F) { if (k <= 0) return; const s = c.createBufferSource(), a = c.createBiquadFilter(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = 0.55; a.type = 'lowpass'; a.frequency.value = 420; b.type = 'highpass'; b.frequency.value = 45; g.gain.value = 0; s.connect(a); a.connect(b); b.connect(g); g.connect(this.fx); s.start(); F = this.fe = { a, g, t: 0 }; }
+    const on = this.on ? k : 0, t = c.currentTime; this.set(F.g.gain, on * (0.55 + 0.12 * Math.sin(t * 5.1) + 0.1 * Math.sin(t * 11.7)), 0.09); this.set(F.a.frequency, 260 + 420 * k + 90 * Math.sin(t * 3.3), 0.12);
+    if (on > 0.02 && t > F.t) { F.t = t + 0.03 + Math.random() * 0.22 / (0.4 + k); this.burst({ type: 'bandpass', f: 900 + Math.random() * 2600, q: 1.6, g: on * (0.05 + 0.22 * Math.random() ** 3), d: 0.012 + Math.random() * 0.035 }); }
+  }
   /* Aufprall: Blech aus Aufnahmen, dazu Masse, Splitter und Glas */
   crash(dv, hard, kind) {
     const c = this.ctx;

@@ -310,17 +310,23 @@ export class CarModel {
   /* ---------- Schaden am Blech ---------- */
   reset() {
     this.cur.set(this.rest); this.inner.geometry.attributes.position.array.set(this.innRest); this.inner.geometry.attributes.position.needsUpdate = true; for (const n of PANELS) { const p = this.pn[n]; p.state = 0; p.hurt = 0; p.pv.visible = true; p.pv.rotation.set(0, 0, 0); p.sw = p.sv = 0; } for (const e of this.ex) { e.state = 0; e.hurt = 0; e.pv.visible = true; e.pv.position.set(...e.at); e.pv.rotation.set(0, 0, 0); } for (const w of this.wh) { w.gone = false; w.o.visible = true; }
-    this.cx.globalCompositeOperation = 'source-over'; if (this.foto) this.grund(); else { this.cx.drawImage(this.cleanC, 0, 0); this.mx.drawImage(this.cleanM, 0, 0); } this.map.needsUpdate = this.mask.needsUpdate = true; this.glass = 0; this.refresh();
+    this.cx.globalCompositeOperation = 'source-over'; if (this.foto) this.grund(); else { this.cx.drawImage(this.cleanC, 0, 0); this.mx.drawImage(this.cleanM, 0, 0); } this.map.needsUpdate = this.mask.needsUpdate = true; this.glass = 0; this.rs = 0; this.refresh();
   }
   /* wendet eine Liste von Verformungen neu an, etwa nach dem Service */
   rebuild(ev, dmg) { this.reset(); for (const e of ev) this.hit(e, true); this.refresh(); this.crack(dmg.p.scheibe); for (let i = 0; i < 4; i++) if (dmg.wheelOff[i]) { this.wh[i].gone = true; this.wh[i].o.visible = false; } this.map.needsUpdate = this.mask.needsUpdate = true; }
   hit(e, quiet) {
     const R = rng(e.s + 1), p = [e.p[0], e.p[1], e.p[2] - this.zc], C = this.cur, r = e.r, d = e.d, lost = [];
-    const push = (A, i, k) => { const dx = A[i] - p[0], dy = A[i + 1] - p[1], dz = A[i + 2] - p[2], q = (dx * dx + dy * dy * 1.4 + dz * dz) / (r * r); if (q >= 1) return 0; const f = (1 - q) * (1 - q) * d * k, n = vnoise(A[i] * 9 + e.s, A[i + 2] * 9 + A[i + 1] * 7, e.s & 255); A[i] += e.n[0] * f * (0.65 + 0.7 * n) + (vnoise(A[i + 1] * 13, A[i + 2] * 13, 3) - 0.5) * f * 0.55; A[i + 1] += e.n[1] * f * (0.65 + 0.7 * n) + (vnoise(A[i] * 13, A[i + 2] * 13, 4) - 0.46) * f * 0.55; A[i + 2] += e.n[2] * f * (0.65 + 0.7 * n) + (vnoise(A[i] * 13, A[i + 1] * 13, 5) - 0.5) * f * 0.55; return f; };
-    for (let i = 0; i < C.length; i += 3) { push(C, i, 1); const o = this.rest, x = C[i] - o[i], y = C[i + 1] - o[i + 1], z = C[i + 2] - o[i + 2], l = Math.hypot(x, y, z), m = o[i + 1] > 1.1 ? 0.26 : Math.abs(o[i + 2]) > 1.2 ? 0.80 : 0.42; if (l > m) { const s = m / l; C[i] = o[i] + x * s; C[i + 1] = o[i + 1] + y * s; C[i + 2] = o[i + 2] + z * s; } }
-    const I = this.inner.geometry.attributes.position; for (let i = 0; i < I.array.length; i += 3) push(I.array, i, 1.25); I.needsUpdate = true;
+    /* Hindernis drückt auf seiner Breite ein, dahinter staucht sich die Knautschzone. Gemessen an der heilen Form, wiederholte Treffer addieren sich nicht */
+    const Z = Math.max(e.n[2] ** 2 > 0.5 ? 0.95 : 0.5, d * 1.6), stauche = (A, O, i) => {
+      const x = O[i] - p[0], y = O[i + 1], z = O[i + 2] - p[2], l = Math.abs(x * e.n[2] - z * e.n[0]), k = 1 - smooth(e.b + 0.02, e.b + 0.42, l), t = x * e.n[0] + z * e.n[2]; if (k <= 0 || t >= Z) return;
+      const q = 1 - Math.max(-0.12, t) / Z, soll = d * k * q * Math.sqrt(q) * (1 - 0.55 * smooth(0.85, 1.25, y)) * (0.88 + 0.24 * vnoise(x * 6 + e.s, y * 7 + z * 5, e.s & 255)), ist = (A[i] - O[i]) * e.n[0] + (A[i + 2] - O[i + 2]) * e.n[2], w = soll - ist; if (w <= 0) return;
+      A[i] += e.n[0] * w + (vnoise(y * 13, z * 13, 3) - 0.5) * w * 0.4; A[i + 1] += (vnoise(x * 13, z * 13, 4) - 0.42) * w * 0.5; A[i + 2] += e.n[2] * w + (vnoise(x * 13, y * 13, 5) - 0.5) * w * 0.4;
+    };
+    const push = (A, i, k, O) => { if (e.b) return stauche(A, O, i); const dx = A[i] - p[0], dy = A[i + 1] - p[1], dz = A[i + 2] - p[2], q = (dx * dx + dy * dy * 1.4 + dz * dz) / (r * r); if (q >= 1) return 0; const f = (1 - q) * (1 - q) * d * k, n = vnoise(A[i] * 9 + e.s, A[i + 2] * 9 + A[i + 1] * 7, e.s & 255); A[i] += e.n[0] * f * (0.65 + 0.7 * n) + (vnoise(A[i + 1] * 13, A[i + 2] * 13, 3) - 0.5) * f * 0.55; A[i + 1] += e.n[1] * f * (0.65 + 0.7 * n) + (vnoise(A[i] * 13, A[i + 2] * 13, 4) - 0.46) * f * 0.55; A[i + 2] += e.n[2] * f * (0.65 + 0.7 * n) + (vnoise(A[i] * 13, A[i + 1] * 13, 5) - 0.5) * f * 0.55; return f; };
+    for (let i = 0; i < C.length; i += 3) { push(C, i, 1, this.rest); const o = this.rest, x = C[i] - o[i], y = C[i + 1] - o[i + 1], z = C[i + 2] - o[i + 2], l = Math.hypot(x, y, z), m = o[i + 1] > 1.1 ? 0.26 : Math.abs(o[i + 2]) > 1.2 ? 0.80 : 0.42; if (l > m) { const s = m / l; C[i] = o[i] + x * s; C[i + 1] = o[i + 1] + y * s; C[i + 2] = o[i + 2] + z * s; } }
+    const I = this.inner.geometry.attributes.position; for (let i = 0; i < I.array.length; i += 3) push(I.array, i, 1.25, this.innRest); I.needsUpdate = true;
     /* Teile lockern und abreißen */
-    const near = (x, y, z, rr) => sat(1.25 - Math.hypot(x - p[0], (y - p[1]) * 0.8, z - p[2]) / rr), s = this.spec.shape, L = this.F, pow = d * 30;
+    const near = (x, y, z, rr) => sat(1.25 - Math.hypot(x - p[0], (y - p[1]) * 0.8, z - p[2]) / rr), s = this.spec.shape, L = this.F, pow = (e.j ?? d) * 30;
     const cen = { haube: [0, .85, (L + s.cowl) / 2, 1.0], heck: [0, .95, (-L + s.deck) / 2, 0.75], stossF: [p[0] * 0.8, .4, L, 0.7], stossR: [p[0] * 0.8, .4, -L, 0.7], tuerL: [.85, .6, (this.doorA + this.doorB) / 2, 0.7], tuerR: [-.85, .6, (this.doorA + this.doorB) / 2, 0.7] };
     for (const n in cen) { const q = this.pn[n]; if (q.state === 2) continue; const k = near(...cen[n]); if (k <= 0) continue; q.hurt += k * pow * R.range(0.6, 1.4); const lim = { haube: [3.4, 9], heck: [4, 10], stossF: [2.4, 5.2], stossR: [2.6, 5.4], tuerL: [5, 11], tuerR: [5, 11] }[n]; if (q.hurt > lim[1]) { q.state = 2; q.pv.visible = false; lost.push(['panel', q]); } else if (q.hurt > lim[0]) q.state = 1; }
     for (const x of this.ex) { const a = this.anchorAt(x); if (x.state === 2) continue; const k = near(a[0], a[1], a[2], x.r + r * 0.4); if (k > 0) x.hurt += k * pow * R.range(0.6, 1.5); const lim = x.n.startsWith('spiegel') ? 0.9 : x.n.startsWith('lappen') ? 2 : x.n === 'fluegel' ? 3.6 : x.n === 'auspuff' ? 2.6 : 3; if (x.hurt > lim) { x.state = 2; x.pv.visible = false; if (x.me.visible) lost.push(['ex', x]); } else { x.pv.position.set(...a); x.pv.rotation.z += k * d * R.range(-1, 1) * 1.6; x.pv.rotation.x += k * d * R.range(-1, 1); } }
@@ -332,6 +338,17 @@ export class CarModel {
     for (const k of pr) { const [u, v] = this.uv(k, p[0], p[1], p[2]), X = u * TW, Y = (1 - v) * TH, rr = (0.10 + e.d * 1.0) * S, box = { L: [0, 0, 512, 178], R: [512, 0, 512, 178], T: [0, 178, 512, 236], F: [512, 178, 256, 236], H: [768, 178, 256, 236] }[k]; for (const c of [g, m]) { c.save(); c.beginPath(); c.rect(...box); c.clip(); }
       const gr = g.createRadialGradient(X, Y, 0, X, Y, rr); gr.addColorStop(0, 'rgba(20,18,16,0.34)'); gr.addColorStop(1, 'rgba(20,18,16,0)'); g.fillStyle = gr; g.fillRect(X - rr, Y - rr, 2 * rr, 2 * rr);
       const n = Math.round(12 + e.d * 90), dir = k === 'L' || k === 'R' ? 0 : R() * 3; for (let i = 0; i < n; i++) { const a = R() * 6.28, q = Math.sqrt(R()) * rr, x = X + Math.cos(a) * q * 1.3, y = Y + Math.sin(a) * q * 0.8, l = R.range(3, 16 + e.d * 40), t = dir + R.range(-0.25, 0.25), c = R() < 0.5 ? '176,176,172' : R() < 0.5 ? '40,36,34' : '116,96,80'; g.strokeStyle = `rgba(${c},${R.range(0.45, 0.95)})`; g.lineWidth = R.range(0.7, 2.6); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke(); } m.fillStyle = `rgba(10,0,0,${Math.min(0.8, 0.2 + e.d * 2)})`; m.beginPath(); m.ellipse(X, Y, rr * 0.8, rr * 0.55, 0, 0, 7); m.fill(); g.restore(); m.restore(); }
+  }
+  /* Feuer schwärzt den Lack rund um den Brandherd, stufenweise */
+  russ(k, z, y) {
+    const st = Math.floor(k * 8); if (st <= (this.rs || 0)) return; const R = rng(st * 31 + 5), F = this.F; this.rs = st;
+    for (const [q, c, box] of [['T', 0, [0, 178, 512, 236]], ['L', 0.8, [0, 0, 512, 178]], ['R', -0.8, [512, 0, 512, 178]], [z > 0 ? 'F' : 'H', 0, z > 0 ? [512, 178, 256, 236] : [768, 178, 256, 236]]]) {
+      if ((q === 'F' || q === 'H') && F - Math.abs(z) > 1.1) continue; const g = this.cx, m = this.mx;
+      for (const c2 of [g, m]) { c2.save(); c2.beginPath(); c2.rect(...box); c2.clip(); }
+      for (let i = 0; i < 9; i++) { const [u, v] = this.uv(q, c + (q === 'T' || q === 'F' || q === 'H' ? R.range(-0.6, 0.6) : 0), y + R.range(-0.25, 0.3), z + R.range(-0.55, 0.45)), X = u * TW, Y = (1 - v) * TH, rr = R.range(0.16, 0.42) * (0.6 + k * 0.7) * S, gr = g.createRadialGradient(X, Y, 0, X, Y, rr); gr.addColorStop(0, 'rgba(12,10,9,0.42)'); gr.addColorStop(0.5, 'rgba(20,16,13,0.24)'); gr.addColorStop(1, 'rgba(30,22,16,0)'); g.fillStyle = gr; g.fillRect(X - rr, Y - rr, 2 * rr, 2 * rr); m.fillStyle = 'rgba(0,0,0,0.16)'; m.beginPath(); m.arc(X, Y, rr * 0.7, 0, 7); m.fill(); }
+      g.restore(); m.restore();
+    }
+    this.map.needsUpdate = this.mask.needsUpdate = true;
   }
   /* Risse und Löcher in den Scheiben */
   crack(v) {

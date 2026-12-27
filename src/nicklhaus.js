@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { canvas, toTex } from './tex.js';
 import { rng, lerp, vnoise, clamp } from './util.js';
 import { mat, Geo } from './world.js';
+import { OSTCUT, ostTextur, ostWand, ostDach, ostDachfarbe, ostFarbe } from './osten.js';
+import { INSELFARBEN } from './island_strecken.js';
 import { daecher, imHaus } from './boden.js';
 
 const nickTex = {};
@@ -11,6 +13,8 @@ const VILSHOFEN = new Set(['Aichberg', 'Edlpoint', 'Eglsöd', 'Einöd', 'Gießh�
 
 const nickBild = k => {
   if (nickTex[k]) return nickTex[k];
+  const ost = ostTextur(k);
+  if (ost) return (nickTex[k] = ost);
   const S = 256,
     c = canvas(S, S),
     g = c.getContext('2d'),
@@ -252,7 +256,7 @@ const nickSchild = o => {
     g.textBaseline = 'middle';
     g.fillText('H', 128, 90);
   } else {
-    const [a, b] = o.gross ? ['#f6c814', '#15130f'] : ['#16603a', '#f6d32a'];
+    const [a, b] = o.gross === 2 ? ['#f1f1ec', '#15130f'] : o.gross ? ['#f6c814', '#15130f'] : ['#16603a', '#f6d32a'];
     g.fillStyle = b;
     g.fillRect(0, 0, 256, 170);
     g.fillStyle = a;
@@ -360,8 +364,8 @@ export const nickHaeuser = w0 => {
       gross = h.r > 7.5,
       // Ortskern: verputzte Bürgerhäuser statt Scheunen
       kern = NICK.stadt && (h.art < 2 || (h.art < 4 && eh0 > 3.4 && h.r > 5)) && dicht(h) > 7,
-      col = (kern ? markt : ton)[Math.floor(zf * 997) % 6],
-      holz = !kern && zf * 7.3 - Math.floor(zf * 7.3) < 0.5;
+      col = (NICK.insel ? INSELFARBEN : kern ? markt : ton)[Math.floor(zf * 997) % 6],
+      holz = !kern && !NICK.insel && zf * 7.3 - Math.floor(zf * 7.3) < 0.5;
     // Metalldaecher grau, Ziegel rot nach Luftbild
     for (const f of h.f) {
       let P = f.P,
@@ -385,10 +389,10 @@ export const nickHaeuser = w0 => {
         const hl = Math.hypot(N[0], N[2]),
           tx = hl > 0.02 ? N[2] / hl : 1,
           tz = hl > 0.02 ? -N[0] / hl : 0,
-          e = netz(st.schnee ? 'putz' : l0 > 0.52 || (frei && h.r < 9) ? 'blech' : 'dach', h.x, h.z);
+          e = netz(h.art > 19 ? (hl > 0.05 ? ostDach(h) : 'teer') : st.schnee ? 'putz' : NICK.insel || l0 > 0.52 || (frei && h.r < 9) ? 'blech' : 'dach', h.x, h.z);
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
-          dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], dc);
+          dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], h.art > 19 ? ostDachfarbe(h, hl > 0.05) : dc);
           // Unterseite offener Dächer: Schalung im Schatten
           if (frei) dreieck(netz('brett', h.x, h.z), ...T.map(q => [q[0], q[1] - 0.14, q[2]]), [0, -1, 0], q => [q[0] / 2.4, q[2] / 2.4], [0.62, 0.55, 0.48]);
         }
@@ -420,7 +424,8 @@ export const nickHaeuser = w0 => {
         const L = hi - lo,
           y0 = h.y,
           ye = y0 + eh,
-          art0 =
+          O = h.art > 19 ? ostWand(h, L, eh) : null,
+          art0 = O ? O[0] :
             h.art > 5
               ? h.art === 7
                 ? 'bruch'
@@ -458,12 +463,12 @@ export const nickHaeuser = w0 => {
           bod = d => st.height(...dort(d), -1),
           // Garagentor nur, wo der Boden davor liegt
           art = art0 === 'tor' && bod((lo + hi) / 2) > y0 + 0.5 ? 'putz' : art0,
-          nu = h.art === 6 ? Math.max(1, Math.round(L / 5)) : art === 'scheune' || art === 'blech' ? L / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(L / (art === 'schloss' ? 3.8 : art === 'kirche' ? (eh > 2.2 * L ? 20 : 5.5) : 3.1))),
-          nv = h.art === 6 ? Math.max(1, Math.round(eh / 4.5)) : art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : art === 'schloss' ? Math.max(1, Math.round(eh / 4)) : art === 'kirche' ? Math.max(1, Math.round(eh / (eh > 2.2 * L ? 9 : 14))) : Math.max(1, Math.round(eh / 2.75)),
+          nu = O ? O[1] : h.art === 6 ? Math.max(1, Math.round(L / 5)) : art === 'scheune' || art === 'blech' ? L / 3.2 : art === 'tor' ? 1 : Math.max(1, Math.round(L / (art === 'schloss' ? 3.8 : art === 'kirche' ? (eh > 2.2 * L ? 20 : 5.5) : 3.1))),
+          nv = O ? O[2] : h.art === 6 ? Math.max(1, Math.round(eh / 4.5)) : art === 'scheune' ? 1 : art === 'blech' ? eh / 3.2 : art === 'tor' ? 1 : art === 'schloss' ? Math.max(1, Math.round(eh / 4)) : art === 'kirche' ? Math.max(1, Math.round(eh / (eh > 2.2 * L ? 9 : 14))) : Math.max(1, Math.round(eh / 2.75)),
           ug = q => [(q[0] * tx + q[2] * tz) / 2.4, q[1] / 2.4],
-          uf = art === 'bruch' || art === 'back' ? ug : q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
-          giebel = h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 7 ? 'bruch' : h.art === 8 ? 'back' : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
-          weiss = art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : h.art === 7 ? [0.92, 0.9, 0.86] : h.art === 8 ? (art === 'back' ? [1, 1, 1] : [0.8, 0.49, 0.39]) : h.art === 9 ? [0.98, 0.87, 0.67] : col;
+          uf = (O && O[3]) || art === 'bruch' || art === 'back' ? ug : q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
+          giebel = O ? 'putzalt' : h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 7 ? 'bruch' : h.art === 8 ? 'back' : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
+          weiss = O ? ostFarbe(h) : art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : h.art === 7 ? [0.92, 0.9, 0.86] : h.art === 8 ? (art === 'back' ? [1, 1, 1] : [0.8, 0.49, 0.39]) : h.art === 9 ? [0.98, 0.87, 0.67] : col;
         waende.push({ f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, dort, bod });
       }
     }
@@ -619,7 +624,7 @@ export const nickHaeuser = w0 => {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(e.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(e.u, 2));
     g.setAttribute('farbe', new THREE.Float32BufferAttribute(e.c, 3));
-    M[art] ??= mat(['VFARBE'], { map: nickBild(art) }, { side: THREE.DoubleSide });
+    M[art] ??= mat(OSTCUT.has(art) ? ['VFARBE', 'CUT'] : ['VFARBE'], { map: nickBild(art) }, { side: THREE.DoubleSide });
     const me = new THREE.Mesh(g, M[art]);
     // im Hochgebirge bleiben die Gipfelstationen über Kilometer sichtbar
     if (st.nick.pan) me.userData.weit = st.nick.berg ? 9000 : 2600;
@@ -639,7 +644,7 @@ export const nickHaeuser = w0 => {
       'position',
       new THREE.Float32BufferAttribute([a, y, z, -a, y, z, -a, y + b, z, a, y + b, z, -a, y, z + 0.02, a, y, z + 0.02, a, y + b, z + 0.02, -a, y + b, z + 0.02], 3),
     );
-    f.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+    f.setAttribute('normal', new THREE.Float32BufferAttribute(NICK.insel ? Array(8).fill([0, 1, 0]).flat() : [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
     f.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2));
     f.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
     for (const m of [s, new THREE.Mesh(f, mat([], { map: nickSchild(o) }))]) {

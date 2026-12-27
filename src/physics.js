@@ -1,6 +1,7 @@
 import { V, Q, clamp, lerp, sat, smooth } from './util.js';
 import { TYRES } from './rallies.js';
 import { Damage } from './damage.js';
+import { pfahl, wandSuche, wandDruck, traege, dachweg, GRUND } from './crash.js';
 import { LAENGS, PROFIL, STEIFE_X, mische, passend, rauhAt, spurVon, spurZelle, steifeY, wasserkeil, zSpitze } from './reifen.js';
 import { rampe, technik } from './technik.js';
 import { haende, lenken, pedale } from './fahrer.js';
@@ -49,10 +50,12 @@ export class Vehicle {
     for (const x of [0.54, -0.54]) for (const z of [0.25, -0.75]) this.hull.push([x, H, z]);
     for (const x of [W - 0.05, -W + 0.05]) this.hull.push([x, 0.92 - this.cgH, 0]);
     this.touch = new Float32Array(this.hull.length);
+    /* Berührungen: Pfosten und Bäume, andere Autos, Wände je Punkt am Umfang */
+    this.kc = new Map(); this.kp = new Map(); this.kw = Array(8).fill(null); this.wt = Array.from({ length: 8 }, () => ({ o: null })); this.nahK = null; this.nah = []; this.takt = 0;
     this.telem = { latG: 0, lonG: 0 };
     this.E = new Kopplung();
   }
-  ruhe() { for (const W of this.wh) { W.om = 0; W.ks = W.ts = 0; W.fx = W.fy = 0; W.cv = 0; W.comp = W.sag; W.defl = W.dst; } this.v.fill(0); this.w.fill(0); this.rpm = this.spec.idle; this.gear = 1; this.zurueck = false; this.shiftT = 0; this.kup = 0; this.Td = 0; this.upside = 0; this.steer = 0; this.steerIn = 0; this.fg = this.fb = 1; }
+  ruhe() { this.kc.clear(); this.kp.clear(); this.kw.fill(null); for (const W of this.wh) { W.om = 0; W.ks = W.ts = 0; W.fx = W.fy = 0; W.cv = 0; W.comp = W.sag; W.defl = W.dst; } this.v.fill(0); this.w.fill(0); this.rpm = this.spec.idle; this.gear = 1; this.zurueck = false; this.shiftT = 0; this.kup = 0; this.Td = 0; this.upside = 0; this.steer = 0; this.steerIn = 0; this.fg = this.fb = 1; }
   place(s, lat = 0) {
     const st = this.stage, i = clamp(Math.round(s), 0, st.n - 1), h = st.h[i];
     const x = st.x[i] + Math.cos(h) * lat, z = st.z[i] - Math.sin(h) * lat;
@@ -258,7 +261,7 @@ export class Vehicle {
     for (let k = 0; k < 3; k++) pos[k] += v[k] * dt;
     Q.spin(this.q, w, dt); Q.axes(this.q, X, Y, Z);
     this.airT = ground ? 0 : this.airT + dt;
-    this.collide(dt); D.step(dt, sp, this.thr, this.rpm / S.red);
+    this.collide(dt); D.reib = this.scrape; D.step(dt, sp, this.thr, this.rpm / S.red);
     this.upside = Y[1] < 0.25 ? this.upside + dt : 0; this.scrape *= 1 - dt * 8;
     /* Schubknallen beim Lupfen: mit Umluftanlage kräftiger und länger, sonst nur kurz */
     this.popT = Math.max(0, (this.popT || 0) - dt); if (this.thr < 0.15 && this._pt > 0.6 && !this.popT && this.rpm > S.red * 0.62) { this.pop = 0.35 + 0.4 * T.als; this.popT = 1.6 - 0.6 * T.als; } this._pt = lerp(this._pt || 0, this.thr, dt * 9);
@@ -339,64 +342,36 @@ export class Vehicle {
     if (tl > 0.02) { tx /= tl; ty /= tl; tz /= tl; const jt = Math.min(mu * j, tl / inv(tx, ty, tz)); ap(-tx * jt, -ty * jt, -tz * jt); this.scrape = Math.max(this.scrape, Math.min(1, tl * 0.06 * Math.min(1, j / this.m * 6))); }
     return j / this.m;
   }
-  hit(rx, ry, rz, nx, ny, nz, dv, hard, kind) {
-    const X = this.X, Y = this.Y, Z = this.Z, p = [rx * X[0] + ry * X[1] + rz * X[2], rx * Y[0] + ry * Y[1] + rz * Y[2] + this.cgH, rx * Z[0] + ry * Z[1] + rz * Z[2]], n = [nx * X[0] + ny * X[1] + nz * X[2], nx * Y[0] + ny * Y[1] + nz * Y[2], nx * Z[0] + ny * Z[1] + nz * Z[2]];
-    const out = this.dmg.impact(p, n, dv, hard);
-    this.events.push({ k: 'hit', p, n, dv, hard, kind, out, w: [this.pos[0] + rx, this.pos[1] + ry, this.pos[2] + rz] });
+  /* ein Treffer: r Ort zum Schwerpunkt, N Richtung ins Auto hinein, was den Rest bestimmt, hat die Unfallmechanik ausgerechnet */
+  treffer(r, N, t) {
+    const X = this.X, Y = this.Y, Z = this.Z, l = a => [V.dot(a, X), V.dot(a, Y), V.dot(a, Z)], p = l(r), n = l(N); p[1] += this.cgH;
+    const out = this.dmg.aufprall({ ...t, p, n });
+    if (t.dv > 0.4 || out.deform || out.lost >= 0) this.events.push({ k: 'hit', p, n, dv: t.dv, hard: t.hart, kind: t.art, out, w: [this.pos[0] + r[0], this.pos[1] + r[1], this.pos[2] + r[2]] });
   }
   collide(dt) {
-    const st = this.stage, pos = this.pos, X = this.X, Y = this.Y, Z = this.Z, S = this.spec, P2 = this._p3 || (this._p3 = {});
+    this.takt++; const st = this.stage, pos = this.pos, X = this.X, Y = this.Y, Z = this.Z, S = this.spec, P2 = this._p3 || (this._p3 = {});
     /* Blech gegen Boden, reihum getestet */
     const low = Y[1] < 0.8 || this.wh.some(w => w.comp > S.travel - 0.02) || this.dmg.wheelOff.some(Boolean) || (this._gc = ((this._gc || 0) + 1) % 4) === 0;
     if (low) for (let q = 0; q < this.hull.length; q++) {
       const h = this.hull[q], rx = X[0] * h[0] + Y[0] * h[1] + Z[0] * h[2], ry = X[1] * h[0] + Y[1] * h[1] + Z[1] * h[2], rz = X[2] * h[0] + Y[2] * h[1] + Z[2] * h[2], x = pos[0] + rx, y = pos[1] + ry, z = pos[2] + rz;
-      st.project(x, z, this.p.i, P2); const g = st.soil(x, z, P2), soft = st.theme === 'schnee' && Math.abs(P2.d) > st.hw[P2.i], d = g - y - (soft ? 0.12 : 0); if (d <= 0) { this.touch[q] = Math.max(0, this.touch[q] - dt * 4); continue; }
+      st.project(x, z, this.p.i, P2); const g = st.soil(x, z, P2), ab = Math.abs(P2.d) > st.hw[P2.i], soft = st.theme === 'schnee' && ab, d = g - y - (soft ? 0.12 : 0); if (d <= 0) { this.touch[q] = Math.max(0, this.touch[q] - dt * 4); continue; }
       const e = 0.4, yx = st.soil(x + e, z, st.project(x + e, z, P2.i, this._p2)), yz = st.soil(x, z + e, st.project(x, z + e, P2.i, this._p2)); let nx = -(yx - g) / e, ny = 1, nz = -(yz - g) / e; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-      const dv = this.impulse(rx, ry, rz, nx, ny, nz, 0.05, soft ? 0.22 : 0.45, 1);
+      const [mu, bleibt] = GRUND[ab ? st.def.off || st.rally.off : st.rally.surf] || GRUND.schotter, dv = this.impulse(rx, ry, rz, nx, ny, nz, 0.05, mu, 1);
       const c = Math.min(0.12, d) * 0.35; pos[0] += nx * c; pos[1] += ny * c; pos[2] += nz * c;
-      if (dv > (soft ? 1.8 : 0.9) && this.touch[q] <= 0) { this.touch[q] = 1; this.hit(rx, ry, rz, nx, ny, nz, dv * (soft ? 0.45 : 0.9), soft ? 0.25 : 0.6, 'boden'); }
-      else if (dv > 0.02) this.touch[q] = Math.max(this.touch[q], 0.3);
+      if (dv > (soft ? 1.8 : 0.9) && this.touch[q] <= 0) {
+        this.touch[q] = 1; const inv = traege(this, rx, ry, rz, nx, ny, nz), vn = dv * this.m * inv / 1.05, oben = h[1] + this.cgH > S.H * 0.6, s = dachweg(this, 0.5 * vn * vn / inv * bleibt, oben);
+        this.treffer([rx, ry, rz], [nx, ny, nz], { dv: dv * lerp(0.4, 0.9, bleibt), v0: vn, tief: Math.min(0.3, s * s / (s + 0.03)), alt: 0, kraft: 0, breit: 0.5, hart: 0.25 + 0.35 * bleibt, art: 'boden', f: oben ? 4 : 5, u: 0 });
+      } else if (dv > 0.02) this.touch[q] = Math.max(this.touch[q], 0.3);
     }
-    /* Hindernisse */
-    const kx = Math.floor(pos[0] / 12), kz = Math.floor(pos[2] / 12), hw = S.W / 2, hl = S.L / 2;
-    const seen = this._seen || (this._seen = new Set()); seen.clear();
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-      const l = st.col.get((kx + a) * 100003 + kz + b); if (!l) continue;
-      for (const o of l) {
-        if (o.gone || seen.has(o)) continue; seen.add(o);
-        if (pos[1] - this.cgH > o.y + o.h || pos[1] + 0.9 < o.y) continue;
-        if (o.t === 'c') this.hitCircle(o, hw, hl); else this.hitSeg(o, hw, hl);
-      }
+    /* Hindernisse: was in den Feldern ringsum steht, ändert sich nur beim Wechsel des Feldes */
+    const kx = Math.floor(pos[0] / 12), kz = Math.floor(pos[2] / 12), hw = S.W / 2, hl = S.L / 2, key = kx * 100003 + kz;
+    if (key !== this.nahK || this.nahC !== st.col) { this.nahK = key; this.nahC = st.col; const s = new Set(); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of st.col.get((kx + a) * 100003 + kz + b) || []) s.add(o); this.nah = [...s]; if (this.kc.size > 8) for (const [o, c] of this.kc) if (this.takt - c.takt > 9) this.kc.delete(o); }
+    let wand = false;
+    for (const o of this.nah) {
+      if (o.gone || pos[1] - this.cgH > o.y + o.h || pos[1] + 0.9 < o.y) continue;
+      if (o.t === 'c') pfahl(this, o, hw, hl, dt); else { wandSuche(this, o, hw, hl); wand = true; }
     }
-  }
-  hitCircle(o, hw, hl) {
-    const X = this.X, Z = this.Z, dx = o.x - this.pos[0], dz = o.z - this.pos[2]; if (dx * dx + dz * dz > (hl + o.r + 0.5) ** 2) return;
-    const xl = Math.hypot(X[0], X[2]) || 1, zl = Math.hypot(Z[0], Z[2]) || 1, ax = X[0] / xl, az = X[2] / xl, bx = Z[0] / zl, bz = Z[2] / zl, lx = dx * ax + dz * az, lz = dx * bx + dz * bz;
-    const cx = clamp(lx, -hw, hw), cz = clamp(lz, -hl, hl); let nx = cx - lx, nz = cz - lz, d = Math.hypot(nx, nz), pen;
-    if (d > o.r) return;
-    if (d > 1e-4) { nx /= d; nz /= d; pen = o.r - d; }
-    else { const px = hw - Math.abs(lx), pz = hl - Math.abs(lz); if (px < pz) { nx = -Math.sign(lx || 1); nz = 0; pen = px + o.r; } else { nx = 0; nz = -Math.sign(lz || 1); pen = pz + o.r; } }
-    const N = [nx * ax + nz * bx, 0, nx * az + nz * bz], px = cx * ax + cz * bx, pz = cx * az + cz * bz, py = clamp(o.y + Math.min(o.h * 0.5, 0.55) - this.pos[1], -0.35, 0.35);
-    const vn = this.v[0] * N[0] + this.v[2] * N[2];
-    if (o.brk) { const dv = this.impulse(px, py, pz, N[0], 0, N[2], 0, 0.2, o.hard, o.brk); if (Math.abs(vn) > 1.2) { o.gone = true; this.events.push({ k: 'break', o, v: [this.v[0], this.v[1], this.v[2]] }); } if (dv > 0.15) this.hit(px, py, pz, N[0], 0, N[2], Math.min(dv, o.brk) * 1.0 + 0.7, o.hard, o.p?.type); return; }
-    this.pos[0] += N[0] * pen; this.pos[2] += N[2] * pen;
-    const dv = this.impulse(px, py, pz, N[0], 0.0, N[2], 0.12, 0.35, o.hard); if (dv > 0.9) this.hit(px, py, pz, N[0], 0, N[2], dv, o.hard, o.p?.type || 'pfosten');
-  }
-  hitSeg(o, hw, hl) {
-    /* vier Ecken und die Seitenmitten gegen das Wandstück */
-    let ex = o.bx - o.ax, ez = o.bz - o.az; const L = Math.hypot(ex, ez) || 1; ex /= L; ez /= L; let nx = ez, nz = -ex;
-    const cx = this.pos[0] - o.ax, cz = this.pos[2] - o.az, sd = cx * nx + cz * nz; if (Math.abs(sd) > hl + 0.6) return; const al = cx * ex + cz * ez; if (al < -hl - 0.5 || al > L + hl + 0.5) return;
-    if (sd < 0) { nx = -nx; nz = -nz; }
-    const X = this.X, Z = this.Z; let best = 0, bq = null;
-    for (const [a, b] of [[hw, hl], [-hw, hl], [hw, -hl], [-hw, -hl], [hw, 0], [-hw, 0], [0, hl], [0, -hl]]) {
-      const rx = X[0] * a + Z[0] * b, rz = X[2] * a + Z[2] * b, px = cx + rx, pz = cz + rz, u = px * ex + pz * ez; if (u < -0.02 || u > L + 0.02) continue;
-      const d = 0.16 - (px * nx + pz * nz); if (d > best && d < 1.6) { best = d; bq = [rx, rz]; }
-    }
-    if (!bq) return;
-    const py = clamp(o.y + 0.45 - this.pos[1], -0.3, 0.3);
-    if (o.brk) { const vn = this.v[0] * nx + this.v[2] * nz; this.impulse(bq[0], py, bq[1], nx, 0, nz, 0, 0.2, o.hard, o.brk); if (vn < -1) { o.gone = true; this.events.push({ k: 'break', o, v: [this.v[0], this.v[1], this.v[2]] }); this.hit(bq[0], py, bq[1], nx, 0, nz, 1.6, 0.3, 'zaun'); } return; }
-    this.pos[0] += nx * best * 0.8; this.pos[2] += nz * best * 0.8;
-    const dv = this.impulse(bq[0], py, bq[1], nx, 0, nz, 0.10, 0.28, o.hard); if (dv > 0.9) this.hit(bq[0], py, bq[1], nx, 0, nz, dv, o.hard, o.w?.kind || 'wand');
+    if (wand) wandDruck(this, hw, hl, dt);
   }
 }
 const VORN = [1, -1, 0, 0, 0], HINTEN = [0, 0, 1, -1, 0], MITTE = [0.5, 0.5, -0.5, -0.5, 0], RAD = [0, 1, 2, 3].map(i => [0, 1, 2, 3, 4].map(k => +(k === i)));

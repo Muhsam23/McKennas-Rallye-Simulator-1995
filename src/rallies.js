@@ -1,5 +1,6 @@
-/* Rallyes auf echten Straßen in Niederbayern, dazu die Zugspitze im Winter und im Sommer. */
+/* Rallyes auf echten Straßen: Niederbayern, die Zugspitze im Winter und im Sommer, das Eismeer, Tschernobyl und Island. */
 /* Kurvengrade: 0 Kehre, 1 bis 6 von eng nach schnell */
+import { OSTRALLIES } from './ostrallies.js';
 export const SURF = {
   schotter: { name: 'Schotter', mu: 0.84, kp: 0.17, ap: 0.21, fall: 0.03, roll: 0.022, rough: 0.012, dust: 1.0, col: 0x9d948a, loose: 1 },
   staub:    { name: 'Staub',    mu: 0.79, kp: 0.18, ap: 0.23, fall: 0.03, roll: 0.024, rough: 0.014, dust: 1.6, col: 0xc4b69f, loose: 1 },
@@ -100,11 +101,17 @@ export const RALLIES = [
       { name: 'Zugspitzplatt', geo: 's1', karte: 'zugspitze_s', len: 5683, seed: 82496, tod: 'tag', wx: 'klar', off: 'geroell' },
     ],
   },
+  ...OSTRALLIES,
 ];
+
+import { ISLAND, ISLAND_SURF } from './island_strecken.js';
+Object.assign(SURF, ISLAND_SURF); for (const t of Object.values(TYRES)) t.on.lava = t.on.staub * 0.92;
+RALLIES.push(...ISLAND);
 
 export const TOD = {
   morgen: { name: 'Morgen', sun: [0.62, 0.46, 0.35], fog: [90, 440], night: 0 },
   tag:    { name: 'Mittag', sun: [0.42, 0.80, 0.25], fog: [120, 520], night: 0 },
   abend:  { name: 'Abend',  sun: [-0.72, 0.34, 0.42], fog: [95, 450], night: 0 },
+  polar:  { name: 'Mitternachtssonne', sun: [0.34, 0.24, 0.90], fog: [110, 500], night: 0 },
   nacht:  { name: 'Nacht',  sun: [-0.45, 0.60, 0.30], fog: [40, 290], night: 1 },
 };

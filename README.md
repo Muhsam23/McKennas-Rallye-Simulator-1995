@@ -1,10 +1,12 @@
 # McKenna's Rallye Simulator 1995
 
-Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen nach echten Vorbildern, 30 Etappen in sieben Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
+Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen nach echten Vorbildern, 47 Etappen in elf Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Form und Lackierung der Autos stammen aus freien Fotos der Originale, vom Mini Cooper S bis zum Subaru Impreza 555.
 
 Die Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten. Dazu kommen acht Etappen an der Zugspitze, im Winter auf Pisten und verschneiten Straßen, im Sommer auf Forstwegen am Eibsee und Schotterwegen auf dem Platt.
+
+Weiter weg liegen Murmansk und die Halbinsel Kola, die Sperrzone von Tschernobyl und Island, ebenfalls nach echten Straßen, Höhenmodellen und Luft- oder Satellitenbildern.
 
 | Rallye | Etappen |
 |---|---|
@@ -15,6 +17,10 @@ Die Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, 
 | Bayerischer Wald | Ruselberg, Arbersee, Dreisessel, Sonnenwald, alles im Schnee |
 | Zugspitze Winter | Zugspitzplatt, Wetterwandeck, Riffelabfahrt, vom Eibsee nach Grainau |
 | Zugspitze Sommer | von Grainau zum Eibsee, Riffelwald, Nordufer, vom Brunntal zum Sonnalpin |
+| Eismeer | Murmansk, Mustatunturi, Chibinen, Chalmer Ju |
+| Tschernobyl | Prypjat, Kraftwerk, Flusshafen, Duga |
+| Island Süd | Djúpavatn, Kaldidalur, Landmannalaugar, Reynisfjall, Reynisfjara |
+| Island Ost | Jökulsárlón, Mjóifjörður, Seyðisfjörður, Krafla |
 
 Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` und den Ordner `musik/` herunterladen und die HTML Datei im Browser öffnen.
 
@@ -22,7 +28,9 @@ Im Titelmenü schaltet ein Knopf das Vollbild ein und aus.
 
 Das Gelände geht abseits der Strecke beliebig weit, niemand wird automatisch zurückgesetzt. Abkürzungen kosten Zeit.
 
-Die Fahrphysik rechnet Reifen, Untergrund, Fahrwerk und Antrieb jedes Autos nach veröffentlichten Messwerten. Die KI Gegner fahren mit derselben Physik.
+Die Fahrphysik rechnet Reifen, Untergrund, Fahrwerk und Antrieb jedes Autos nach veröffentlichten Messwerten. Die KI Gegner fahren mit derselben Physik, auf der Stufe Meister am Limit der Reifen.
+
+Unfälle rechnen mit der Kraft über dem Knautschweg, wie in der Unfallrekonstruktion. Kaputt geht, was im Weg des Blechs liegt. Läuft nach einem schweren Aufprall Öl auf den heißen Krümmer oder reißt der Tank, kann das Auto brennen.
 
 Tageszeit und Wetter sind im Rennen gegen die KI und bei einzelnen Etappen wählbar. Die Gegner ziehen ihre Autos zufällig aus dem Jahrgang des Spielers. Die Wiederholung zeigt die Höhepunkte der Fahrt.
 

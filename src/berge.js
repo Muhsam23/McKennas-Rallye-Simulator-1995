@@ -78,7 +78,7 @@ export const bergwelt = w => {
   // Wetterstein, Mieminger und Lechtaler ringsum
   {
     const [n, d, o] = fern,
-      F = N.fern,
+      F = N.fernH,
       x1 = gx0 + (nx - 1) * c,
       z1 = gz0 + (nz - 1) * c,
       drin = (x, z) => x >= gx0 && x <= x1 && z >= gz0 && z <= z1,
@@ -190,7 +190,7 @@ export const lifte = (st, clear, mark) => {
         const { gx0, gz0, nx, nz, c, fern } = st.nick.J;
         if (!fern || (x > gx0 && x < gx0 + (nx - 1) * c && z > gz0 && z < gz0 + (nz - 1) * c)) return st.height(x, z, -1);
         const [n, d, o] = fern;
-        return st.nick.fern[clamp(Math.round((z - o) / d), 0, n - 1) * n + clamp(Math.round((x - o) / d), 0, n - 1)];
+        return st.nick.fernH[clamp(Math.round((z - o) / d), 0, n - 1) * n + clamp(Math.round((x - o) / d), 0, n - 1)];
       };
     for (const q of m) {
       if (!clear(q[0], q[1], 1.4)) continue;
