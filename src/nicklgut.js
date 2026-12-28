@@ -9,6 +9,7 @@ import { OSTKARTEN } from './ostrallies.js';
 import { ostWaende } from './osten.js';
 import { fassadenLaden, fassadenFrei } from './fassaden.js';
 import { rodung } from './aljoscha.js';
+import { stadtturm } from './stadttor.js';
 
 const spiegeln = v => (v > 2592 ? 5184 - v : v < -2592 ? -5184 - v : v);
 import { INSELN, inselLesen, fernHoehe } from './island_strecken.js';
@@ -131,6 +132,7 @@ const gebiet = (name, o = {}) => ({
       h.r = r;
       G.push(h);
     }
+    if (this.name === 'vilshofen') stadtturm(G);
     if (J.fern && this.pan) this.fernH = i16();
     if (J.fern && this.insel) await inselLesen(this, T.slice(p));
     if (this.ost) {
@@ -420,7 +422,7 @@ export const linie = def => {
 
 /* Hausecken, die in die Fahrbahn ragen, bis neben den Rand eindrücken */
 const ecken = (st, h) => {
-  if (st.distAt(h.x, h.z) > 12 + h.r) return h;
+  if (h.passt || st.distAt(h.x, h.z) > 12 + h.r) return h;
   let neu = 0;
   const M = new Map(),
     q = {},
