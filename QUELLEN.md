@@ -75,6 +75,54 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Sentinel-2 cloudless 2016, ferne Berge](https://s2maps.eu) – EOX IT Services GmbH (enthält veränderte Copernicus Sentinel Daten 2016 und 2017) – CC BY 4.0
 - [Straßen, Flüsse, Orte, Häuser, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
 
+## Laufen und Graz
+
+- [Luftbild DOP20, Geländemodell DGM1, Oberflächenmodell DOM20, Gebäude LoD2, Laufen (bearbeitet)](https://geodaten.bayern.de/opengeodata/) – Bayerische Vermessungsverwaltung – www.geodaten.bayern.de – CC BY 4.0
+- [ALS Geländemodell und Oberflächenmodell 1 m, Stichtag 15.09.2024 (bearbeitet)](https://data.bev.gv.at) – Bundesamt für Eich- und Vermessungswesen (BEV) – CC BY 4.0
+- [Luftbild basemap.at Orthofoto (bearbeitet)](https://basemap.at) – basemap.at – CC BY 4.0
+- [Straßen, Gebäude, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
+## St. Helena, Ascension und Tristan da Cunha
+
+- [Höhenmodell Copernicus GLO-30 (bearbeitet)](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) – hergestellt mit Copernicus WorldDEM-30, © DLR e.V. 2010 bis 2014 und © Airbus Defence and Space GmbH 2014 bis 2018, bereitgestellt durch COPERNICUS von der Europäischen Union und der ESA – freie Nutzung mit Quellenangabe
+- [Satellitenbild Sentinel 2 L2A (bearbeitet)](https://sentinels.copernicus.eu/web/sentinel/terms-conditions) – enthält veränderte Copernicus Sentinel Daten, ESA – Copernicus Sentinel Lizenz
+- [Bodenbedeckung ESA WorldCover 10 m 2021](https://esa-worldcover.org) – ESA WorldCover project, Copernicus Sentinel Daten – CC BY 4.0
+- [Straßen, Gebäude, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
+## Fassaden Graz
+
+- [Graz Annenstrasse 7.L1270402 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Annenstrasse_7.L1270402.jpg) – E.mil.mil – CC BY-SA 3.0 AT
+- [Graz Sporgasse 15 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Sporgasse_15.jpg) – Andi oisn – CC BY-SA 3.0
+- [Graz Sporgasse 21 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Sporgasse_21.jpg) – Andi oisn – CC BY-SA 3.0
+- [Graz Herrengasse 13 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Herrengasse_13.jpg) – Andi oisn – CC BY-SA 3.0
+- [Graz Hans Sachs Gasse 6 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Hans_Sachs_Gasse_6.jpg) – Andi oisn – CC BY-SA 3.0
+- [Graz-Elisabethstraße 3 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz-Elisabethstra%C3%9Fe_3.jpg) – Andi oisn – CC BY 3.0
+- [Ehem. Salzburgerhof (36056) stitch IMG 2827 - IMG 2828 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Ehem._Salzburgerhof_%2836056%29_stitch_IMG_2827_-_IMG_2828.jpg) – Tokfo – CC0
+- [Ehem. Steiermärkische-Escompte-Bank (20600) stitch IMG 2801 - IMG 2804 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Ehem._Steierm%C3%A4rkische-Escompte-Bank_%2820600%29_stitch_IMG_2801_-_IMG_2804.jpg) – Tokfo – CC0
+- [Miethaus H39 OID 70419 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Miethaus_H39_OID_70419.jpg) – Mitte – CC BY-SA 3.0 AT
+- [Miethaus H33 OID 126994 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Miethaus_H33_OID_126994.jpg) – Mitte – CC BY-SA 3.0 AT
+- [Cladirea de pe Herrengasse nr. 7 din Graz (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Cladirea_de_pe_Herrengasse_nr._7_din_Graz.jpg) – Cezar Suceveanu – CC BY-SA 4.0
+
+## Fassaden Laufen
+
+- [Laufen, Marienplatz 16 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Laufen,_Marienplatz_16.jpg) – Michael Burgholzer – CC BY-SA 4.0
+- [Marienplatz 2 Laufen-1 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Marienplatz_2_Laufen-1.jpg) – Rufus46 – CC BY-SA 4.0
+- [Marienplatz 5-6-7-8 Laufen-1 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Marienplatz_5-6-7-8_Laufen-1.jpg) – Rufus46 – CC BY-SA 4.0
+- [Marienplatz 14 Laufen-1 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Marienplatz_14_Laufen-1.jpg) – Rufus46 – CC BY-SA 4.0
+- [Rottmayrstr. 6 Laufen-2 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Rottmayrstr._6_Laufen-2.jpg) – Rufus46 – CC BY-SA 4.0
+- [Rottmayrstr. 5 Laufen-3 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Rottmayrstr._5_Laufen-3.jpg) – Rufus46 – CC BY-SA 4.0
+- [Rottmayrstr. 1 Laufen-1 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Rottmayrstr._1_Laufen-1.jpg) – Rufus46 – CC BY-SA 4.0
+- [LF Rottmayrstr-20 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:LF_Rottmayrstr-20.jpg) – Luitold – CC BY-SA 3.0
+
+## Fassaden St. Helena und Tristan da Cunha
+
+- [Consulate Hotel in Jamestown Saint Helena (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Consulate_Hotel_in_Jamestown_Saint_Helena.jpg) – Kevstan – CC BY-SA 4.0
+- [Composition in blue (40407121164) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Composition_in_blue_%2840407121164%29.jpg) – Luke McKernan – CC BY-SA 2.0
+- [Blues (39245081300) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Blues_%2839245081300%29.jpg) – Luke McKernan – CC BY-SA 2.0
+- [Blue house (41013051832) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Blue_house_%2841013051832%29.jpg) – Luke McKernan – CC BY-SA 2.0
+- [Blue home (41080047531) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Blue_home_%2841080047531%29.jpg) – Luke McKernan – CC BY-SA 2.0
+- [Supermarket, Tristan da Cunha (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Supermarket,_Tristan_da_Cunha.jpg) – Brian Gratwicke – CC BY 2.0
+
 ## Subaru Impreza 555
 
 - [1996 Subaru Impreza World Rally Championship Car (49379464848)](https://commons.wikimedia.org/wiki/File:1996_Subaru_Impreza_World_Rally_Championship_Car_%2849379464848%29.jpg) – David Merrett from Daventry, England – CC BY 2.0

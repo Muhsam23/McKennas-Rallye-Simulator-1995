@@ -13,6 +13,7 @@ import { haende, lenken, pedale } from './fahrer.js';
    Motor, Kupplung, Sperren und Bremsen sind Reibelemente mit Haften und Gleiten und werden je Schritt gemeinsam gelöst. */
 const G = 9.81, DT = 1 / 240, RHO = 1.2, U = 9.5493;
 
+/* heiße Bremsen lassen nach */ const fading = t => lerp(1, 0.5, sat((t - 560) / 330));
 export class Vehicle {
   constructor(spec, stage, opt = {}) {
     this.spec = spec; this.stage = stage;
@@ -82,15 +83,18 @@ export class Vehicle {
     if (k === 30) this.acc = 0;
   }
 
+  /* wie viel die Bremsen gerade noch bringen: Hitze und Schaden */
+  bremskraft() { let q = 0; for (let i = 0; i < 4; i++) q += fading(this.wh[i].temp) * (i < 2 ? this.bb : 1 - this.bb) / 2; return q * (1 - 0.6 * this.dmg.p.bremsen); }
   /* Hände und Füße des Fahrers. inp.hilf: wie weit der rechte Fuß Schlupf selbst ausregelt, inp.direkt: Lenkwinkel ohne Umrechnung */
   control(dt, inp) {
     const S = this.spec, D = this.dmg, v = this.speed(), sp = Math.hypot(this.v[0], this.v[2]), hilf = inp.hilf ?? this.assist, frei = inp.analog && !inp.direkt; /* frei: Stick und Trigger, Gas dosiert man dort selbst besser */
     let thr = inp.throttle, brk = inp.brake;
-    /* Rückwärtsgang auf eigener Taste, er geht erst fast im Stand hinein. Die Bremse bremst nur */
-    const rk = inp.rueck || 0;
+    /* Rückwärts liegt auf der Bremse: hält man sie im Stand, geht der Rückwärtsgang hinein. Von Hand eingelegt (X) bremst sie auch dort.
+       Die Gegner fahren mit inp.rueck zurück, Bremsen im Ziel (inp.halt) und mit gezogener Handbremse heißt stehen bleiben */
+    const fuss = !inp.direkt && !inp.halt && !(inp.hand > 0.5) && (this.gear >= 0 || (this.zurueck && v < 2)), rk = inp.rueck || (fuss ? brk : 0);
     if (rk > 0.3 && thr < 0.1) {
-      if (this.gear >= 0) { if (v < 1.2 && !this.hold) { this.revT = (this.revT || 0) + dt; if (this.revT > 0.12) { this.gear = -1; this.shiftT = 0; this.zurueck = true; this.revT = 0; this.events.push({ k: 'shift', d: -1 }); } } else this.revT = 0; }
-      else thr = rk;
+      if (this.gear >= 0) { if (v < (inp.rueck ? 1.2 : 0.8) && !this.hold) { this.revT = (this.revT || 0) + dt; if (this.revT > (inp.rueck ? 0.12 : 0.25)) { this.gear = -1; this.shiftT = 0; this.zurueck = true; this.revT = 0; this.events.push({ k: 'shift', d: -1 }); } } else this.revT = 0; }
+      else { thr = rk; if (fuss) brk = 0; }
     } else { this.revT = 0; if (this.gear < 0 && (this.auto || this.zurueck) && thr > 0.2) { if (v > -1.2) { this.gear = 1; this.zurueck = false; } else { brk = Math.max(brk, thr); thr = 0; } } }
     this.hilf = hilf; const vx = V.dot(this.v, this.X), wy = V.dot(this.w, this.Y), beta = sp > 3 && v > 1 ? Math.atan2(vx, v) : 0;
     /* Gasfuß: bei durchdrehenden Rädern lupfen, bei Heckantrieb auch im tiefen Drift */
@@ -99,7 +103,8 @@ export class Vehicle {
       for (let i = 0; i < 4; i++) {
         const W = this.wh[i]; if (!W.on) continue;
         if (S.drive[i < 2 ? 'f' : 'r'] > 0.1) { const y = Math.abs(W.ts) / W.sp, k = 1 / W.sp / Math.sqrt(Math.max(0.12, 1 - y * y / (rad * rad))), u = Math.abs(W.ks) * k, z = Math.max(0, Math.abs(W.ks) - 0.5 / Math.max(2, sp)) * k; q = Math.max(q, u); m = Math.min(m, z); su += z * W.load; sn += W.load; }
-        b = Math.max(b, -W.ks / (W.sp * (i < 2 ? 1.25 : lerp(1, 3, gerade))));
+        /* Gegner: blockiert ein fast abgehobenes Rad, bleibt der Fuß trotzdem auf der Bremse */
+        b = Math.max(b, -W.ks / (W.sp * (i < 2 ? 1.25 : lerp(1, 3, gerade))) * (inp.direkt ? smooth(0.12, 0.42, W.load * 4 / (this.m * G)) : 1));
       }
       /* im Schritttempo darf ein entlastetes Rad durchdrehen, solange das andere noch zieht */
       if (sn > 0 && sp < 9) q = lerp(Math.min(q, (m + su / sn) / 2), q, smooth(5, 9, sp));
@@ -109,7 +114,7 @@ export class Vehicle {
       const w = smooth(0.3, 2, sp); thr *= 1 - hilf * (frei ? 0.5 : 1) * w * (1 - this.fg);
       /* Bremsfuß: gleich so viel Druck, wie die Reifen tragen, dann am Schlupf nachgefühlt; auf losem Grund bremsen fast blockierte Räder am besten;
          wer dabei lenkt, lässt vorne Griff für die Kurve übrig */
-      const db = lerp(1, 2.4, gerade) * (1 - 0.35 * quer) - b, p0 = LAENGS * this.haft * this.m * G * S.wr / (2 * (S.brake[0] + S.brake[1]));
+      const db = lerp(1, 2.4, gerade) * (1 - 0.35 * quer) - b, p0 = LAENGS * this.haft * this.m * G * S.wr / (2 * (S.brake[0] + S.brake[1])) / (inp.direkt ? this.bremskraft() : 1);
       this.fb = brk < 0.05 ? 0.96 : clamp(this.fb + clamp(db * 3, -4, 1.6) * dt, 0.35, 1.6); if (v > 0) brk = lerp(brk, Math.min(brk, p0 * (this.fb + clamp(db, -0.8, 0.2) * 0.5)), Math.min(1, hilf * 1.35) * w);
     }
     this.thr += clamp(thr - this.thr, -dt * 9, dt * 6); this.brk += clamp(brk - this.brk, -dt * 12, dt * 8); this.hb += clamp(inp.hand - this.hb, -dt * 12, dt * (inp.analog ? 12 : 7));
@@ -309,7 +314,7 @@ export class Vehicle {
     /* Anfahren mit Gefühl: nur so viel Kupplung, wie die Antriebsräder übertragen können */
     if (this.hilf > 0 && Math.abs(this.gear) === 1) { const N = (dr.f ? wh[0].load + wh[1].load : 0) + (dr.r ? wh[2].load + wh[3].load : 0), zug = this.haft * N * S.wr / (Math.abs(r) * eta) * (1.22 + 0.06 * this.lose) * (1 - 0.5 * smooth(lerp(0.4, 1.5, this.lose), lerp(3, 7, this.lose), Math.abs(wg) * S.wr - Math.abs(this.speed()))); Tk = Math.min(Tk, zug * lerp(4, 1, smooth(0.2, 0.7, this.hilf)) * (1 + 3 * smooth(4, 10, Math.abs(wg) * S.wr))); }
     for (let i = 0; i < 4; i++) {
-      const W = wh[i], heat = lerp(1, 0.5, sat((W.temp - 560) / 330)), S0 = S.brake[0] + S.brake[1]; let Tb = S0 * (i < 2 ? this.bb : 1 - this.bb) * this.brk * heat * (1 - 0.6 * D.p.bremsen); if (i > 1) Tb = Math.max(Tb, S.hb * this.hb * this.hebel); if (this.hold) Tb = 6000; if (D.wheelOff[i]) Tb = 0; W.tb = Tb;
+      const W = wh[i], heat = fading(W.temp), S0 = S.brake[0] + S.brake[1]; let Tb = S0 * (i < 2 ? this.bb : 1 - this.bb) * this.brk * heat * (1 - 0.6 * D.p.bremsen); if (i > 1) Tb = Math.max(Tb, S.hb * this.hb * this.hebel); if (this.hold) Tb = 6000; if (D.wheelOff[i]) Tb = 0; W.tb = Tb;
       W.temp += (Math.min(Tb, 3000) * Math.abs(W.om) * sat(Math.abs(W.vl)) / 6200 - (W.temp - 20) * (0.010 + Math.abs(W.vl) * 0.0011)) * dt;
       const J = W.iw / dt, dq = E.D[i] * (W.Re || S.wr); A.a[i] = J + dq; A.b[i] = J * W.om - (W.on ? E.F[i] * W.Re + W.rm : 0) + dq * W.om; A.u[i] = W.om;
     }

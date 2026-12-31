@@ -378,12 +378,18 @@ export const nickHaeuser = w0 => {
       dc = st.schnee ? [0.95, 0.97, 1.02] : h.c.map((v, i) => clamp(lerp(v, Math.max(l0, 0.17) * [1.08, 0.98, 0.92][i], grau) * 1.75 + 0.02, 0.08, 1.15)),
       frei = !!h.pf,
       waende = [],
+      tonung = 0.95 + 0.1 * zf,
       eh0 = Math.max(2.2, h.e),
+      vor = h.art > 29 ? st.nearest(h.x, h.z) : 0,
       gross = h.r > 7.5,
       // Ortskern: verputzte Bürgerhäuser statt Scheunen
       kern = NICK.stadt && (h.art < 2 || (h.art < 4 && eh0 > 3.4 && h.r > 5)) && dicht(h) > 7,
       col = (NICK.insel ? INSELFARBEN : kern ? markt : ton)[Math.floor(zf * 997) % 6],
       holz = !kern && !NICK.insel && zf * 7.3 - Math.floor(zf * 7.3) < 0.5;
+    if (h.art > 29) {
+      h.vorn = [st.x[vor] - h.x, st.z[vor] - h.z];
+      h.schau = null;
+    }
     // Metalldaecher grau, Ziegel rot nach Luftbild
     for (const f of h.f) {
       let P = f.P,
@@ -407,10 +413,10 @@ export const nickHaeuser = w0 => {
         const hl = Math.hypot(N[0], N[2]),
           tx = hl > 0.02 ? N[2] / hl : 1,
           tz = hl > 0.02 ? -N[0] / hl : 0,
-          e = netz(h.art > 19 ? (hl > 0.05 ? ostDach(h) : 'teer') : st.schnee ? 'putz' : NICK.insel || l0 > 0.52 || (frei && h.r < 9) ? 'blech' : 'dach', h.x, h.z);
+          e = netz(h.art > 19 && h.art < 30 ? (hl > 0.05 ? ostDach(h) : 'teer') : hl < 0.05 && NICK.foto ? 'teer' : st.schnee ? 'putz' : NICK.insel || l0 > 0.52 || (frei && h.r < 9) ? 'blech' : 'dach', h.x, h.z);
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
-          dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], h.art > 19 ? ostDachfarbe(h, hl > 0.05) : dc);
+          dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], h.art > 19 && h.art < 30 ? ostDachfarbe(h, hl > 0.05) : hl < 0.05 && NICK.foto ? [1, 1, 1] : dc);
           // Unterseite offener Dächer: Schalung im Schatten
           if (frei) dreieck(netz('brett', h.x, h.z), ...T.map(q => [q[0], q[1] - 0.14, q[2]]), [0, -1, 0], q => [q[0] / 2.4, q[2] / 2.4], [0.62, 0.55, 0.48]);
         }
@@ -489,8 +495,8 @@ export const nickHaeuser = w0 => {
           ug = q => [(q[0] * tx + q[2] * tz) / 2.4, q[1] / 2.4],
           uf = decke ? q => [q[0] / 2.4, q[2] / 2.4] : (O && O[3]) || art === 'bruch' || art === 'back' ? ug : q => [((q[0] * tx + q[2] * tz - lo) / L) * nu, ((q[1] - y0) / eh) * nv],
           giebel = O ? O[4] : h.art === 0 ? (holz && gross ? 'brett' : 'putz') : h.art === 7 ? 'bruch' : h.art === 8 ? 'back' : kern || h.art > 3 ? 'putz' : h.art === 1 ? (art === 'scheune' ? 'brett' : 'putz') : 'blech',
-          weiss = O ? ostFarbe(h) : art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : h.art === 7 ? [0.92, 0.9, 0.86] : h.art === 8 ? (art === 'back' ? [1, 1, 1] : [0.8, 0.49, 0.39]) : h.art === 9 ? [0.98, 0.87, 0.67] : col;
-        waende.push({ f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss: decke ? weiss.map(v => v * 0.62) : weiss, dort, bod, decke });
+          weiss = O?.[5] ? O[5].map(v => v * tonung) : O ? ostFarbe(h) : art === 'scheune' ? [1, 1, 1] : h.art === 4 ? [0.99, 0.95, 0.84] : h.art === 5 ? [1, 0.98, 0.93] : h.art === 7 ? [0.92, 0.9, 0.86] : h.art === 8 ? (art === 'back' ? [1, 1, 1] : [0.8, 0.49, 0.39]) : h.art === 9 ? [0.98, 0.87, 0.67] : col;
+        waende.push({ gf: O?.[6], f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss: decke ? weiss.map(v => v * 0.62) : weiss, dort, bod, decke });
       }
     }
     // Haustür: Achse zur Straße hin, deren Schwelle auf dem Boden liegt
@@ -508,7 +514,7 @@ export const nickHaeuser = w0 => {
             if (!tuer || q < tuer.q) tuer = { w, i, q };
           }
     for (const w of waende) {
-      const { f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, bod, decke } = w,
+      const { f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, bod, decke, gf } = w,
         lang = q => q[0] * tx + q[2] * tz,
         // Fenster, vor denen Erde liegt, zumauern
         sims = { fenster: 0.25, laden: 0.25, schloss: 0.21 }[art],
@@ -540,7 +546,7 @@ export const nickHaeuser = w0 => {
                 for (const c of s.t || s.k ? teile(b, ys, false) : [b]) dreieck(netz(art, h.x, h.z), ...c, N, uf, weiss);
               }
           }
-        if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : giebel === 'back' ? [1, 1, 1] : h.art > 3 ? weiss : (kern ? markt : ton)[Math.floor(zf * 997) % 6]);
+        if (top > ye + 0.3) for (const t of teile(T, ye, false)) dreieck(netz(giebel, h.x, h.z), t[0], t[1], t[2], N, ug, giebel === 'brett' ? [0.95, 0.92, 0.9] : giebel === 'back' ? [1, 1, 1] : gf || h.art > 3 ? gf || weiss : (kern ? markt : ton)[Math.floor(zf * 997) % 6]);
       }
       // Sockel bis unter das Gelände, auch wo die Straße den Hang angeschnitten hat
       if (f.offen || decke || L < 0.05) continue;
@@ -576,7 +582,7 @@ export const nickHaeuser = w0 => {
       }
       const mauer = art === 'bruch' || art === 'back',
         e = netz(mauer ? art : 'putz', h.x, h.z),
-        c = mauer || hochw || Math.min(A[1], B[1]) - g > 1.8 ? weiss : [0.62, 0.61, 0.59];
+        c = mauer || hochw || Math.min(A[1], B[1]) - g > 1.8 ? gf || weiss : [0.62, 0.61, 0.59];
       for (const [t0, t1] of neben(A, B, L)) {
         const [o, p] = t0 || t1 < 1 ? [t0, t1].map(t => A.map((v, k) => lerp(v, B[k], t))) : [A, B],
           a = [o[0], g - 0.6, o[2]],

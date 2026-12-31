@@ -5,6 +5,7 @@ import { technik } from './technik.js';
 import { karteVon, nickProps, nickBaeume, schneeArt } from './nicklgut.js';
 import { ostProps } from './osten.js';
 import { inselLicht, inselProps } from './island_strecken.js';
+import { SUEDSTAMM } from './suedatlantik.js';
 import { imHaus } from './boden.js';
 
 const RAD = [8.8, 13.5, 21, 33, 52, 85, 140];
@@ -102,7 +103,7 @@ export class Stage {
     const t = TOD[k];
     this.def = { ...this.def, tod: k };
     this.tod = !this.geo ? t : { ...t, fog: this.nick.pan ? [t.fog[0] * 7, t.night ? 6000 : 11000] : this.nick.fern ? (t.night ? [50, 900] : [240, this.nick.fern]) : HANDY ? [t.fog[0], t.fog[1] + 60] : [t.fog[0] * 1.5, 860] };
-    if (this.geo && this.nick.insel) this.tod = inselLicht(t, k);
+    if (this.geo && this.nick.insel) this.tod = inselLicht(t, k, this.nick.sued);
   }
 
   natural(x, z) { if (this.geo) return this.nick.hoehe(x, z); 
@@ -468,7 +469,7 @@ export class Stage {
       if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26 && !this.nick?.lichtung?.(this, x, z, 13)) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }
     /* Kollisionsraster */
-    const CR = this.CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, linde: 0.3,  fichteS: 0.24, birkeS: 0.18, mast: 0.17 };
+    const CR = this.CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, linde: 0.3,  fichteS: 0.24, birkeS: 0.18, mast: 0.17, ...SUEDSTAMM };
     this.col = new Map(); this.CS = 12;
     const put = (x, z, o) => { const k = Math.floor(x / 12) * 100003 + Math.floor(z / 12); let l = this.col.get(k); if (!l) this.col.set(k, l = []); if (!l.includes(o)) l.push(o); };
     for (const o of this.waende || []) {
@@ -546,7 +547,7 @@ export function lapSim(st, car, tyre = 'schotter') {
     mu[i] = haftung(o, 1, lerp(0.105, 0.24, sat(o.lam * 1.8))) * car.grip * 0.97 * (1 - 0.07 * (st.wx?.snow || 0)); rr[i] = (o.rr + o.ws) * g;
     ku[i] = (st.g[at(i + 4)] - st.g[at(i - 4)]) / 8;
     let k = Math.abs(st.k[i]) * 0.86, q = 1; if (fest) { let m = 0; for (let j = i - 3; j <= i + 3; j++) m = Math.max(m, Math.abs(st.k[at(j)])); /* enge Ecken in der Stadt */ k = Math.max(k, m * smooth(0.05, 0.1, m)); q = lerp(1, st.hw[i] < 2.5 ? 0.68 : 0.82, smooth(0.05, 0.13, m)); }
-    kr[i] = k; mB[i] = sf.mB || 0; const zz = m => Math.min(car.vmax * 1.05, q * Math.sqrt(m * g * 0.90 / Math.max(k - m * ku[i], 1e-4))); v[i] = zz(mu[i]); if (st.wet > 0.45 && mB[i] > 0) for (let j = 0; j < 8; j++) v[i] = (v[i] + zz(mv(i, v[i]))) / 2; if (ku[i] < -0.004) v[i] = Math.min(v[i], Math.sqrt(1.5 * g / -ku[i]));
+    /* am Hang geht Griff für das Halten des Tempos ab */ q *= Math.pow(Math.max(0.2, 1 - Math.pow(Math.min(0.85, Math.abs(st.g[i]) / mu[i]), 2)), 0.25); kr[i] = k; mB[i] = sf.mB || 0; const zz = m => Math.min(car.vmax * 1.05, q * Math.sqrt(m * g * 0.90 / Math.max(k - m * ku[i], 1e-4))); v[i] = zz(mu[i]); if (st.wet > 0.45 && mB[i] > 0) for (let j = 0; j < 8; j++) v[i] = (v[i] + zz(mv(i, v[i]))) / 2; if (ku[i] < -0.004) v[i] = Math.min(v[i], Math.sqrt(1.5 * g / -ku[i]));
   }
   for (const c of st.crests) if (c.jump) v[c.s] = Math.min(v[c.s], 33);
   const roll = v.slice(), eck = v.slice(); v[st.start] = 0; const cw = 0.6 * T.cda / car.mass, hl = car.cgH / car.wb, quer = (i, u) => Math.sqrt(Math.max(0.06, 1 - Math.pow(Math.min(1, u * u * kr[i] / (mv(i, u) * g)), 2)));
@@ -554,10 +555,10 @@ export function lapSim(st, car, tyre = 'schotter') {
     const u = Math.max(3, v[i - 1]), zug = D.f && D.r ? 0.94 : D.f ? car.cgF - mu[i] * hl * 0.8 : 1 - car.cgF + mu[i] * hl * 0.8;
     const a = Math.min(car.power * 0.80 / (car.mass * u), mv(i, u) * g * zug * quer(i, u)) - cw * u * u - rr[i] - st.g[i] * g; v[i] = Math.min(v[i], Math.sqrt(Math.max(4, v[i - 1] ** 2 + 2 * a)));
   }
-  for (let i = n - 2; i >= st.start; i--) { const u = v[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
+  for (let i = n - 2; i >= st.start; i--) { const u = v[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * (1 + 1.2 * Math.min(0, st.g[i])) * quer(i, u) + cw * u * u + st.g[i] * g * (st.g[i] < 0 ? 1 : 0.8); v[i] = Math.min(v[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
   /* Tempo zum Nachfahren: hinter dem Start ohne das Anfahren aus dem Stand, wer weiter hinten steht, rollt dort schon */
-  const w = Math.min(n - 2, st.start + 260); for (let i = 0; i < n; i++) if (i > w) roll[i] = v[i]; for (let i = w; i >= 0; i--) { const u = roll[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; roll[i] = Math.min(roll[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
-  /* Grenze für die schnellsten Fahrer: nur Kurven und Bremsweg, dazwischen Vollgas, soweit das Auto zieht */ for (let i = n - 2; i >= 0; i--) { const u = eck[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * quer(i, u) + cw * u * u + st.g[i] * g * 0.8; eck[i] = Math.min(eck[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
+  const w = Math.min(n - 2, st.start + 260); for (let i = 0; i < n; i++) if (i > w) roll[i] = v[i]; for (let i = w; i >= 0; i--) { const u = roll[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * (1 + 1.2 * Math.min(0, st.g[i])) * quer(i, u) + cw * u * u + st.g[i] * g * (st.g[i] < 0 ? 1 : 0.8); roll[i] = Math.min(roll[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
+  /* Grenze für die schnellsten Fahrer: nur Kurven und Bremsweg, dazwischen Vollgas, soweit das Auto zieht */ for (let i = n - 2; i >= 0; i--) { const u = eck[i + 1], a = mv(i, u) * g * (fest && st.hw[i] < 2.5 ? 0.55 : 0.80 + 0.06 * mB[i]) * (1 + 1.2 * Math.min(0, st.g[i])) * quer(i, u) + cw * u * u + st.g[i] * g * (st.g[i] < 0 ? 1 : 0.8); eck[i] = Math.min(eck[i], Math.sqrt(u * u + 2 * Math.max(a, 0.8))); }
   const Z = new Float32Array(n); let t = 0;
   for (let i = st.start + 1; i < n; i++) { t += 1 / Math.max(1.5, (v[i] + v[i - 1]) / 2); Z[i] = t; }
   return { v, roll, eck, T: Z, mu, wet: st.wet || 0 };

@@ -1,6 +1,6 @@
 # McKenna's Rallye Simulator 1995
 
-Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen und zehn Alltagsautos nach echten Vorbildern, 47 Etappen in elf Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
+Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen und zehn Alltagsautos nach echten Vorbildern, 60 Etappen in vierzehn Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Form und Lackierung der Autos stammen aus freien Fotos der Originale, vom Mini Cooper S bis zum Subaru Impreza 555.
 
@@ -9,6 +9,8 @@ Die Klasse Alltag bringt Autos aus den Jahren 1982 bis 1993: VW Golf II CL, Fiat
 Die Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, Luftbild, Häusern und Wald aus amtlichen Geodaten. Dazu kommen acht Etappen an der Zugspitze, im Winter auf Pisten und verschneiten Straßen, im Sommer auf Forstwegen am Eibsee und Schotterwegen auf dem Platt.
 
 Weiter weg liegen Murmansk und die Halbinsel Kola, die Sperrzone von Tschernobyl und Island, ebenfalls nach echten Straßen, Höhenmodellen und Luft- oder Satellitenbildern. Die Hauswände in Murmansk, Chalmer Ju, Prypjat und an der Duga stammen aus Fotos der Orte, über Murmansk steht das Denkmal Aljoscha.
+
+An der Salzach geht es über die Länderbrücke durch die Laufener Altstadt und hinaus nach Lepperding. In Graz führen die Etappen durch die Innenstadt, auf den Schlossberg und auf den Plabutsch, vorbei an Uhrturm, Kunsthaus, Burgtor und Paulustor. Im Südatlantik liegen St. Helena mit Jamestown und Jacob's Ladder, Ascension und Tristan da Cunha.
 
 | Rallye | Etappen |
 |---|---|
@@ -23,6 +25,9 @@ Weiter weg liegen Murmansk und die Halbinsel Kola, die Sperrzone von Tschernobyl
 | Tschernobyl | Prypjat, Kraftwerk, Flusshafen, Duga |
 | Island Süd | Djúpavatn, Kaldidalur, Landmannalaugar, Reynisfjall, Reynisfjara |
 | Island Ost | Jökulsárlón, Mjóifjörður, Seyðisfjörður, Krafla |
+| Laufen und Lepperding | Länderbrücke, Lepperding, Abtsdorfer See |
+| Graz | Hauptplatz, Schlossberg, Leechwald, Plabutsch |
+| St. Helena, Ascension, Tristan da Cunha | Jamestown, Ladder Hill, Sandy Bay, Green Mountain, Donkey Plain, Tristan da Cunha |
 
 Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` und den Ordner `musik/` herunterladen und die HTML Datei im Browser öffnen.
 
@@ -45,8 +50,7 @@ Das Radio hat neun Sender, dazu kommen Titelmusik und Zielmusik. Jedes Rennen be
 | | Tastatur | Gamepad |
 |---|---|---|
 | Lenken | Pfeile oder A und D | linker Stick |
-| Gas, Bremse | Pfeile oder W und S | Schultertasten hinten |
-| Rückwärts | Q | Schultertaste vorn links |
+| Gas, Bremse und rückwärts | Pfeile oder W und S | Schultertasten hinten |
 | Handbremse | Leertaste | B |
 | Schalten | E und X | A und X |
 | Kamera | C | Y |
@@ -62,8 +66,7 @@ Beide fahren an einer Tastatur im geteilten Bild, auf Wunsch mit bis zu zehn KI 
 
 | | Spieler 1 | Spieler 2 |
 |---|---|---|
-| Lenken, Gas, Bremse | W, A, S, D | Pfeile |
-| Rückwärts | Q | Nummernblock 2 |
+| Lenken, Gas, Bremse und rückwärts | W, A, S, D | Pfeile |
 | Handbremse | Leertaste | Nummernblock 0 |
 | Schalten | E und X | Nummernblock 6 und 4 |
 | Kamera | C | Nummernblock 5 |
@@ -71,7 +74,7 @@ Beide fahren an einer Tastatur im geteilten Bild, auf Wunsch mit bis zu zehn KI 
 
 Sind zwei Gamepads angeschlossen, gehört das erste Spieler 1 und das zweite Spieler 2. Radiosender liegen zu zweit nur auf der oberen Zahlenreihe.
 
-Am Handy lenkt Ziehen in der linken Bildhälfte, rechts liegen Gas, Bremse, Handbremse und Rückwärtsgang.
+Am Handy lenkt Ziehen in der linken Bildhälfte, rechts liegen Gas, Bremse mit Rückwärtsgang und Handbremse.
 
 ## Bauen
 

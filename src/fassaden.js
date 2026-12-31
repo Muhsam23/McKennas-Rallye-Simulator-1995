@@ -1,4 +1,4 @@
-/* Hauswände der Ostkarten aus entzerrten Fotos, Quellen in quellen.json */
+/* Hauswände aus entzerrten Fotos der echten Orte, Quellen in quellen.json */
 import * as THREE from 'three';
 import { toTex } from './tex.js';
 import p9a from './fassaden/p9a.webp';
@@ -36,6 +36,32 @@ import mwerk from './fassaden/mwerk.webp';
 import mruine from './fassaden/mruine.webp';
 import mhalle from './fassaden/mhalle.webp';
 import mblech from './fassaden/mblech.webp';
+import gh1 from './fassaden/gh1.webp';
+import gh7 from './fassaden/gh7.webp';
+import gb from './fassaden/gb.webp';
+import gz1 from './fassaden/gz1.webp';
+import gz3 from './fassaden/gz3.webp';
+import gz4 from './fassaden/gz4.webp';
+import gs from './fassaden/gs.webp';
+import gs2 from './fassaden/gs2.webp';
+import an from './fassaden/an.webp';
+import la16 from './fassaden/la16.webp';
+import la2 from './fassaden/la2.webp';
+import la7 from './fassaden/la7.webp';
+import la8 from './fassaden/la8.webp';
+import la9 from './fassaden/la9.webp';
+import la14 from './fassaden/la14.webp';
+import la6 from './fassaden/la6.webp';
+import la5 from './fassaden/la5.webp';
+import la1 from './fassaden/la1.webp';
+import la20 from './fassaden/la20.webp';
+import jc from './fassaden/jc.webp';
+import jb from './fassaden/jb.webp';
+import jv from './fassaden/jv.webp';
+import jh from './fassaden/jh.webp';
+import hr from './fassaden/hr.webp';
+import th from './fassaden/th.webp';
+import tm from './fassaden/tm.webp';
 
 /* Bild, Breite der Kachel in m, Geschosse je Kachel (0: ganze Wandhöhe), erlaubte Wandenden */
 const F = {
@@ -76,12 +102,48 @@ const F = {
   mblech: [mblech, 16, 0],
 };
 
+/* Graz, Laufen, Jamestown und Tristan: Bild, Breite, Geschosse je Kachel, Wandenden, Höhe in m, Putzfarbe am Giebel */
+Object.assign(F, {
+  gh1: [gh1, 19, 0, [0.2, 0.4, 0.6, 0.8, 1], 19.5, [0.68, 0.68, 0.68]],
+  gh7: [gh7, 19, 0, [0.585, 1], 22, [0.66, 0.64, 0.59]],
+  gb: [gb, 31, 0, [0.21, 0.77, 1], 20, [0.61, 0.59, 0.55]],
+  gz1: [gz1, 25, 0, [0.2, 0.44, 0.56, 0.79, 1], 17.5, [0.73, 0.62, 0.4]],
+  gz3: [gz3, 24, 0, [0.32, 0.64, 1], 18, [0.64, 0.62, 0.56]],
+  gz4: [gz4, 27, 2, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => v / 9), 8.4, [0.77, 0.66, 0.51]],
+  gs: [gs, 10.5, 2, [0.36, 0.68, 1], 7.4, [0.79, 0.73, 0.73]],
+  gs2: [gs2, 13, 0, [0.3, 0.62, 1], 16.5, [0.66, 0.61, 0.68]],
+  an: [an, 25, 0, [0.17, 0.31, 0.45, 0.58, 0.87, 1], 12, [0.81, 0.66, 0.4]],
+  hr: [hr, 9.6, 2, [0.38, 0.68, 1], 7.6, [0.42, 0.29, 0.3]],
+  la16: [la16, 16.5, 0, [0.22, 0.41, 0.6, 0.8, 1], 14.5, [0.75, 0.36, 0.28]],
+  la2: [la2, 14, 0, [1], 15.5, [0.81, 0.66, 0.4]],
+  la7: [la7, 8.6, 0, [0.35, 0.66, 1], 13, [0.58, 0.63, 0.53]],
+  la8: [la8, 9.4, 0, [0.35, 0.66, 1], 11, [0.48, 0.47, 0.5]],
+  la9: [la9, 8.6, 0, [0.32, 0.63, 1], 11.5, [0.73, 0.42, 0.31]],
+  la14: [la14, 29, 0, [0.34, 0.61, 1], 12.5, [0.51, 0.51, 0.54]],
+  la6: [la6, 15, 0, [0.36, 0.56, 1], 13, [0.77, 0.4, 0.26]],
+  la5: [la5, 14, 0, [0.23, 0.44, 0.66, 1], 10.5, [0.62, 0.61, 0.58]],
+  la1: [la1, 12.5, 0, [0.28, 0.56, 1], 14, [0.5, 0.47, 0.45]],
+  la20: [la20, 12.5, 0, [0.48, 1], 14, [0.73, 0.75, 0.75]],
+  jc: [jc, 14, 0, [0.2, 0.4, 0.6, 0.8, 1], 7, [0.79, 0.75, 0.68]],
+  jb: [jb, 5, 1, [0.76, 1], 2.8, [0.66, 0.66, 0.75]],
+  jv: [jv, 3.7, 1, [0.5, 1], 2.7, [0.68, 0.66, 0.75]],
+  jh: [jh, 4.6, 1, [0.66, 1], 2.7, [0.46, 0.57, 0.73]],
+  th: [th, 6.4, 1, [0.5, 1], 2.8, [0.33, 0.59, 0.83]],
+  tm: [tm, 7.2, 1, [0.5, 1], 3.6, [0.64, 0.61, 0.48]],
+});
+
 /* Bilder je Karte, während des Ladens entpackt */
 const KARTE = {
   tschernobyl: ['p9a', 'p9b', 'p9c', 'p5', 'p16', 'pend', 'pbraun', 'hotel', 'rat', 'energetik', 'laden', 'amt', 'garage', 'wziegel', 'fliese', 'block', 'sarko', 'mend'],
   duga: ['p5', 'pbraun', 'duga', 'garage', 'wziegel', 'mblech', 'mend'],
   chalmerju: ['hal3', 'hal2', 'halbraun', 'garage', 'wziegel', 'mend'],
   murmansk: ['m9a', 'm9b', 'm5a', 'm5b', 'mst1', 'mst2', 'mend', 'mstirn', 'mholz1', 'mholz2', 'mwerk', 'mruine', 'mhalle', 'mblech', 'garage', 'wziegel'],
+  graz: ['gh1', 'gh7', 'gb', 'gz1', 'gz3', 'gz4', 'gs', 'gs2', 'an', 'hr'],
+  plabutsch: ['gz1', 'gz3', 'gz4'],
+  laufen: ['la16', 'la2', 'la7', 'la8', 'la9', 'la14', 'la6', 'la5', 'la1', 'la20'],
+  jamestown: ['jc', 'jb', 'jv', 'jh', 'th'],
+  sandybay: ['jv', 'jh', 'th'],
+  tristan: ['tm'],
 };
 const BILD = {},
   TEX = {};
@@ -152,9 +214,40 @@ const BEKANNT = {
     [723.5, 1589.3, 'm9a'],
     [832.6, 1533.9, 'm9a'],
   ],
+  graz: [
+    [667.6, -890.1, 'gh1'],
+    [637.3, -935.4, 'gh7'],
+    [565.6, -1031.5, 'gb'],
+    [-82.7, 77.6, 'gz1'],
+    [-36.2, 48.6, 'gz3'],
+    [37, -560.7, 'gz4'],
+    [711.5, -751, 'gs'],
+    [684.4, -720, 'gs2'],
+    [1246.1, -895.3, 'an'],
+    [421.4, -1041.4, 'hr'],
+  ],
+  laufen: [
+    [-868.5, 1662.1, 'la2'],
+    [-917.3, 1620.3, 'la7'],
+    [-915.2, 1612, 'la8'],
+    [-915.5, 1605.3, 'la9'],
+    [-865.5, 1590.5, 'la14'],
+    [-846.8, 1632.5, 'la16'],
+    [-827.9, 1670, 'la1'],
+    [-833.8, 1711.1, 'la5'],
+    [-884.7, 1720.3, 'la6'],
+    [-905.9, 1778.4, 'la20'],
+  ],
 };
 const bekannt = (h, name) => {
-  for (const [x, z, k] of BEKANNT[name] || []) if (Math.abs(h.x - x) + Math.abs(h.z - z) < 4) return k;
+  const nah = h.art < 30 ? 4 : 8;
+  let g = nah,
+    w;
+  for (const [x, z, k] of BEKANNT[name] || []) {
+    const d = Math.abs(h.x - x) + Math.abs(h.z - z);
+    if (d < g) [g, w] = [d, k];
+  }
+  return w;
 };
 /* Stirnseite: kurze Wand quer zur Längsachse des Hauses */
 const stirn = (h, L, tx, tz) => {
@@ -256,10 +349,84 @@ const radar = (h, L, eh, z, k, ende) => {
   if (h.art === 23 && eh > 5) return legen('mblech', L, 0);
   return legen('duga', L, n);
 };
+/* Städte mit Fotowänden: das Bild, dessen Höhe zur Wand passt, sonst verputzte Wand mit Fenstern */
+const kachel = (k, L, eh) => {
+  const [, , g, , H] = F[k],
+    n = g ? Math.max(1, Math.round((eh / H) * g)) : 0,
+    O = legen(k, L, n, g ? eh / n / (H / g) : eh / H);
+  O[4] = 'putz';
+  O[5] = [1, 1, 1];
+  O[6] = F[k][5];
+  return O;
+};
+const passend = (l, L, eh, z) => {
+  const p = l.filter(k => {
+    const [, b, g, , H] = F[k],
+      s = g ? 1 : eh / H;
+    return s > 0.68 && s < 1.42 && L > b * s * (F[k][3][0] || 1) * 0.8;
+  });
+  return p.length ? p[Math.floor(z * 997) % p.length] : null;
+};
+const PUTZ = {
+    30: [[0.98, 0.9, 0.68], [0.95, 0.93, 0.86], [0.94, 0.78, 0.66], [0.84, 0.87, 0.78], [0.9, 0.86, 0.8], [0.8, 0.82, 0.84]],
+    31: [[0.95, 0.84, 0.6], [0.92, 0.9, 0.84], [0.86, 0.84, 0.76], [0.92, 0.78, 0.62], [0.82, 0.84, 0.8], [0.9, 0.88, 0.74]],
+    34: [[0.98, 0.86, 0.56], [0.94, 0.92, 0.86], [0.86, 0.5, 0.36], [0.76, 0.82, 0.68], [0.95, 0.8, 0.76], [0.66, 0.67, 0.7]],
+    36: [[0.98, 0.97, 0.93], [0.97, 0.92, 0.76], [0.74, 0.84, 0.94], [0.98, 0.84, 0.8], [0.97, 0.96, 0.9], [0.82, 0.88, 0.78]],
+    37: [[0.98, 0.97, 0.93], [0.96, 0.9, 0.72], [0.62, 0.78, 0.92], [0.94, 0.78, 0.7], [0.97, 0.96, 0.9], [0.76, 0.86, 0.7]],
+    38: [[0.98, 0.98, 0.95], [0.97, 0.96, 0.92], [0.94, 0.93, 0.86], [0.98, 0.98, 0.95], [0.86, 0.9, 0.92], [0.97, 0.95, 0.86]],
+    39: [[0.98, 0.97, 0.93], [0.96, 0.92, 0.8], [0.95, 0.95, 0.93], [0.9, 0.88, 0.8], [0.98, 0.97, 0.93], [0.86, 0.9, 0.92]],
+  },
+  putzfarbe = (h, z) => PUTZ[h.art][Math.floor(z * 991) % 6];
+const wandplan = (h, L, eh, geschoss, z, art = 'fenster', achse = 3.1) => {
+  const c = putzfarbe(h, z);
+  return L < 2.6 || eh < 2 ? ['putz', 1, 1, 1, 'putz', c, c] : [art, Math.max(1, Math.round(L / achse)), Math.max(1, Math.round(eh / geschoss)), 0, 'putz', c, c];
+};
+const ALTGRAZ = ['gh1', 'gh7', 'gs', 'gs2', 'an', 'hr', 'gz4'],
+  NEUGRAZ = ['gz1', 'gz3', 'gz4', 'gh7'],
+  SALZACH = ['la7', 'la8', 'la9', 'la14', 'la6', 'la20'];
+/* Schauseite eines bekannten Hauses: längste Wand, die zur Strecke blickt */
+const schauseite = (h, tx, tz) => {
+  if (!h.schau) {
+    let g = 0;
+    h.schau = [0, 0];
+    for (const { dach, P } of h.f) {
+      if (dach) continue;
+      let l = 0,
+        x = 0,
+        z = 0;
+      for (const a of P) for (const b of P) {
+        const q = Math.hypot(b[0] - a[0], b[2] - a[2]);
+        if (q > l) [l, x, z] = [q, (b[0] - a[0]) / q, (b[2] - a[2]) / q];
+      }
+      const n = P.reduce((s, a, i) => s + (a[1] - P[(i + 1) % P.length][1]) * (a[2] + P[(i + 1) % P.length][2]), 0);
+      if (n * z > 0) [x, z] = [-x, -z];
+      const w = l * Math.max(0, h.vorn[1] * x - h.vorn[0] * z);
+      if (w > g) [g, h.schau] = [w, [x, z]];
+    }
+  }
+  return h.schau[0] * tx + h.schau[1] * tz > 0.97;
+};
+const altbau = (h, L, eh, z, k, tx, tz) => {
+  if (k && L > 5 && schauseite(h, tx, tz)) return Object.assign(legen(k, L, 1), { 1: Math.max(1, Math.round(L / F[k][1])), 2: 1, 4: 'putz', 5: [1, 1, 1], 6: F[k][5] });
+  if (k) return Object.assign(wandplan(h, L, eh, 3.4, z), { 5: F[k][5], 6: F[k][5] });
+  const l = h.art === 34 ? SALZACH : h.art === 30 ? ALTGRAZ : NEUGRAZ,
+    q = L > 5 && z < (h.art === 34 ? 0.78 : 0.62) ? passend(l, L, eh, z * 7.13 - Math.floor(z * 7.13)) : null;
+  return q ? kachel(q, L, eh) : wandplan(h, L, eh, h.art === 34 ? 3 : 3.6, z, z > 0.86 && h.art !== 34 ? 'schloss' : 'fenster', 3.2);
+};
+const jamestown = (h, L, eh, z) => {
+  const n = Math.max(1, Math.round(eh / 2.9));
+  if (L < 2.6 || eh < 2) return wandplan(h, L, eh, 2.9, z);
+  if (n > 1) return L > 8 && L < 30 && z < 0.12 ? kachel('jc', L, eh) : wandplan(h, L, eh, 2.9, z, 'schloss', 3);
+  return z < 0.18 ? kachel('jb', L, eh) : z < 0.36 ? kachel('jv', L, eh) : z < 0.5 ? kachel('jh', L, eh) : z < 0.6 ? kachel('th', L, eh) : wandplan(h, L, eh, 2.9, z);
+};
+const helena = (h, L, eh, z) => (L > 3.4 && eh > 2 && z < 0.42 ? kachel(z < 0.16 ? 'th' : z < 0.3 ? 'jv' : 'jh', L, eh) : wandplan(h, L, eh, 2.8, z, 'fenster', 3.6));
+const siedlung = (h, L, eh, z) => (h.r > 11 && L > 4 ? kachel('tm', L, eh) : wandplan(h, L, eh, 2.8, z, 'fenster', 3.4));
+const ORT = { 36: jamestown, 37: helena, 38: siedlung, 39: (h, L, eh, z) => wandplan(h, L, eh, 2.9, z, 'fenster', 3.3) };
 const PLAN = { tschernobyl: prypjat, duga: radar, chalmerju };
 const GIEBEL = { 22: 'f_wziegel', 26: 'brett' };
 /* [Schlüssel, u, v, in Weltmaßen, Giebel] */
 export const fotoWand = (h, L, eh, name, tx, tz) => {
+  if (h.art > 29) return (ORT[h.art] || altbau)(h, L, eh, zufall(h, 1), bekannt(h, name), tx, tz);
   const O = (PLAN[name] || murmansk)(h, L, eh, zufall(h, 1), bekannt(h, name), stirn(h, L, tx, tz));
   O[4] = name === 'chalmerju' ? 'f_halbraun' : GIEBEL[h.art] || 'f_mend';
   return O;

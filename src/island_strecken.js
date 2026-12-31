@@ -48,7 +48,7 @@ export const inselLesen = async (N, T) => {
   if (typeof createImageBitmap === 'function') N.fernBild = await createImageBitmap(new Blob([T[6]], { type: 'image/webp' }), { imageOrientation: 'flipY' });
 };
 
-const insel = o => ({
+export const insel = o => ({
   insel: 1, pflaster: 1, fest: 1, fluss: 1, ...o,
   /* außerhalb des Luftbilds: Meer unter dem Meeresspiegel */
   aussen(x, z) { return fernHoehe(this, x, z) + this.J.y0 < 0.6 ? 9 : 0; },
@@ -66,7 +66,8 @@ export const INSELN = {
 
 /* Sonnenstand und klare Fernsicht. Im Spiel zeigt x nach Westen und z nach Norden */
 const SONNE = { morgen: [-0.78, 0.40, -0.30], tag: [0.16, 0.66, -0.70], abend: [0.86, 0.27, 0.22], nacht: [0.45, 0.60, -0.30] };
-export const inselLicht = (t, k) => ({ ...t, sun: SONNE[k], fog: t.night ? [60, 5200] : k === 'tag' ? [500, 34000] : [350, 27000] });
+/* auf der Südhalbkugel steht die Sonne mittags im Norden */
+export const inselLicht = (t, k, sued) => ({ ...t, sun: sued ? [SONNE[k][0], SONNE[k][1], -SONNE[k][2]] : SONNE[k], fog: t.night ? [60, 5200] : k === 'tag' ? [500, 34000] : [350, 27000] });
 
 export const inselProps = (st, P, R, add, at, clear, mark, free) => {
   const N = st.nick, n = st.n, I = N.J.isl || {}, setz = st.setz, dicht = HANDY ? 0.5 : 1;
@@ -82,8 +83,8 @@ export const inselProps = (st, P, R, add, at, clear, mark, free) => {
   }
   /* Schilder an einspurigen Brücken und unübersichtlichen Kuppen */
   const schild = (i, name, zeile) => { const d = -(st.hw[i] + 1.5), [x, z] = at(i, d); if (i < st.start + 25 || !clear(x, z, 0.7) || !free(x, z, 1)) return; st.schilder.push({ art: 'ort', name, zeile, kreis: '', gross: 1, x, z, y: st.height(x, z, -1), ry: st.h[i], i }); mark(x, z, 1.4); };
-  for (const [a] of st.geo.e.br || []) schild(a - 90, 'Einbreið brú', 'Single lane bridge');
-  let letzte = -900; for (const c of st.crests) if (c.c < -0.011 && c.s - letzte > 700 && c.s < st.finish - 60) { schild(c.s - 85, 'Blindhæð', 'Blind summit'); letzte = c.s; }
+  if (!N.sued) for (const [a] of st.geo.e.br || []) schild(a - 90, 'Einbreið brú', 'Single lane bridge');
+  let letzte = -900; for (const c of st.crests) if (!N.sued && c.c < -0.011 && c.s - letzte > 700 && c.s < st.finish - 60) { schild(c.s - 85, 'Blindhæð', 'Blind summit'); letzte = c.s; }
   /* Randsteine und Geröll am Schotterrand, Brocken in Lava und Moos */
   for (let i = 14; i < n - 8; i += 2) for (const sg of [1, -1]) {
     if (st.br?.[i]) continue;

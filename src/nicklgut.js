@@ -10,9 +10,11 @@ import { ostWaende } from './osten.js';
 import { fassadenLaden, fassadenFrei } from './fassaden.js';
 import { rodung } from './aljoscha.js';
 import { stadtturm } from './stadttor.js';
+import { ohneHaus, torStellen } from './wahrzeichen.js';
 
 const spiegeln = v => (v > 2592 ? 5184 - v : v < -2592 ? -5184 - v : v);
 import { INSELN, inselLesen, fernHoehe } from './island_strecken.js';
+import { GRENZE, ATLANTIK } from './neustrecken.js';
 import { imHaus, stuetzen } from './boden.js';
 import { lifte } from './berge.js';
 
@@ -38,7 +40,7 @@ const gebiet = (name, o = {}) => ({
   },
   frei() {
     this.t?.dispose();
-    if (this.ost) fassadenFrei();
+    if (this.ost || this.foto) fassadenFrei();
     this.J = this.fernH = this.extra = this.W2 = this.H = this.K = this.HK = this.baeume = this.haeuser = this.img = this.t = this.p = null;
     this.ziel = undefined;
     this.ok = 0;
@@ -133,8 +135,10 @@ const gebiet = (name, o = {}) => ({
       G.push(h);
     }
     if (this.name === 'vilshofen') stadtturm(G);
+    if (this.foto) ohneHaus(this.name, G);
     if (J.fern && this.pan) this.fernH = i16();
     if (J.fern && this.insel) await inselLesen(this, T.slice(p));
+    if (this.foto) await fassadenLaden(this.name);
     if (this.ost) {
       this.extra = T.slice(p);
       await fassadenLaden(this.name);
@@ -382,6 +386,8 @@ export const KARTEN = Object.fromEntries(
     kelheim: STADT,
     landshut: STADT,
     bogen: STADT,
+    ...GRENZE,
+    ...ATLANTIK,
     rusel: WINTER,
     arber: WINTER,
     dreisessel: WINTER,
@@ -618,6 +624,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
         for (let t = 0; t <= 1.001; t += Math.min(1, 3 / m)) mark(lerp(a[0], b[0], t), lerp(a[2], b[2], t), 1.6);
       }
   }
+  if (NICK.foto) torStellen(st, mark);
   stuetzen(st, clear, mark);
   if (NICK.pan) lifte(st, clear, mark);
   ostWaende(st);
@@ -726,7 +733,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
   // Leitpfosten an den Asphaltstrassen ausserorts
   for (let i = 60; i < n - 40; i += 1) {
     const kr = Math.abs(st.k[i]) > 0.012;
-    if (i % (st.schnee ? 25 : kr ? 20 : 50) || (!st.fest[i] && !NICK.insel)) continue;
+    if (i % (st.schnee ? 25 : kr ? 20 : 50) || (!st.fest[i] && !NICK.insel) || NICK.sued) continue;
     for (const s of [1, -1]) {
       const [x, z] = at(i, s * (st.hw[i] + 0.75)),
         [x2, z2] = at(i, s * (st.hw[i] + 9)),
@@ -755,7 +762,7 @@ export const nickBaeume = (st, P, R, clear, mark, free) => {
   st.fern = new Map();
   for (const b of NICK.baeume) {
     const d = st.distAt(b.x, b.z),
-      [tt, s] = nickArt(b, st.schnee, NICK), ty = NICK.insel && !b.nadel && tt !== 'busch' ? 'birke' : tt;
+      [tt, s] = nickArt(b, st.schnee, NICK), ty = NICK.insel && !NICK.sued && !b.nadel && tt !== 'busch' ? 'birke' : tt;
     if (NICK.blick && NICK.sperrt(st, b.x, b.z, 15 * s)) continue;
     if (NICK.klasse(b.x, b.z) === 9 || imHaus(st, b.x, b.z, b.r < 1.4 ? 0.5 : 0.9)) continue;
     if (d < 62) {

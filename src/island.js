@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { rng, fbm, vnoise, clamp, lerp, sat, smooth, HANDY } from './util.js';
 import * as T from './tex.js';
+import { SUEDPFLANZE, suedGruppe } from './suedatlantik.js';
 import { mat, U, GL_FOG, GL_LIGHT } from './world.js';
 
 /* ---------- Texturen ---------- */
@@ -42,6 +43,13 @@ export const inselTexturen = (w, cache) => {
   });
   w.plants = {}; for (const k of ['fichte', 'birke', 'busch']) w.plants[k] = [0, 1].map(v => get('p' + k + v, () => T.toTex(T.plantCanvas(k, 31 + v * 17), { pre: 1, clampS: 1, clampT: 1 })));
   w.plants.gras = [0, 1].map(v => get('iGras' + v, () => { const c = T.plantCanvas('gras', 31 + v * 17), g = c.getContext('2d'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = v ? 'rgba(84,78,44,0.45)' : 'rgba(58,72,38,0.45)'; g.fillRect(0, 0, c.width, c.height); return T.toTex(c, { pre: 1, clampS: 1, clampT: 1 }); }));
+  if (st.nick.sued) {
+    const N = st.nick, tex = (k, v) => get('p' + k + v, () => T.toTex(T.plantCanvas(k, 31 + v * 17), { pre: 1, clampS: 1, clampT: 1 }));
+    for (const k of Object.keys(SUEDPFLANZE)) w.plants[k] = [tex(k, 0), tex(k, 1)];
+    /* Sträucher, Farn und Gras dieser Insel */
+    w.plants.busch = N.strauch.map((k, v) => tex(k, v)); w.plants.farn = [tex('farn', 0), tex('farn', 1)]; w.plants.gras = [tex(N.gras, 0), tex(N.gras, 1)];
+    w.plants.gruppe = [0, 1].map(v => get('gr' + st.def.karte + v, () => T.toTex(suedGruppe(N.arten, N.wuchs, (k, i) => T.plantCanvas(k, 31 + i * 17), 51 + v * 9), { pre: 1, clampS: 1, clampT: 1 })));
+  }
   w.lupT = get('iLup', () => T.toTex(lupine(9), { pre: 1, clampS: 1, clampT: 1 }));
   w.fanT = get('fan', () => T.toTex(T.fanCanvas(8), { pre: 1, clampS: 1, clampT: 1 })); w.puff = get('puff', () => T.puffTex());
 };
@@ -97,7 +105,7 @@ const fernsicht = w => {
 };
 
 /* ---------- Bauteile mit Eckfarben ---------- */
-class Bau {
+export class Bau {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
   tri(a, b, c, f, uf) { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], m = [e[1] * d[2] - e[2] * d[1], e[2] * d[0] - e[0] * d[2], e[0] * d[1] - e[1] * d[0]], l = Math.hypot(...m) || 1; for (const [i, q] of [a, b, c].entries()) { this.p.push(...q); this.n.push(m[0] / l, m[1] / l, m[2] / l); this.u.push(...(uf ? uf[i] : [(q[0] + q[2]) / 2.4, q[1] / 2.4])); this.c.push(...f); } }
   quad(a, b, c, d, f) { this.tri(a, b, c, f); this.tri(a, c, d, f); return this; }
@@ -108,7 +116,7 @@ class Bau {
 }
 let glattT, blechT; const glatt = () => glattT ??= (() => { const c = T.canvas(64, 64), g = c.getContext('2d'), R = rng(3); g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, 64, 64); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${R() * 0.07})`; g.fillRect(R() * 64, R() * 64, 2, 2); } return T.toTex(c); })();
 const blech = () => blechT ??= (() => { const c = T.canvas(128, 128), g = c.getContext('2d'); g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, 128, 128); for (let x = 0; x < 128; x += 8) { g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(x, 0, 3, 128); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x + 4, 0, 2, 128); } return T.toTex(c, { aniso: 8 }); })();
-const setze = (w, b, weit = 2600, tex = glatt()) => { if (!b.p.length) return null; const m = new THREE.Mesh(b.geo(), mat(['VFARBE'], { map: tex }, { side: THREE.DoubleSide })); w.addMesh(m); m.userData.weit = weit; return m; };
+export const setze = (w, b, weit = 2600, tex = glatt()) => { if (!b.p.length) return null; const m = new THREE.Mesh(b.geo(), mat(['VFARBE'], { map: tex }, { side: THREE.DoubleSide })); w.addMesh(m); m.userData.weit = weit; return m; };
 
 /* Dorfkirche: Schiff mit steilem Dach, Turm mit Spitzhelm, Rundbogenfenster */
 const KIRCHE = { 'Seyðisfjarðarkirkja': { wand: [0.42, 0.66, 0.84], dach: [0.50, 0.52, 0.54], putz: [0.96, 0.96, 0.94], helm: [0.44, 0.47, 0.50], h: 5.2 }, 'Víkurkirkja': { wand: [0.97, 0.97, 0.95], dach: [0.62, 0.15, 0.12], putz: [0.97, 0.97, 0.95], helm: [0.62, 0.15, 0.12], h: 4.8 }, 'Reyniskirkja': { wand: [0.95, 0.95, 0.92], dach: [0.55, 0.16, 0.13], putz: [0.9, 0.9, 0.88], helm: [0.55, 0.16, 0.13], h: 4.0 } };

@@ -8,6 +8,8 @@ import { roadTex } from './tex.js';
 import { nickArt, schneeArt } from './nicklgut.js';
 import { ostBau, plattenTex } from './osten.js';
 import { inselTexturen, inselBauen, inselBild, GL_INSEL } from './island.js';
+import { SUEDPFLANZE } from './suedatlantik.js';
+import { wahrBauen } from './wahrzeichen.js';
 import { hang, imHaus } from './boden.js';
 import { bergwelt, felsAn, netzGeo, netzMat } from './berge.js';
 
@@ -246,7 +248,7 @@ const neigen = (M, [gx, gz]) => { const e = M.elements; e[1] += gx * e[0] + gz *
 /* breite Baumreihe: Gefälle entlang der Fläche und so tief, dass kein Rand schwebt */
 const reihe = (st, M, w, flach) => { const e = M.elements, H = [], R = flach ? [[e[0], e[2]]] : [[e[0], e[2]], [e[8], e[10]]]; let sink = 0; for (const [cx, cz] of R) { const l = Math.hypot(cx, cz) || 1, ux = cx / l, uz = cz / l, r = w * l / 2, y = [-1, -0.5, 0, 0.5, 1].map(t => st.gridT(e[12] + ux * r * t, e[14] + uz * r * t)), g = (y[4] - y[0]) / (2 * r); H.push(g * l); y.forEach((v, i) => { sink = Math.min(sink, v - (y[2] + g * r * (i / 2 - 1))); }); } e[1] += H[0]; if (!flach) e[9] += H[1]; e[13] += Math.max(-3.5, sink); };
 function fanGeo() { const w = 0.604, h = 2.208, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0.02, w, 0, 0.02, w, h, 0.02, -w, h, 0.02, w, 0, -0.02, -w, 0, -0.02, -w, h, -0.02, w, h, -0.02], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(8).fill([0, 1, 0]).flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0.502, 1, 0.502, 1, 1, 0, 1, 0, 0.002, 1, 0.002, 1, 0.498, 0, 0.498], 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); return g; }
-const PLANT = { fichte: [5.0, 10.5], fichteS: [5.0, 10.5], kiefer: [5.4, 11], birke: [5.8, 9.4], birkeS: [5.6, 9.2], eiche: [8.8, 9.6], linde: [8.6, 10.6],  olive: [6.6, 6.0], pinie: [8.6, 8.8], zypresse: [2.5, 9.2], busch: [2.4, 1.6], buschS: [2.2, 1.5], farn: [1.7, 0.95], gras: [1.25, 0.6], weideros: [1.0, 1.15], wollgras: [0.9, 0.6] };
+const PLANT = { fichte: [5.0, 10.5], fichteS: [5.0, 10.5], kiefer: [5.4, 11], birke: [5.8, 9.4], birkeS: [5.6, 9.2], eiche: [8.8, 9.6], linde: [8.6, 10.6],  olive: [6.6, 6.0], pinie: [8.6, 8.8], zypresse: [2.5, 9.2], busch: [2.4, 1.6], buschS: [2.2, 1.5], farn: [1.7, 0.95], gras: [1.25, 0.6], weideros: [1.0, 1.15], wollgras: [0.9, 0.6], ...SUEDPFLANZE };
 
 function houseGeo(th, v) {
   const g = new Geo(), w = 4.2, l = 5.6, h = th === 'sued' ? 4.4 : 2.9, r = th === 'sued' ? 1.2 : th === 'moor' ? 2.0 : 2.5, a = v ? 'wandB' : 'wandA', o = 0.45, y0 = -1.4;
@@ -308,7 +310,7 @@ export class World {
   constructor(st, texCache) {
     this.st = st; this.group = new THREE.Group(); this.meshes = []; this.inst = new Map(); this.debris = []; this.time = 0;
     this.licht();
-    this.initTex(texCache); this.weather = new Weather(st, st.wxKind || 'klar'); this.buildSky(); this.buildTerrain(); this.buildStrip(); this.buildProps(); this.buildWalls(); this.buildWires(); if (st.geo) nickHaeuser(this); if (st.nick?.ost) ostBau(this); if (st.nick?.pan) bergwelt(this); this.buildKontakt(); this.buildWater(); this.buildFx(); if (st.nick?.insel) inselBauen(this);
+    this.initTex(texCache); this.weather = new Weather(st, st.wxKind || 'klar'); this.buildSky(); this.buildTerrain(); this.buildStrip(); this.buildProps(); this.buildWalls(); this.buildWires(); if (st.geo) nickHaeuser(this); if (st.nick?.ost) ostBau(this); if (st.nick?.pan) bergwelt(this); if (st.nick?.foto) wahrBauen(this); this.buildKontakt(); this.buildWater(); this.buildFx(); if (st.nick?.insel) inselBauen(this);
   }
   licht() {
     const st = this.st, L = (this.L = LIGHT[st.def.tod]), sd = st.tod.sun, sl = Math.hypot(...sd);
@@ -454,7 +456,7 @@ export class World {
               ? this.st.nick.arten ? this.st.nick.arten(this.st.nick.klasse(x, z), vnoise(x / 60, z / 60, 91), R) : wx(this.st.nick.klasse(x, z) === 2 || (st.nick.pan && R() < 0.8) ? "fichte" : R() < 0.07 ? "birke" : R() < 0.15 ? "fichte" : R() < 0.15 ? "eiche" : "linde")
               : vnoise(x / 60, z / 60, 91) + R() * 0.3 > 0.62 ? k1 : k0, x, z, s * (st.nick?.wuchs || 1), v , ); }
     for (let b of st.fern?.get(ia + "," + ib) || []) {
-        let [ty, s] = nickArt(b, st.schnee, st.nick); if (st.nick.insel && !b.nadel && ty !== 'busch') ty = 'birke';
+        let [ty, s] = nickArt(b, st.schnee, st.nick); if (st.nick.insel && !st.nick.sued && !b.nadel && ty !== 'busch') ty = 'birke';
         put(ty, b.x, b.z, s, R());
       }
       for (let  i = 0; i < 46; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z))) put(th === 'schnee' ? 'buschS' : 'busch', x, z, R.range(0.6, 1.3), R()); } if (th !== 'schnee' && !st.nick?.kalk) for (let i = 0; i < 90; i++) { const x = x0 + R() * S, z = z0 + R() * S; if (out(x, z) && (!st.geo || st.forest(x, z) || this.st.nick.klasse(x, z) === 1)) put('gras', x, z, R.range(0.7, 1.4), R()); }
