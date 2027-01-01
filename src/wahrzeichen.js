@@ -2,12 +2,15 @@
    Durchfahrten: Uhrturm, Glockenturm, Kunsthaus, Murinsel, Burgtor, Paulustor, Stadttor, Länderbrücke, Jacob's Ladder, High Knoll Fort */
 import { Bau, setze } from './island.js';
 import { clamp, lerp } from './util.js';
+import { nordBauen, nordStellen, steintor } from './nordbau.js';
 
 /* Häuser aus den Gebäudedaten, an deren Stelle ein Wahrzeichen steht [x, z] */
 const ERSETZT = {
   graz: [[375.8, -760.3], [544.3, -338.7], [780, -607.3], [820.5, -336.7], [1062.2, -856.1], [1019, -649.4]],
   /* dazu Bauwerke des Katasters, die quer über der Straße stünden */
   laufen: [[-822, 1822.1], [-978.5, 1634.1], [-888.1, 1885.2], [-613.4, -888.7], [-580.7, -508.4]],
+  loitz: [[2220.8, -608.7]],
+  goermin: [[580.6, -2143.3]],
 };
 export const ohneHaus = (name, G) => {
   for (const [x, z] of ERSETZT[name] || []) {
@@ -29,6 +32,7 @@ const TORE = {
     { c: [544.7, -338.9], u: [-0.556, 0.831], T: 25.2, B: 33, H: 10.4, F: 17, art: 'paulus' },
   ],
   laufen: [{ c: [-821.98, 1822.1], u: [0.896, 0.444], T: 8.2, B: 8.4, H: 13.9, F: 17.6, art: 'stadt' }],
+  loitz: [{ c: [2220.8, -608.7], u: [0.87, -0.49], T: 6.9, B: 6.95, H: 7.4, F: 11.4, art: 'steintor' }],
 };
 const lage = t => {
   const [ux, uz] = t.u,
@@ -43,6 +47,7 @@ const lage = t => {
 /* Durchfahrt nach der Fahrbahn ausrichten, Wände als Hindernis */
 export const torStellen = (st, mark) => {
   st.tore = [];
+  if (st.nick.norden) nordStellen(st, mark);
   for (const q of TORE[st.nick.name] || []) {
     const t = lage({ ...q });
     let o0 = 1e9,
@@ -620,6 +625,7 @@ const BAUTEN = { graz: [uhrturm, glockenturm, kunsthaus, murinsel], plabutsch: [
 export const wahrBauen = w => {
   const st = w.st;
   for (const f of BAUTEN[st.nick.name] || []) f(w);
-  for (const t of st.tore || []) torbau(w, t);
+  for (const t of st.tore || []) t.art === 'steintor' ? steintor(w, t) : torbau(w, t);
+  if (st.nick.norden) nordBauen(w);
   if (st.def.geo === 'c1') laenderbruecke(w);
 };

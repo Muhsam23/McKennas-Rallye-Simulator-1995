@@ -5,6 +5,7 @@ import { rng, lerp, vnoise, clamp } from './util.js';
 import { mat, Geo } from './world.js';
 import { OSTCUT, ostTextur, ostWand, ostDach, ostDachfarbe, ostFarbe } from './osten.js';
 import { INSELFARBEN } from './island_strecken.js';
+import { nordTextur, NORDTUER, NORDWAND } from './nordwand.js';
 import { daecher, imHaus } from './boden.js';
 
 const nickTex = {};
@@ -13,7 +14,7 @@ const VILSHOFEN = new Set(['Aichberg', 'Edlpoint', 'Eglsöd', 'Einöd', 'Gießh�
 
 const nickBild = k => {
   if (nickTex[k]) return nickTex[k];
-  const ost = ostTextur(k);
+  const ost = ostTextur(k) || nordTextur(k);
   if (ost) return (nickTex[k] = ost);
   const S = 256,
     c = canvas(S, S),
@@ -503,7 +504,7 @@ export const nickHaeuser = w0 => {
     let tuer = null;
     if (st.distAt(h.x, h.z) < 170)
       for (const w of waende)
-        if (w.art === 'fenster' || w.art === 'laden')
+        if (w.art === 'fenster' || w.art === 'laden' || NORDTUER[w.art])
           for (let i = 0; i < w.nu; i++) {
             const d = w.lo + ((i + 0.5) * w.L) / w.nu,
               [x, z] = w.dort(d);
@@ -517,7 +518,7 @@ export const nickHaeuser = w0 => {
       const { f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, bod, decke, gf } = w,
         lang = q => q[0] * tx + q[2] * tz,
         // Fenster, vor denen Erde liegt, zumauern
-        sims = { fenster: 0.25, laden: 0.25, schloss: 0.21 }[art],
+        sims = { fenster: 0.25, laden: 0.25, schloss: 0.21, zfenster: 0.27, rfenster: 0.3, afenster: 0.2 }[art],
         S = [];
       if (sims && (tuer?.w === w || Math.max(bod(lo), bod((lo + hi) / 2), bod(hi)) > y0 + (sims * eh) / nv)) {
         for (let i = 0; i < nu; i++) {
@@ -542,7 +543,7 @@ export const nickHaeuser = w0 => {
             const ys = y0 + ((s.t ? 1 : s.k) * eh) / nv;
             for (const a of schnitt(t, q => lang(q) - lo - (s.a * L) / nu))
               for (const b of schnitt(a, q => lo + (s.b * L) / nu - lang(q))) {
-                if (s.t || s.k) for (const c of teile(b, ys, true)) dreieck(netz(s.t ? 'haustuer' : 'putz', h.x, h.z), ...c, N, s.t ? uf : ug, weiss);
+                if (s.t || s.k) for (const c of teile(b, ys, true)) dreieck(netz(s.t ? NORDTUER[art] || 'haustuer' : NORDWAND[art] || 'putz', h.x, h.z), ...c, N, s.t ? uf : ug, weiss);
                 for (const c of s.t || s.k ? teile(b, ys, false) : [b]) dreieck(netz(art, h.x, h.z), ...c, N, uf, weiss);
               }
           }

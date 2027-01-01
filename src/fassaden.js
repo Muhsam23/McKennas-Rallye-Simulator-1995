@@ -1,6 +1,7 @@
 /* Hauswände aus entzerrten Fotos der echten Orte, Quellen in quellen.json */
 import * as THREE from 'three';
 import { toTex } from './tex.js';
+import { nordWand } from './nordwand.js';
 import p9a from './fassaden/p9a.webp';
 import p9b from './fassaden/p9b.webp';
 import p9c from './fassaden/p9c.webp';
@@ -55,6 +56,11 @@ import la6 from './fassaden/la6.webp';
 import la5 from './fassaden/la5.webp';
 import la1 from './fassaden/la1.webp';
 import la20 from './fassaden/la20.webp';
+import nm11 from './fassaden/nm11.webp';
+import nm13 from './fassaden/nm13.webp';
+import nrato from './fassaden/nrato.webp';
+import nratw from './fassaden/nratw.webp';
+import nlrat from './fassaden/nlrat.webp';
 import jc from './fassaden/jc.webp';
 import jb from './fassaden/jb.webp';
 import jv from './fassaden/jv.webp';
@@ -130,6 +136,11 @@ Object.assign(F, {
   jh: [jh, 4.6, 1, [0.66, 1], 2.7, [0.46, 0.57, 0.73]],
   th: [th, 6.4, 1, [0.5, 1], 2.8, [0.33, 0.59, 0.83]],
   tm: [tm, 7.2, 1, [0.5, 1], 3.6, [0.64, 0.61, 0.48]],
+  nm11: [nm11, 14.2, 0, [1], 24, [0.5, 0.3, 0.24]],
+  nm13: [nm13, 12.7, 0, [1], 22, [0.5, 0.32, 0.26]],
+  nrato: [nrato, 18.1, 0, [1], 25, [0.72, 0.2, 0.17]],
+  nratw: [nratw, 18.2, 0, [1], 25, [0.72, 0.2, 0.17]],
+  nlrat: [nlrat, 20.3, 0, [1], 9.74, [0.9, 0.72, 0.6]],
 });
 
 /* Bilder je Karte, während des Ladens entpackt */
@@ -144,6 +155,8 @@ const KARTE = {
   jamestown: ['jc', 'jb', 'jv', 'jh', 'th'],
   sandybay: ['jv', 'jh', 'th'],
   tristan: ['tm'],
+  loitz: ['nlrat'],
+  greifswald: ['nm11', 'nm13', 'nrato', 'nratw'],
 };
 const BILD = {},
   TEX = {};
@@ -422,10 +435,17 @@ const jamestown = (h, L, eh, z) => {
 const helena = (h, L, eh, z) => (L > 3.4 && eh > 2 && z < 0.42 ? kachel(z < 0.16 ? 'th' : z < 0.3 ? 'jv' : 'jh', L, eh) : wandplan(h, L, eh, 2.8, z, 'fenster', 3.6));
 const siedlung = (h, L, eh, z) => (h.r > 11 && L > 4 ? kachel('tm', L, eh) : wandplan(h, L, eh, 2.8, z, 'fenster', 3.4));
 const ORT = { 36: jamestown, 37: helena, 38: siedlung, 39: (h, L, eh, z) => wandplan(h, L, eh, 2.9, z, 'fenster', 3.3) };
+/* Vorpommern: bekannte Häuser mit Fotowand, sonst gemalte Wände */
+const nordHaus = (h, L, eh, name, tx, tz) => {
+  const k = bekannt(h, name);
+  if (k && L > 5 && schauseite(h, tx, tz)) return Object.assign(legen(k, L, 1), { 1: Math.max(1, Math.round(L / F[k][1])), 2: 1, 4: 'putz', 5: [1, 1, 1], 6: F[k][5] });
+  return nordWand(h, L, eh);
+};
 const PLAN = { tschernobyl: prypjat, duga: radar, chalmerju };
 const GIEBEL = { 22: 'f_wziegel', 26: 'brett' };
 /* [Schlüssel, u, v, in Weltmaßen, Giebel] */
 export const fotoWand = (h, L, eh, name, tx, tz) => {
+  if (h.art > 39) return nordHaus(h, L, eh, name, tx, tz);
   if (h.art > 29) return (ORT[h.art] || altbau)(h, L, eh, zufall(h, 1), bekannt(h, name), tx, tz);
   const O = (PLAN[name] || murmansk)(h, L, eh, zufall(h, 1), bekannt(h, name), stirn(h, L, tx, tz));
   O[4] = name === 'chalmerju' ? 'f_halbraun' : GIEBEL[h.art] || 'f_mend';

@@ -89,6 +89,11 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Bodenbedeckung ESA WorldCover 10 m 2021](https://esa-worldcover.org) – ESA WorldCover project, Copernicus Sentinel Daten – CC BY 4.0
 - [Straßen, Gebäude, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
 
+## Loitz und Greifswald
+
+- [Luftbild DOP20, Geländemodell DGM1, Oberflächenmodell DOM1, Gebäude LoD2 (bearbeitet)](https://www.geodaten-mv.de) – © GeoBasis-DE/M-V – CC BY 4.0
+- [Straßen, Gebäude, Orte, Landnutzung, Windräder, Leitungen](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
 ## Fassaden Graz
 
 - [Graz Annenstrasse 7.L1270402 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Annenstrasse_7.L1270402.jpg) – E.mil.mil – CC BY-SA 3.0 AT
@@ -122,6 +127,21 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Blue house (41013051832) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Blue_house_%2841013051832%29.jpg) – Luke McKernan – CC BY-SA 2.0
 - [Blue home (41080047531) (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Blue_home_%2841080047531%29.jpg) – Luke McKernan – CC BY-SA 2.0
 - [Supermarket, Tristan da Cunha (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Supermarket,_Tristan_da_Cunha.jpg) – Brian Gratwicke – CC BY 2.0
+
+## Fassaden Loitz und Greifswald
+
+- [Greifswald kamienica Markt 11 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Greifswald_kamienica_Markt_11.jpg) – Andrzej Otrębski – CC BY-SA 4.0
+- [Greifswald kamienica Markt 13 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Greifswald_kamienica_Markt_13.jpg) – Andrzej Otrębski – CC BY-SA 4.0
+- [Greifswald - Town Hall (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Greifswald_-_Town_Hall.jpg) – Harald909 – CC BY-SA 3.0
+- [Greifswald, das Rathaus (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Greifswald,_das_Rathaus.jpg) – Dguendel – CC BY 3.0
+- [Loitz Rathaus (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Loitz_Rathaus.jpg) – erell – CC BY-SA 3.0
+
+## Bauwerke in Vorpommern, Vorlagen für die Modelle
+
+- [Loitz Steintor Westseite](https://commons.wikimedia.org/wiki/File:Loitz_Steintor_Westseite.jpg) – erell – CC BY-SA 3.0
+- [Kirche Görmin](https://commons.wikimedia.org/wiki/File:Kirche_G%C3%B6rmin.jpg) – Jojoo64 – CC BY-SA 4.0
+- [Kirche in Dersekow, Ansicht (2009-10-03)](https://commons.wikimedia.org/wiki/File:Kirche_in_Dersekow,_Ansicht_(2009-10-03).JPG) – Klugschnacker – CC BY-SA 3.0
+- [Peenebrücke Loitz 2021-09-10 01](https://commons.wikimedia.org/wiki/File:Peenebr%C3%BCcke_Loitz_2021-09-10_01.jpg) – Leonhard Lenz – CC0
 
 ## Subaru Impreza 555
 

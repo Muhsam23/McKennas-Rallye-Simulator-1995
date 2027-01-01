@@ -10,6 +10,7 @@ import { ostBau, plattenTex } from './osten.js';
 import { inselTexturen, inselBauen, inselBild, GL_INSEL } from './island.js';
 import { SUEDPFLANZE } from './suedatlantik.js';
 import { wahrBauen } from './wahrzeichen.js';
+import { windDrehen } from './nordbau.js';
 import { hang, imHaus } from './boden.js';
 import { bergwelt, felsAn, netzGeo, netzMat } from './berge.js';
 
@@ -134,7 +135,7 @@ uniform sampler2D road1,road2; varying vec3 vR; uniform sampler2D uSky;
 #endif
 void main(){
   #ifdef FERN
-  if(distance(vW.xz,cameraPosition.xz)<FERN) discard;
+  if(distance(vW.xz,cameraPosition.xz)<float(FERN)) discard;
   #endif
   vec4 t=texture2D(map,vUv);
   #ifdef CUT
@@ -340,7 +341,7 @@ export class World {
     this.puff = get('puff', () => T.puffTex());
   }
   buildSky() {
-    const st = this.st, th = st.nick?.insel ? 'insel' : st.theme, s = T.skyCanvas(th, st.def.tod, st.def.seed % 91 + 3, st.nick?.pan), t = T.toTex(s.c, { clampT: 1, nomip: 1 }); const s2 = T.skyCanvas(th, st.theme === 'schnee' && !st.tod.night ? 'dichtS' : this.L.sky, st.def.seed % 77 + 5, st.nick?.pan), t2 = T.toTex(s2.c, { clampT: 1, nomip: 1 }); this.sky1 = { t, s }; this.sky2 = { t: t2, s: s2 }; this.skyU = { over: { value: 0 }, flash: { value: 0 }, off: { value: 0 }, mist: { value: 0 } }; this.skyInfo = s; U.uSky.value = U.uSkyA.value = t; U.uSkyB.value = t2; U.uSkyK.value.z = 1; U.uFogC.value.set(...s.hor);
+    const st = this.st, th = st.nick?.insel ? 'insel' : st.nick?.norden ? 'flach' : st.theme, s = T.skyCanvas(th, st.def.tod, st.def.seed % 91 + 3, st.nick?.pan), t = T.toTex(s.c, { clampT: 1, nomip: 1 }); const s2 = T.skyCanvas(th, st.theme === 'schnee' && !st.tod.night ? 'dichtS' : this.L.sky, st.def.seed % 77 + 5, st.nick?.pan), t2 = T.toTex(s2.c, { clampT: 1, nomip: 1 }); this.sky1 = { t, s }; this.sky2 = { t: t2, s: s2 }; this.skyU = { over: { value: 0 }, flash: { value: 0 }, off: { value: 0 }, mist: { value: 0 } }; this.skyInfo = s; U.uSky.value = U.uSkyA.value = t; U.uSkyB.value = t2; U.uSkyK.value.z = 1; U.uFogC.value.set(...s.hor);
     const N = 32, E = [-0.5, -0.03, 0.0, 0.10, 0.2, 0.34, 0.5, 0.75, 1.05, 1.57], p = [], u = [], ix = [];
     E.forEach((e, j) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; p.push(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); u.push(i / N * 2, clamp(e / 1.1, 0.004, 0.996)); } }); for (let j = 0; j < E.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
@@ -584,7 +585,7 @@ export class World {
     if (t === 'bale') for (let i = 0; i < 24; i++) this.puffAt(x, y, z, v[0] * 0.3 + R() * 5 - 2.5, 1 + R() * 3, v[2] * 0.3 + R() * 5 - 2.5, { c: [0.85, 0.72, 0.38], a: 1, s: 0.05 + R() * 0.05, g: 5, t: 1.4 });
   }
   update(dt, cam, camVel) {
-    this.time += dt; U.uTime.value = this.time; this.farUpdate(cam.position.x, cam.position.z); if (this.fern) inselBild(this, dt, cam); this.sichtbar(cam);
+    this.time += dt; U.uTime.value = this.time; this.farUpdate(cam.position.x, cam.position.z); if (this.fern) inselBild(this, dt, cam); if (this.rotoren) windDrehen(this, dt); this.sichtbar(cam);
     const P = this.pt; let live = false; for (let i = 0; i < this.pN; i++) { if (P.life[i] <= 0) continue; live = true; P.life[i] -= dt; const k = i * 3, u = P.life[i] / P.max[i]; if (P.life[i] <= 0) { P.c[i * 4 + 3] = 0; continue; } P.v[k + 1] -= P.g[i] * dt; const dr = P.g[i] > 1 ? 0.4 : 1.6; P.v[k] *= 1 - dr * dt; P.v[k + 2] *= 1 - dr * dt; if (P.g[i] <= 1) P.v[k + 1] *= 1 - dr * dt; P.p[k] += P.v[k] * dt; P.p[k + 1] += P.v[k + 1] * dt; P.p[k + 2] += P.v[k + 2] * dt; P.s[i] += P.gr[i] * dt; P.c[i * 4 + 3] = P.a[i] * (u < 0.7 ? u / 0.7 : 1); }
     if (live || this._wl) for (const k of ['position', 'pc', 'ps']) this.pg.attributes[k].needsUpdate = true; this._wl = live;
     for (let i = this.debris.length - 1; i >= 0; i--) { const d = this.debris[i], m = d.m; if (d.rest > 0.6) continue; d.v[1] -= 9.81 * dt; m.position.x += d.v[0] * dt; m.position.y += d.v[1] * dt; m.position.z += d.v[2] * dt; m.rotation.x += d.w[0] * dt; m.rotation.y += d.w[1] * dt; m.rotation.z += d.w[2] * dt; const g = this.st.height(m.position.x, m.position.z, -1) + (d.h ?? 0.08); if (m.position.y < g) { m.position.y = g; d.v[1] = Math.abs(d.v[1]) * 0.32; d.v[0] *= 0.62; d.v[2] *= 0.62; for (let q = 0; q < 3; q++) d.w[q] *= 0.6; if (Math.hypot(...d.v) < 0.7) d.rest += 0.2; } }

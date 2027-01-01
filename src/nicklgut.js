@@ -15,6 +15,7 @@ import { ohneHaus, torStellen } from './wahrzeichen.js';
 const spiegeln = v => (v > 2592 ? 5184 - v : v < -2592 ? -5184 - v : v);
 import { INSELN, inselLesen, fernHoehe } from './island_strecken.js';
 import { GRENZE, ATLANTIK } from './neustrecken.js';
+import { VORPOMMERN } from './vorpommern.js';
 import { imHaus, stuetzen } from './boden.js';
 import { lifte } from './berge.js';
 
@@ -191,7 +192,8 @@ const gebiet = (name, o = {}) => ({
       x = spiegeln(x);
       z = spiegeln(z);
     }
-    return [(2600 - x) / 5200, (2600 + z) / 5200];
+    const h = this.halb || 2600;
+    return [(h - x) / (2 * h), (h + z) / (2 * h)];
   },
   hoehe(x, z) {
     if (this.ost && (x < -2466 || x > 2426 || z < -2476 || z > 2416)) return this.aussenOst(x, z);
@@ -238,6 +240,10 @@ const gebiet = (name, o = {}) => ({
         for (let b = Math.ceil((h.z - r - gz0) / c); b <= (h.z + r - gz0) / c; b++)
           for (let a = Math.ceil((h.x - r - gx0) / c); a <= (h.x + r - gx0) / c; a++) if (a >= 0 && b >= 0 && a < nx && b < nz && Math.hypot(gx0 + a * c - h.x, gz0 + b * c - h.z) < r) F[b * nx + a] = 1;
       }
+      // Straßenrand zwischen Pflasterflächen
+      if (this.norden)
+        for (let l = 0; l < 2; l++)
+          for (let k = nx; k < F.length - nx; k++) if (this.K[k] === 4 && !F[k] && (F[k - 1] === 1) + (F[k + 1] === 1) + (F[k - nx] === 1) + (F[k + nx] === 1) > 1) F[k] = 1;
     }
     const a = Math.round((x - gx0) / c),
       b = Math.round((z - gz0) / c);
@@ -388,6 +394,7 @@ export const KARTEN = Object.fromEntries(
     bogen: STADT,
     ...GRENZE,
     ...ATLANTIK,
+    ...VORPOMMERN,
     rusel: WINTER,
     arber: WINTER,
     dreisessel: WINTER,
@@ -747,7 +754,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
 const WEISS = { fichte: 'fichteS', kiefer: 'fichteS', busch: 'buschS' };
 export const schneeArt = t => WEISS[t] || 'birkeS';
 export const nickArt = (b, schnee, nick) => {
-  const [t, s] = nick?.arten && b.r >= 1.4 ? [nick.arten(b.nadel ? 2 : 3, vnoise(b.x / 60, b.z / 60, 91), () => vnoise(b.x * 3.1, b.z * 2.7, 5)), clamp((0.42 + b.r * 0.14) * (nick.wuchs || 1), 0.3, 1.35)] : sorte(b);
+  const [t, s] = nick?.arten && b.r >= 1.4 ? [nick.arten(b.nadel ? 2 : 3, vnoise(b.x / 60, b.z / 60, 91), () => vnoise(b.x * 3.1, b.z * 2.7, 5)), clamp((0.42 + b.r * 0.14) * (nick.wuchs || 1), 0.3, nick.hoch || 1.35)] : sorte(b);
   return [schnee ? schneeArt(t) : t, s];
 };
 const sorte = b =>
