@@ -164,6 +164,10 @@ void main(){
     float hc=smoothstep(60.0,220.0,vW.y), wa=(1.0-smoothstep(0.66,0.82,abs(normalize(cross(dFdx(vW),dFdy(vW))).y)))*hc, sr=smoothstep(0.24,0.36,ol)*(1.0-smoothstep(0.30,0.50,os))*hc; vec3 fe=vec3(1.03,1.0,0.955)*(0.13+0.62*ol);
     #endif
     float ok=smoothstep(0.26,0.42,ol)*(1.0-smoothstep(0.42,0.66,os));
+    #ifdef ALM
+    /* helle Wiesenstreifen nicht mintgrün, Waldboden moosig */
+    ok*=vMix.y; o*=mix(ol>0.22?(0.22+0.30*(ol-0.22))/ol:1.0,1.0,vMix.y)*mix(vec3(1.03,1.0,0.80),vec3(1.0),vMix.y);
+    #endif
     #ifdef OST
     ok*=vMix.y; o*=ol>0.24?(0.24+0.34*(ol-0.24))/ol:1.0;
     #endif
@@ -172,7 +176,12 @@ void main(){
     o=mix(o,fe*1.35,max(wa*0.9,sr));
     #endif
     float di=distance(vW,cameraPosition); float dg=dot(t.rgb,vec3(0.33,0.5,0.17))/0.40; float g2=dot(texture2D(map,vUv*0.19).rgb,vec3(0.33,0.5,0.17))/0.40;
-    float kk=mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75)*mix(g2,1.0,0.55); vec3 wb=texture2D(mapB,vUv*1.13).rgb; c=mix(o*kk,wb,vMix.x*(1.0-smoothstep(120.0,300.0,di))); }
+    float kk=mix(dg,1.0,smoothstep(25.0,140.0,di)*0.75)*mix(g2,1.0,0.55); vec3 wb=texture2D(mapB,vUv*1.13).rgb; 
+    #ifdef ALM
+    c=mix(o*kk,wb*vec3(0.80,0.98,0.72),vMix.x*0.72*(1.0-smoothstep(80.0,240.0,di))); }
+    #else
+    c=mix(o*kk,wb,vMix.x*(1.0-smoothstep(120.0,300.0,di))); }
+    #endif
   #elif defined(TERRAIN)
   c=mix(c,texture2D(mapB,vUv*1.13).rgb,vMix.x); c=mix(c,texture2D(mapC,vUv*0.7).rgb,vMix.y);
   #endif
@@ -218,7 +227,7 @@ void main(){
   gl_FragColor=vec4(fogIt(c,vW,cameraPosition),1.0);
 }`;
 /* Bodenart im Luftbild */
-export const boden = st => (st.nick.insel ? ['INSEL'] : st.schnee ? (st.nick.berg ? ['SCHNEE', 'FELS'] : ['SCHNEE']) : st.nick.kalk ? ['KALK'] : st.nick.kies ? ['SEE'] : []);
+export const boden = st => (st.nick.insel ? ['INSEL'] : st.schnee ? (st.nick.berg ? ['SCHNEE', 'FELS'] : ['SCHNEE']) : st.nick.kalk ? ['KALK'] : st.nick.kies ? ['SEE'] : st.nick.lungau ? ['ALM'] : []);
 export function mat(def, tex, o = {}) {
   const u = { ...U }; for (const k in tex) u[k] = { value: tex[k] };
   return new THREE.ShaderMaterial({ defines: Object.fromEntries(def.map(d => [d, 1])), uniforms: u, vertexShader: VS, fragmentShader: FS, side: o.side ?? THREE.FrontSide, polygonOffset: !!o.po, polygonOffsetFactor: o.po || 0, polygonOffsetUnits: o.po || 0 });
@@ -249,7 +258,7 @@ const neigen = (M, [gx, gz]) => { const e = M.elements; e[1] += gx * e[0] + gz *
 /* breite Baumreihe: Gefälle entlang der Fläche und so tief, dass kein Rand schwebt */
 const reihe = (st, M, w, flach) => { const e = M.elements, H = [], R = flach ? [[e[0], e[2]]] : [[e[0], e[2]], [e[8], e[10]]]; let sink = 0; for (const [cx, cz] of R) { const l = Math.hypot(cx, cz) || 1, ux = cx / l, uz = cz / l, r = w * l / 2, y = [-1, -0.5, 0, 0.5, 1].map(t => st.gridT(e[12] + ux * r * t, e[14] + uz * r * t)), g = (y[4] - y[0]) / (2 * r); H.push(g * l); y.forEach((v, i) => { sink = Math.min(sink, v - (y[2] + g * r * (i / 2 - 1))); }); } e[1] += H[0]; if (!flach) e[9] += H[1]; e[13] += Math.max(-3.5, sink); };
 function fanGeo() { const w = 0.604, h = 2.208, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0.02, w, 0, 0.02, w, h, 0.02, -w, h, 0.02, w, 0, -0.02, -w, 0, -0.02, -w, h, -0.02, w, h, -0.02], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(8).fill([0, 1, 0]).flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0.502, 1, 0.502, 1, 1, 0, 1, 0, 0.002, 1, 0.002, 1, 0.498, 0, 0.498], 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); return g; }
-const PLANT = { fichte: [5.0, 10.5], fichteS: [5.0, 10.5], kiefer: [5.4, 11], birke: [5.8, 9.4], birkeS: [5.6, 9.2], eiche: [8.8, 9.6], linde: [8.6, 10.6],  olive: [6.6, 6.0], pinie: [8.6, 8.8], zypresse: [2.5, 9.2], busch: [2.4, 1.6], buschS: [2.2, 1.5], farn: [1.7, 0.95], gras: [1.25, 0.6], weideros: [1.0, 1.15], wollgras: [0.9, 0.6], ...SUEDPFLANZE };
+const PLANT = { fichte: [5.0, 10.5], laerche: [5.2, 11], fichteS: [5.0, 10.5], kiefer: [5.4, 11], birke: [5.8, 9.4], birkeS: [5.6, 9.2], eiche: [8.8, 9.6], linde: [8.6, 10.6],  olive: [6.6, 6.0], pinie: [8.6, 8.8], zypresse: [2.5, 9.2], busch: [2.4, 1.6], buschS: [2.2, 1.5], farn: [1.7, 0.95], gras: [1.25, 0.6], weideros: [1.0, 1.15], wollgras: [0.9, 0.6], ...SUEDPFLANZE };
 
 function houseGeo(th, v) {
   const g = new Geo(), w = 4.2, l = 5.6, h = th === 'sued' ? 4.4 : 2.9, r = th === 'sued' ? 1.2 : th === 'moor' ? 2.0 : 2.5, a = v ? 'wandB' : 'wandA', o = 0.45, y0 = -1.4;
@@ -336,8 +345,8 @@ export class World {
     if (this.st.geo) this.ortho = () => ({ ortho: this.st.nick.tex(), wmap: get('wasser', () => T.waterTex()), road3: this.st.nick.platten ? get('splatten', plattenTex) : get('spflaster', () => roadTex('pflaster', 23)) });
     this.atlas = get('a' + th, () => T.toTex(T.atlasCanvas(th), { aniso: 8 }));
     const kinds = { wald: ['fichte', 'kiefer', 'birke', 'busch', 'farn', 'gras'], sued: ['zypresse', 'olive', 'pinie', 'busch', 'farn', 'gras'], moor: ['kiefer', 'eiche', 'birke', 'busch', 'farn', 'gras'], bayern: ["fichte", "kiefer", "linde", "eiche", "birke", "busch", "farn", "gras"], zone: ["kiefer", "birke", "linde", "eiche", "fichte", "busch", "farn", "gras"], tundra: ["birke", "fichte", "kiefer", "busch", "farn", "gras", "weideros", "wollgras"],  schnee: ['fichteS', 'birkeS', 'buschS'] }[th];
-    this.plants = {}; for (const k of kinds) this.plants[k] = [0, 1].map(v => get('p' + k + v, () => T.toTex(T.plantCanvas(k, 31 + v * 17), { pre: 1, clampS: 1, clampT: 1 })));
-    this.plants.gruppe = [0, 1].map(v => get('gr' + th + v, () => T.toTex(T.groupCanvas(th, 51 + v * 9), { pre: 1, clampS: 1, clampT: 1 }))); this.fanT = get('fan', () => T.toTex(T.fanCanvas(8), { pre: 1, clampS: 1, clampT: 1 }));
+    if (this.st.nick?.lungau && !this.st.schnee) kinds.push('laerche'); this.plants = {}; for (const k of kinds) this.plants[k] = [0, 1].map(v => get('p' + k + v, () => T.toTex(T.plantCanvas(k, 31 + v * 17), { pre: 1, clampS: 1, clampT: 1 })));
+    this.plants.gruppe = [0, 1].map(v => get('gr' + (this.st.nick?.lungau && !this.st.schnee ? 'alpen' : th) + v, () => T.toTex(T.groupCanvas(this.st.nick?.lungau && !this.st.schnee ? 'alpen' : th, 51 + v * 9), { pre: 1, clampS: 1, clampT: 1 }))); this.fanT = get('fan', () => T.toTex(T.fanCanvas(8), { pre: 1, clampS: 1, clampT: 1 }));
     this.puff = get('puff', () => T.puffTex());
   }
   buildSky() {

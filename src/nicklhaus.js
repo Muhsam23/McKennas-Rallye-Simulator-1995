@@ -5,7 +5,11 @@ import { rng, lerp, vnoise, clamp } from './util.js';
 import { mat, Geo } from './world.js';
 import { OSTCUT, ostTextur, ostWand, ostDach, ostDachfarbe, ostFarbe } from './osten.js';
 import { INSELFARBEN } from './island_strecken.js';
-import { nordTextur, NORDTUER, NORDWAND } from './nordwand.js';
+import { nordTextur, NORDTUER as NTUER, NORDWAND as NWAND } from './nordwand.js';
+import { lungauTextur, lungauBalkone, LTUER, LWAND, LSIMS } from './lungauwand.js';
+
+const NORDTUER = { ...NTUER, ...LTUER },
+  NORDWAND = { ...NWAND, ...LWAND };
 import { daecher, imHaus } from './boden.js';
 
 const nickTex = {};
@@ -14,7 +18,7 @@ const VILSHOFEN = new Set(['Aichberg', 'Edlpoint', 'Eglsöd', 'Einöd', 'Gießh�
 
 const nickBild = k => {
   if (nickTex[k]) return nickTex[k];
-  const ost = ostTextur(k) || nordTextur(k);
+  const ost = ostTextur(k) || nordTextur(k) || lungauTextur(k);
   if (ost) return (nickTex[k] = ost);
   const S = 256,
     c = canvas(S, S),
@@ -257,12 +261,12 @@ const nickSchild = o => {
     g.textBaseline = 'middle';
     g.fillText('H', 128, 90);
   } else {
-    const [a, b] = o.gross === 2 ? ['#f1f1ec', '#15130f'] : o.gross ? ['#f6c814', '#15130f'] : ['#16603a', '#f6d32a'];
+    const [a, b] = o.gross === 3 ? ['#f4f4f0', '#1c4f9c'] : o.gross === 2 ? ['#f1f1ec', '#15130f'] : o.gross ? ['#f6c814', '#15130f'] : ['#16603a', '#f6d32a'];
     g.fillStyle = b;
     g.fillRect(0, 0, 256, 170);
     g.fillStyle = a;
     g.fillRect(5, 5, 246, 160);
-    g.fillStyle = b;
+    g.fillStyle = o.gross === 3 ? '#14120f' : b;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     let s = 50;
@@ -271,6 +275,7 @@ const nickSchild = o => {
     g.font = 'bold 21px Arial';
     g.fillText(o.zeile || (VILSHOFEN.has(o.name) ? 'Stadt Vilshofen' : 'Markt Ortenburg'), 128, o.kreis === '' ? 122 : 112);
     g.fillText(o.kreis ?? 'Lkr. Passau', 128, 140);
+    if (o.gross === 3) (g.strokeStyle = '#1c4f9c'), (g.lineWidth = 12), g.strokeRect(6, 6, 244, 158);
   }
   return (nickTex[k] = toTex(c, { clampS: 1, clampT: 1, aniso: 8 }));
 };
@@ -414,12 +419,29 @@ export const nickHaeuser = w0 => {
         const hl = Math.hypot(N[0], N[2]),
           tx = hl > 0.02 ? N[2] / hl : 1,
           tz = hl > 0.02 ? -N[0] / hl : 0,
-          e = netz(h.art > 19 && h.art < 30 ? (hl > 0.05 ? ostDach(h) : 'teer') : hl < 0.05 && NICK.foto ? 'teer' : st.schnee ? 'putz' : NICK.insel || l0 > 0.52 || (frei && h.r < 9) ? 'blech' : 'dach', h.x, h.z);
+          e = netz(h.art > 19 && h.art < 30 ? (hl > 0.05 ? ostDach(h) : 'teer') : hl < 0.05 && NICK.foto ? 'teer' : st.schnee ? 'putz' : NICK.insel || l0 > (NICK.lungau ? 0.62 : 0.52) || (frei && h.r < 9) ? 'blech' : NICK.lungau && (h.art > 54 || (h.art === 51 && zf < 0.6)) ? 'lschindel' : 'dach', h.x, h.z);
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
           dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], h.art > 19 && h.art < 30 ? ostDachfarbe(h, hl > 0.05) : hl < 0.05 && NICK.foto ? [1, 1, 1] : dc);
           // Unterseite offener Dächer: Schalung im Schatten
+          if (NICK.lungau && !frei && hl > 0.05) dreieck(netz('lbrett', h.x, h.z), ...T.map(q => [q[0], q[1] - 0.15, q[2]]), [0, -1, 0], q => [q[0] / 2.4, q[2] / 2.4], [0.72, 0.68, 0.64]);
           if (frei) dreieck(netz('brett', h.x, h.z), ...T.map(q => [q[0], q[1] - 0.14, q[2]]), [0, -1, 0], q => [q[0] / 2.4, q[2] / 2.4], [0.62, 0.55, 0.48]);
+        }
+        // Ortgang und Traufe: Brett an jeder Dachkante, die keine zweite Dachfläche hat
+        if (NICK.lungau && !frei && hl > 0.05 && st.distAt(h.x, h.z) < 700) {
+          const e2 = netz('lbrett', h.x, h.z);
+          for (let i = 0; i < P.length; i++) {
+            const a = P[i],
+              b = P[(i + 1) % P.length],
+              m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+              l = Math.hypot(b[0] - a[0], b[2] - a[2]);
+            if (l < 0.3 || h.f.some(o => o !== f && o.dach && o.P.some((p, j) => { const q = o.P[(j + 1) % o.P.length], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], t = clamp(((m[0] - p[0]) * dx + (m[1] - p[1]) * dy + (m[2] - p[2]) * dz) / (dx * dx + dy * dy + dz * dz || 1), 0, 1); return Math.hypot(p[0] + dx * t - m[0], p[1] + dy * t - m[1], p[2] + dz * t - m[2]) < 0.15; }))) continue;
+            const n = [(b[2] - a[2]) / l, 0, (a[0] - b[0]) / l],
+              t = v => [v[0], v[1] - 0.24, v[2]],
+              uf = v => [v[1] / 2.4, (v[0] + v[2]) / 2.4];
+            dreieck(e2, t(a), t(b), b, n, uf, [0.95, 0.9, 0.85]);
+            dreieck(e2, t(a), b, a, n, uf, [0.95, 0.9, 0.85]);
+          }
         }
       } else {
         let hl = Math.hypot(N[0], N[2]) || 1,
@@ -500,6 +522,7 @@ export const nickHaeuser = w0 => {
         waende.push({ gf: O?.[6], f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss: decke ? weiss.map(v => v * 0.62) : weiss, dort, bod, decke });
       }
     }
+    if (NICK.lungau && !st.schnee) lungauBalkone(st, h, waende, k => netz(k, h.x, h.z), dreieck);
     // Haustür: Achse zur Straße hin, deren Schwelle auf dem Boden liegt
     let tuer = null;
     if (st.distAt(h.x, h.z) < 170)
@@ -518,7 +541,7 @@ export const nickHaeuser = w0 => {
       const { f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss, bod, decke, gf } = w,
         lang = q => q[0] * tx + q[2] * tz,
         // Fenster, vor denen Erde liegt, zumauern
-        sims = { fenster: 0.25, laden: 0.25, schloss: 0.21, zfenster: 0.27, rfenster: 0.3, afenster: 0.2 }[art],
+        sims = { fenster: 0.25, laden: 0.25, schloss: 0.21, zfenster: 0.27, rfenster: 0.3, afenster: 0.2, ...LSIMS }[art],
         S = [];
       if (sims && (tuer?.w === w || Math.max(bod(lo), bod((lo + hi) / 2), bod(hi)) > y0 + (sims * eh) / nv)) {
         for (let i = 0; i < nu; i++) {

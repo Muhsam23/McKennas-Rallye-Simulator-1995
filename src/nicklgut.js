@@ -16,18 +16,24 @@ const spiegeln = v => (v > 2592 ? 5184 - v : v < -2592 ? -5184 - v : v);
 import { INSELN, inselLesen, fernHoehe } from './island_strecken.js';
 import { GRENZE, ATLANTIK } from './neustrecken.js';
 import { VORPOMMERN } from './vorpommern.js';
+import { LUNGAU, lungauFern } from './lungau.js';
 import { imHaus, stuetzen } from './boden.js';
 import { lifte } from './berge.js';
 
-/* Datenblock hinter dem Programm, kann beim Start noch unterwegs sein */
+/* Kartendaten liegen neben dem Spiel im Ordner karten, als Skript geladen laufen sie auch ohne Server */
 const block = async id => {
-  for (;;) {
-    const da = document.readyState !== 'loading',
-      e = document.getElementById(id);
-    if (e && (da || e.nextElementSibling)) return e.textContent;
-    if (da) throw new Error(id);
-    await new Promise(r => setTimeout(r, 60));
-  }
+  const D = (window.KARTENDATEN ??= {});
+  for (let v = 0; D[id] === undefined; v++)
+    await new Promise((ok, fehler) => {
+      const s = document.createElement('script');
+      s.src = `karten/${id}.js?v=${window.VERSION || ''}${v ? '.' + v : ''}`;
+      s.onload = () => { s.remove(); ok(); };
+      s.onerror = () => { s.remove(); v < 2 ? setTimeout(ok, 700) : fehler(new Error(id)); };
+      document.head.append(s);
+    });
+  const t = D[id];
+  delete D[id];
+  return t;
 };
 const gebiet = (name, o = {}) => ({
   name,
@@ -48,7 +54,7 @@ const gebiet = (name, o = {}) => ({
     this.fernT?.dispose(); this.F0 = this.F1 = this.F2 = this.fernT = this.fernBild = null;
   },
   async lesen() {
-    const s = atob(await block(`k-${this.bin || name}-bin`)),
+    const s = atob(await block(`${this.bin || name}-bin`)),
       b = new Uint8Array(s.length);
     for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);
     let buf = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(),
@@ -144,8 +150,9 @@ const gebiet = (name, o = {}) => ({
       this.extra = T.slice(p);
       await fassadenLaden(this.name);
     }
+    if (this.lungau) this.fernbild = await lungauFern(block);
     const im = new Image();
-    im.src = 'data:image/webp;base64,' + (await block(`k-${name}-webp`));
+    im.src = 'data:image/webp;base64,' + (await block(`${name}-webp`));
     await im.decode();
     this.img = im;
     this.ok = 1;
@@ -165,6 +172,16 @@ const gebiet = (name, o = {}) => ({
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.needsUpdate = true;
     return t;
+  },
+  /* Luftbild der Berge ringsum */
+  fernTextur() {
+    if (!this.fernT) {
+      this.fernT = new THREE.Texture(this.fernbild);
+      this.fernT.colorSpace = this.tex().colorSpace;
+      this.fernT.anisotropy = 4;
+      this.fernT.needsUpdate = true;
+    }
+    return this.fernT;
   },
   /* Fernsicht: Höhen in Dezimetern und Farben, 80 m Raster */
   weit() {
@@ -241,7 +258,7 @@ const gebiet = (name, o = {}) => ({
           for (let a = Math.ceil((h.x - r - gx0) / c); a <= (h.x + r - gx0) / c; a++) if (a >= 0 && b >= 0 && a < nx && b < nz && Math.hypot(gx0 + a * c - h.x, gz0 + b * c - h.z) < r) F[b * nx + a] = 1;
       }
       // Straßenrand zwischen Pflasterflächen
-      if (this.norden)
+      if (this.norden || this.lungau)
         for (let l = 0; l < 2; l++)
           for (let k = nx; k < F.length - nx; k++) if (this.K[k] === 4 && !F[k] && (F[k - 1] === 1) + (F[k + 1] === 1) + (F[k - nx] === 1) + (F[k + nx] === 1) > 1) F[k] = 1;
     }
@@ -395,6 +412,7 @@ export const KARTEN = Object.fromEntries(
     ...GRENZE,
     ...ATLANTIK,
     ...VORPOMMERN,
+    ...LUNGAU,
     rusel: WINTER,
     arber: WINTER,
     dreisessel: WINTER,

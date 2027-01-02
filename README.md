@@ -1,6 +1,6 @@
 # McKenna's Rallye Simulator 1995
 
-Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen und zehn Alltagsautos nach echten Vorbildern, 65 Etappen in fünfzehn Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
+Rallyespiel für den Browser im Stil der neunziger Jahre. Dreizehn Rallyewagen und zehn Alltagsautos nach echten Vorbildern, 71 Etappen in sechzehn Rallyes, Rennen gegen KI Gegner, geteilter Bildschirm für zwei Spieler, Meisterschaft mit Service, Schadensmodell und wechselndes Wetter.
 
 Die Fahrwerte der Retro Klasse orientieren sich an technischen Daten historischer Rallyeautos von 1964 bis 1985. Form und Lackierung der Autos stammen aus freien Fotos der Originale, vom Mini Cooper S bis zum Subaru Impreza 555.
 
@@ -10,7 +10,7 @@ Die Etappen folgen echten Straßen und Feldwegen in Niederbayern, mit Gelände, 
 
 Weiter weg liegen Murmansk und die Halbinsel Kola, die Sperrzone von Tschernobyl und Island, ebenfalls nach echten Straßen, Höhenmodellen und Luft- oder Satellitenbildern. Die Hauswände in Murmansk, Chalmer Ju, Prypjat und an der Duga stammen aus Fotos der Orte, über Murmansk steht das Denkmal Aljoscha.
 
-An der Salzach geht es über die Länderbrücke durch die Laufener Altstadt und hinaus nach Lepperding. In Graz führen die Etappen durch die Innenstadt, auf den Schlossberg und auf den Plabutsch, vorbei an Uhrturm, Kunsthaus, Burgtor und Paulustor. In Vorpommern führt eine Rallye die ganze Straße von Loitz nach Greifswald ab, 29 km in fünf Etappen: über die Peenebrücke und durch das Steintor, an Vierow, Görmin und Dersekow vorbei bis auf den Greifswalder Markt und an den Museumshafen. Im Südatlantik liegen St. Helena mit Jamestown und Jacob's Ladder, Ascension und Tristan da Cunha.
+An der Salzach geht es über die Länderbrücke durch die Laufener Altstadt und hinaus nach Lepperding. In Graz führen die Etappen durch die Innenstadt, auf den Schlossberg und auf den Plabutsch, vorbei an Uhrturm, Kunsthaus, Burgtor und Paulustor. In Vorpommern führt eine Rallye die ganze Straße von Loitz nach Greifswald ab, 29 km in fünf Etappen: über die Peenebrücke und durch das Steintor, an Vierow, Görmin und Dersekow vorbei bis auf den Greifswalder Markt und an den Museumshafen. Im Lungau führen sechs Etappen durch Tamsweg mit Marktplatz und hinauf nach St. Leonhard, zum Prebersee, durch Ramingstein unter der Burg Finstergrün, durch Mauterndorf bis Moosham, vom Katschberg hinunter nach St. Michael und über den Radstädter Tauern mit seinen Lawinengalerien. Im Südatlantik liegen St. Helena mit Jamestown und Jacob's Ladder, Ascension und Tristan da Cunha.
 
 | Rallye | Etappen |
 |---|---|
@@ -29,8 +29,9 @@ An der Salzach geht es über die Länderbrücke durch die Laufener Altstadt und 
 | Graz | Hauptplatz, Schlossberg, Leechwald, Plabutsch |
 | St. Helena, Ascension, Tristan da Cunha | Jamestown, Ladder Hill, Sandy Bay, Green Mountain, Donkey Plain, Tristan da Cunha |
 | Loitz Greifswald | Loitz, Vierow, Görmin, Dersekow, Greifswald |
+| Lungau | Tamsweg, Prebersee, Ramingstein, Mauterndorf, Katschberg, Tauernpass |
 
-Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` und den Ordner `musik/` herunterladen und die HTML Datei im Browser öffnen.
+Spielen: https://muhsam23.github.io/McKennas-Rallye-Simulator-1995/ oder `index.html` mit den Ordnern `karten/` und `musik/` herunterladen und die HTML Datei im Browser öffnen. Die Strecken liegen im Ordner `karten/`, ohne ihn startet keine Etappe nach echten Straßen.
 
 Im Titelmenü schaltet ein Knopf das Vollbild ein und aus.
 

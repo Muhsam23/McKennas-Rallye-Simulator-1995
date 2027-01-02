@@ -114,6 +114,7 @@ export function plantCanvas(kind, seed) {
   const birk = r => r() < 0.7 ? '#dcd8cc' : '#b8b2a4', brown = r => r() < 0.5 ? '#54432f' : '#675138', grey = r => r() < 0.5 ? '#6f675a' : '#857b6b';
   switch (kind) {
     case 'fichte': return conifer(R, [0x2f4a2c, 0x3b5a33, 0x466639, 0x28412a]);
+    case 'laerche': return conifer(R, [0x59763a, 0x668343, 0x4c6833, 0x72904a]);
     case 'fichteS': return conifer(R, [0x33483a, 0x3d5443, 0x2b3f35], true);
     case 'kiefer': { const c = canvas(128, 256), g = c.getContext('2d'); const gr = g.createLinearGradient(0, 40, 0, 256); gr.addColorStop(0, '#b06b3c'); gr.addColorStop(0.5, '#8c5b3d'); gr.addColorStop(1, '#574536'); g.strokeStyle = gr; g.lineWidth = 7; g.beginPath(); g.moveTo(64, 256); g.quadraticCurveTo(60 + R.range(-8, 8), 140, 64, 36); g.stroke(); g.lineWidth = 2.6; for (let i = 0; i < 9; i++) { const y = 42 + i * 9, s = i % 2 ? 1 : -1; g.strokeStyle = '#94603c'; g.beginPath(); g.moveTo(63, y + 10); g.lineTo(63 + s * R.range(18, 38), y - 3); g.stroke(); } const p = [0x3f6340, 0x4c7347, 0x345538, 0x5d8052]; for (const b of [[64, 24, 24], [40, 42, 21], [90, 40, 22], [28, 66, 17], [98, 70, 19], [62, 56, 24], [44, 88, 15], [84, 98, 13]]) leafBlob(g, R, b[0] + R.range(-4, 4), b[1], b[2], p, 1.2); return c; }
     case 'birke': return broad(R, { bark: birk, tw: 6, trunk: 0.26, depth: 4, leaves: 1, r: 15, pal: [0x688a48, 0x7a9c55, 0x567840, 0x8ea766], mark: 1, dens: 0.62, fill: [[0, 0.30, 0.20], [-0.12, 0.46, 0.17], [0.14, 0.5, 0.17]] });
@@ -157,7 +158,7 @@ export function plantCanvas(kind, seed) {
 }
 export function groupCanvas(theme, seed) {
   const R = rng(seed), W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d');
-  const k = { wald: ['fichte', 'kiefer', 'birke', 'fichte', 'fichte'], sued: ['olive', 'pinie', 'zypresse', 'olive'], moor: ['eiche', 'kiefer', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'linde', 'fichte', 'linde', 'linde', 'eiche'], zone: ['kiefer', 'birke', 'kiefer', 'linde', 'birke', 'kiefer'], tundra: ['birke', 'birke', 'fichte', 'birke'] }[theme];
+  const k = { wald: ['fichte', 'kiefer', 'birke', 'fichte', 'fichte'], sued: ['olive', 'pinie', 'zypresse', 'olive'], moor: ['eiche', 'kiefer', 'birke', 'eiche'], schnee: ['fichteS', 'fichteS', 'birkeS', 'fichteS'], bayern: ['fichte', 'linde', 'fichte', 'linde', 'linde', 'eiche'], zone: ['kiefer', 'birke', 'kiefer', 'linde', 'birke', 'kiefer'], alpen: ['fichte', 'fichte', 'laerche', 'fichte', 'fichte', 'laerche', 'fichte'], tundra: ['birke', 'birke', 'fichte', 'birke'] }[theme];
   const im = {}; for (const q of new Set(k)) im[q] = [plantCanvas(q, seed + 3), plantCanvas(q, seed + 8)];
   for (let row = 0; row < 3; row++) { const n = 9 - row; for (let i = 0; i < n; i++) { const s = R.pick(im[R.pick(k)]), h = R.range(150, 225) * (0.86 + row * 0.07), w = s.width / s.height * h; g.globalAlpha = 1; g.drawImage(s, (i + 0.5) / n * (W - 70) + 35 - w / 2 + R.range(-14, 14), H - h, w, h); } g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(20,28,24,${0.26 - row * 0.11})`; if (row < 2) g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
   return c;

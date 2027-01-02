@@ -469,7 +469,7 @@ export class Stage {
       if (i % 6 === 0) { const d = this.hw[i] + 36 + R() * 62, [x, z] = at(i, sg * d), F = forest(x, z); if (R() < F * 0.95 && this.distAt(x, z) > 26 && !this.nick?.lichtung?.(this, x, z, 13)) add('gruppe', i, sg * d, { m: 20, occ: 4, scale: R.range(0.85, 1.2), v: R(), ry: Math.PI / 2 * -sg + R.range(-0.5, 0.5) }); }
     }
     /* Kollisionsraster */
-    const CR = this.CR = { fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, linde: 0.3,  fichteS: 0.24, birkeS: 0.18, mast: 0.17, ...SUEDSTAMM };
+    const CR = this.CR = { laerche: 0.24, fichte: 0.24, kiefer: 0.24, birke: 0.18, zypresse: 0.24, olive: 0.30, pinie: 0.26, eiche: 0.36, linde: 0.3,  fichteS: 0.24, birkeS: 0.18, mast: 0.17, ...SUEDSTAMM };
     this.col = new Map(); this.CS = 12;
     const put = (x, z, o) => { const k = Math.floor(x / 12) * 100003 + Math.floor(z / 12); let l = this.col.get(k); if (!l) this.col.set(k, l = []); if (!l.includes(o)) l.push(o); };
     for (const o of this.waende || []) {
@@ -497,9 +497,11 @@ export class Stage {
 
   /* Baumschatten auf Fahrbahn und Gelände */
   buildShade() {
+    // kein Bewuchs unter Dach
+    for (const [a, b] of this.galerie || []) this.props = this.props.filter(p => !(p.i > a - 2 && p.i < b + 2 && Math.hypot(p.x - this.x[p.i], p.z - this.z[p.i]) < this.hw[p.i] + 9.5));
     const C = this.cell, S = this.shade = new Float32Array(this.nx * this.nz), sun = this.tod.sun, q = 1 / Math.max(0.35, sun[1]);
     const k = 1; this.shadeK = k;
-    const big = { fichte: 1, kiefer: 0.8, birke: 0.7, zypresse: 0.7, olive: 0.7, pinie: 0.9, eiche: 1.1, linde: 1.1,  fichteS: 1, birkeS: 0.5, haus: 1.6 };
+    const big = { laerche: 1, fichte: 1, kiefer: 0.8, birke: 0.7, zypresse: 0.7, olive: 0.7, pinie: 0.9, eiche: 1.1, linde: 1.1,  fichteS: 1, birkeS: 0.5, haus: 1.6 };
     this.shadeSrc = [];
     for (const p of this.props) {
       const b = big[p.type]; if (!b) continue;
@@ -511,6 +513,8 @@ export class Stage {
         for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) { const u = a + j, v = c + l; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; const d = Math.hypot(this.gx0 + u * C - x, this.gz0 + v * C - z); S[v * this.nx + u] += 0.30 * b * k * sat(1.35 - d / (r + 2)); }
       }
     }
+    // unter Galerien und im Tunnel der Tauernstraße
+    for (const [a, b, art] of this.galerie || []) for (let i = a + 2; i < b - 1; i += 4) this.shadeSrc.push([this.x[i], this.z[i], 6, art ? 0.55 : 0.34]);
     const hash = this.shHash = new Map();
     for (const o of this.shadeSrc) { const kx = Math.floor(o[0] / 8), kz = Math.floor(o[1] / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const key = (kx + a) * 100003 + kz + b; let l = hash.get(key); if (!l) hash.set(key, l = []); l.push(o); } }
   }

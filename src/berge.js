@@ -99,13 +99,17 @@ export const bergwelt = w => {
         return drin(x, z) ? h : lin(F, n, n, o, o, d, x, z) + (h - lin(F, n, n, o, o, d, ex, ez)) * Math.exp(-Math.hypot(x - ex, z - ez) / 450);
       },
       m = new THREE.ShaderMaterial({
-        defines: st.schnee ? {} : { SOMMER: 1 },
-        uniforms: { ...U, map: { value: w.tx.r }, uY0: { value: N.J.y0 } },
+        defines: st.schnee ? {} : N.J.fernbild ? { SOMMER: 1, TAUERN: 1 } : { SOMMER: 1 },
+        uniforms: { ...U, map: { value: w.tx.r }, uY0: { value: N.J.y0 }, foto: { value: N.J.fernbild && !st.schnee ? N.fernTextur() : null }, uF: { value: new THREE.Vector3(...(N.J.fernbild || [0, 0, 1])) } },
         vertexShader: 'varying vec3 vW,vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }',
-        fragmentShader: `varying vec3 vW,vN; uniform sampler2D map; uniform float uY0; uniform vec3 uAmb,uGnd; ${GL_FOG}
+        fragmentShader: `varying vec3 vW,vN; uniform sampler2D map; uniform float uY0; uniform vec3 uAmb,uGnd; uniform sampler2D foto; uniform vec3 uF; ${GL_FOG}
 void main(){ vec3 n=normalize(vN); float a=vW.y+uY0;
 float r1=texture2D(map,vW.xz*0.00041+vW.y*0.0003).g-0.58, r2=texture2D(map,vW.zx*0.0023+vW.y*0.0011).g-0.58, r3=texture2D(map,vW.xz*0.0087).g-0.58;
-#ifdef SOMMER
+#ifdef TAUERN
+/* Luftbild der Tauern und Nockberge, an Steilwänden mehr Fels */
+vec3 c=texture2D(foto,vec2(uF.x-vW.x,uF.y+vW.z)/uF.z).rgb*(1.0+r2*0.35+r3*0.45);
+float steil=smoothstep(0.0,0.16,0.70-n.y+r1*0.5+r2*0.5)*smoothstep(1750.0,2050.0,a+r1*400.0); c=mix(c,vec3(0.36,0.35,0.33)*(1.0+r2*1.1+r3*0.8),steil*0.75);
+#elif defined(SOMMER)
 /* Kalkwände und Schutt, Matten bis 2200 m, Bergwald bis 1750 m, Wiesen im Talgrund */
 float steil=smoothstep(-0.05,0.13,0.80-n.y+r1*0.9+r2*0.7+r3*0.35);
 vec3 c=mix(vec3(0.58,0.57,0.54)*(1.0+r2*0.6+r3*0.5),vec3(0.52,0.515,0.50)*(1.0+r2*1.2+r3*0.8),steil);

@@ -94,6 +94,12 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Luftbild DOP20, Geländemodell DGM1, Oberflächenmodell DOM1, Gebäude LoD2 (bearbeitet)](https://www.geodaten-mv.de) – © GeoBasis-DE/M-V – CC BY 4.0
 - [Straßen, Gebäude, Orte, Landnutzung, Windräder, Leitungen](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
 
+## Lungau
+
+- ALS Geländemodell und Oberflächenmodell 1 m, Stichtag 15.09.2025 (bearbeitet) – Bundesamt für Eich- und Vermessungswesen (BEV) – CC BY 4.0
+- Luftbild basemap.at Orthofoto (bearbeitet) – basemap.at – CC BY 4.0
+- Straßen, Gebäude, Bahn, Lifte, Orte, Landnutzung – OpenStreetMap-Mitwirkende – ODbL 1.0
+
 ## Fassaden Graz
 
 - [Graz Annenstrasse 7.L1270402 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Annenstrasse_7.L1270402.jpg) – E.mil.mil – CC BY-SA 3.0 AT
@@ -142,6 +148,28 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - [Kirche Görmin](https://commons.wikimedia.org/wiki/File:Kirche_G%C3%B6rmin.jpg) – Jojoo64 – CC BY-SA 4.0
 - [Kirche in Dersekow, Ansicht (2009-10-03)](https://commons.wikimedia.org/wiki/File:Kirche_in_Dersekow,_Ansicht_(2009-10-03).JPG) – Klugschnacker – CC BY-SA 3.0
 - [Peenebrücke Loitz 2021-09-10 01](https://commons.wikimedia.org/wiki/File:Peenebr%C3%BCcke_Loitz_2021-09-10_01.jpg) – Leonhard Lenz – CC0
+
+## Fassaden Tamsweg
+
+Rathaus, Sparkasse, Platzbräu, Gambswirt und Nachbarhaus am Marktplatz. Die entzerrten Fassadenbilder stehen unter der Lizenz der Fotos.
+
+- [Tamsweg marktplatz (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Tamsweg_marktplatz.jpg) – Arne Müseler, arne-mueseler.com – CC BY-SA 3.0 DE
+- [2012-09-30 Platzbräu Tamsweg (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:2012-09-30_Platzbr%C3%A4u_Tamsweg.JPG) – Gerdsch – CC BY-SA 3.0 AT
+
+## Bauwerke im Lungau, Vorlagen für die Modelle
+
+- [Tamsweg dekanatspfarrkirche](https://commons.wikimedia.org/wiki/File:Tamsweg_dekanatspfarrkirche.jpg) – Arne Müseler, arne-mueseler.com – CC BY-SA 3.0 DE
+- [Tamsweg sankt leonhard](https://commons.wikimedia.org/wiki/File:Tamsweg_sankt_leonhard.jpg) – Arne Müseler, arne-mueseler.com – CC BY-SA 3.0 DE
+- [Tamsweg - Wallfahrtskirche hl. Leonhard](https://commons.wikimedia.org/wiki/File:Tamsweg_-_Wallfahrtskirche_hl._Leonhard.JPG) – C.Stadler/Bwag – CC BY-SA 3.0 AT
+- [Rathaus tamsweg 218 13-09-04](https://commons.wikimedia.org/wiki/File:Rathaus_tamsweg_218_13-09-04.JPG) – Ewaldgabardi – CC BY-SA 3.0 AT
+- [Mauterndorf Markt 53](https://commons.wikimedia.org/wiki/File:Mauterndorf_Markt_53.jpg) – Herbert Ortner – CC BY 3.0
+- [Mauterndorf Marktstraße](https://commons.wikimedia.org/wiki/File:Mauterndorf_Marktstra%C3%9Fe.jpg) – Niki.L – CC BY-SA 4.0
+- [View of Burg Mauterndorf and surroundings from Grosseckbahn, Mauterndorf, 2023](https://commons.wikimedia.org/wiki/File:View_of_Burg_Mauterndorf_and_surroundings_from_Grosseckbahn,_Mauterndorf,_2023.jpg) – DimiTalen – CC0
+- [View of Mauterndorf from the Burg Mauterndorf tower, 2023](https://commons.wikimedia.org/wiki/File:View_of_Mauterndorf_from_the_Burg_Mauterndorf_tower,_2023.jpg) – DimiTalen – CC0
+- [Schloss Moosham 01](https://commons.wikimedia.org/wiki/File:Schloss_Moosham_01.jpg) – Schorle – CC BY-SA 4.0
+- [Burg Moosham im Lungau (1)](https://commons.wikimedia.org/wiki/File:Burg_Moosham_im_Lungau_(1).jpg) – Dguendel – CC BY 3.0
+- [Ramingstein Burg Finstergrün](https://commons.wikimedia.org/wiki/File:Ramingstein_Burg_Finstergr%C3%BCn.JPG) – Zeitblick – CC BY-SA 4.0
+- [Burg Finstergrün](https://commons.wikimedia.org/wiki/File:Burg_Finstergr%C3%BCn.JPG) – Benreis – CC BY-SA 3.0
 
 ## Subaru Impreza 555
 

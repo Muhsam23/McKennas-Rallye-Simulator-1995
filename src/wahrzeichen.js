@@ -3,6 +3,7 @@
 import { Bau, setze } from './island.js';
 import { clamp, lerp } from './util.js';
 import { nordBauen, nordStellen, steintor } from './nordbau.js';
+import { LUNGAUERSATZ, lungauBauen, lungauStellen } from './lungaubau.js';
 
 /* Häuser aus den Gebäudedaten, an deren Stelle ein Wahrzeichen steht [x, z] */
 const ERSETZT = {
@@ -11,6 +12,7 @@ const ERSETZT = {
   laufen: [[-822, 1822.1], [-978.5, 1634.1], [-888.1, 1885.2], [-613.4, -888.7], [-580.7, -508.4]],
   loitz: [[2220.8, -608.7]],
   goermin: [[580.6, -2143.3]],
+  ...LUNGAUERSATZ,
 };
 export const ohneHaus = (name, G) => {
   for (const [x, z] of ERSETZT[name] || []) {
@@ -48,6 +50,7 @@ const lage = t => {
 export const torStellen = (st, mark) => {
   st.tore = [];
   if (st.nick.norden) nordStellen(st, mark);
+  if (st.nick.lungau) lungauStellen(st, mark);
   for (const q of TORE[st.nick.name] || []) {
     const t = lage({ ...q });
     let o0 = 1e9,
@@ -627,5 +630,6 @@ export const wahrBauen = w => {
   for (const f of BAUTEN[st.nick.name] || []) f(w);
   for (const t of st.tore || []) t.art === 'steintor' ? steintor(w, t) : torbau(w, t);
   if (st.nick.norden) nordBauen(w);
+  if (st.nick.lungau) lungauBauen(w);
   if (st.def.geo === 'c1') laenderbruecke(w);
 };
