@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { toTex } from './tex.js';
 import { nordWand } from './nordwand.js';
 import { lungauWand } from './lungauwand.js';
+import { einbeckWand } from './einbeckwand.js';
+import eb_apo from './fassaden/eb_apo.webp';
+import eb_bro from './fassaden/eb_bro.webp';
+import eb_gu1 from './fassaden/eb_gu1.webp';
+import eb_gu2 from './fassaden/eb_gu2.webp';
+import eb_dol from './fassaden/eb_dol.webp';
 import ltam_rat from './fassaden/ltam_rat.webp';
 import ltam_spk from './fassaden/ltam_spk.webp';
 import ltam_ora from './fassaden/ltam_ora.webp';
@@ -98,6 +104,11 @@ const F = {
   sarko: [sarko, 8, 6, [0.38, 0.73, 1]],
   hal3: [hal3, 20, 3, [0.27, 0.55, 0.78, 1]],
   hal2: [hal2, 9, 2, [0.36, 0.62, 1]],
+  eb_apo: [eb_apo, 20, 0],
+  eb_bro: [eb_bro, 20, 0],
+  eb_gu1: [eb_gu1, 20, 0],
+  eb_gu2: [eb_gu2, 20, 0],
+  eb_dol: [eb_dol, 20, 0],
   ltam_rat: [ltam_rat, 20, 0],
   ltam_spk: [ltam_spk, 20, 0],
   ltam_ora: [ltam_ora, 20, 0],
@@ -458,6 +469,7 @@ const PLAN = { tschernobyl: prypjat, duga: radar, chalmerju };
 const GIEBEL = { 22: 'f_wziegel', 26: 'brett' };
 /* [Schlüssel, u, v, in Weltmaßen, Giebel] */
 export const fotoWand = (h, L, eh, name, tx, tz) => {
+  if (h.art > 59) return einbeckWand(h, L, eh, name === 'einbeck');
   if (h.art > 49) return lungauWand(h, L, eh, name);
   if (h.art > 39) return nordHaus(h, L, eh, name, tx, tz);
   if (h.art > 29) return (ORT[h.art] || altbau)(h, L, eh, zufall(h, 1), bekannt(h, name), tx, tz);

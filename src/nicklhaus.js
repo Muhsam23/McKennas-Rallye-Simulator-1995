@@ -7,6 +7,7 @@ import { OSTCUT, ostTextur, ostWand, ostDach, ostDachfarbe, ostFarbe } from './o
 import { INSELFARBEN } from './island_strecken.js';
 import { nordTextur, NORDTUER as NTUER, NORDWAND as NWAND } from './nordwand.js';
 import { lungauTextur, lungauBalkone, LTUER, LWAND, LSIMS } from './lungauwand.js';
+import { einbeckTextur, einbeckSchmuck } from './einbeckwand.js';
 
 const NORDTUER = { ...NTUER, ...LTUER },
   NORDWAND = { ...NWAND, ...LWAND };
@@ -18,7 +19,7 @@ const VILSHOFEN = new Set(['Aichberg', 'Edlpoint', 'Eglsöd', 'Einöd', 'Gießh�
 
 const nickBild = k => {
   if (nickTex[k]) return nickTex[k];
-  const ost = ostTextur(k) || nordTextur(k) || lungauTextur(k);
+  const ost = ostTextur(k) || nordTextur(k) || lungauTextur(k) || einbeckTextur(k);
   if (ost) return (nickTex[k] = ost);
   const S = 256,
     c = canvas(S, S),
@@ -419,7 +420,7 @@ export const nickHaeuser = w0 => {
         const hl = Math.hypot(N[0], N[2]),
           tx = hl > 0.02 ? N[2] / hl : 1,
           tz = hl > 0.02 ? -N[0] / hl : 0,
-          e = netz(h.art > 19 && h.art < 30 ? (hl > 0.05 ? ostDach(h) : 'teer') : hl < 0.05 && NICK.foto ? 'teer' : st.schnee ? 'putz' : NICK.insel || l0 > (NICK.lungau ? 0.62 : 0.52) || (frei && h.r < 9) ? 'blech' : NICK.lungau && (h.art > 54 || (h.art === 51 && zf < 0.6)) ? 'lschindel' : 'dach', h.x, h.z);
+          e = netz(h.art > 19 && h.art < 30 ? (hl > 0.05 ? ostDach(h) : 'teer') : hl < 0.05 && NICK.foto ? 'teer' : st.schnee ? 'putz' : NICK.insel || l0 > (NICK.lungau ? 0.62 : 0.52) || (frei && h.r < 9) ? 'blech' : NICK.lungau && !NICK.eigen && (h.art > 54 || (h.art === 51 && zf < 0.6)) ? 'lschindel' : 'dach', h.x, h.z);
         for (let i = 0; i < f.T.length; i += 3) {
           const T = [P[f.T[i]], P[f.T[i + 1]], P[f.T[i + 2]]];
           dreieck(e, T[0], T[1], T[2], N, q => [(q[0] * tx + q[2] * tz) / 2.4, hl > 0.05 ? q[1] / hl / 2.4 : (q[0] * tz - q[2] * tx) / 2.4], h.art > 19 && h.art < 30 ? ostDachfarbe(h, hl > 0.05) : hl < 0.05 && NICK.foto ? [1, 1, 1] : dc);
@@ -522,7 +523,7 @@ export const nickHaeuser = w0 => {
         waende.push({ gf: O?.[6], f, P, N, tx, tz, lo, hi, top, L, y0, eh, ye, art, nu, nv, ug, uf, giebel, weiss: decke ? weiss.map(v => v * 0.62) : weiss, dort, bod, decke });
       }
     }
-    if (NICK.lungau && !st.schnee) lungauBalkone(st, h, waende, k => netz(k, h.x, h.z), dreieck);
+    if (NICK.lungau && !st.schnee) (NICK.leine ? einbeckSchmuck : lungauBalkone)(st, h, waende, k => netz(k, h.x, h.z), dreieck);
     // Haustür: Achse zur Straße hin, deren Schwelle auf dem Boden liegt
     let tuer = null;
     if (st.distAt(h.x, h.z) < 170)

@@ -796,3 +796,4 @@ export const lungauBalkone = (st, h, W, e, dreieck) => {
     }
   }
 };
+export { putz, scheibe, fenster, bruchstein, spitz, bretter, n1 };

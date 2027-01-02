@@ -11,18 +11,21 @@ export const LUNGAU = {
   katschberg: { ...land, arten, halb: 3000 },
   tauernpass: { ...land, arten, halb: 3200 },
 };
-/* gemeinsames Luftbild der Berge ringsum, für alle sechs Karten nur einmal im Speicher */
-let fern = null;
-export const lungauFern = block =>
-  (fern ??= (async () => {
+/* gemeinsames Luftbild der Gegend ringsum, je Gegend nur einmal im Speicher */
+let fern = null,
+  welches = '';
+export const lungauFern = (block, name = 'lungau_fern') => {
+  if (welches !== name) [fern, welches] = [null, name];
+  return (fern ??= (async () => {
     const im = new Image();
-    im.src = 'data:image/webp;base64,' + (await block('lungau_fern-webp'));
+    im.src = 'data:image/webp;base64,' + (await block(`${name}-webp`));
     await im.decode();
     return im;
   })().catch(e => {
     fern = null;
     throw e;
   }));
+};
 export const LUNGAURALLIES = [
   {
     id: 'lungau', name: 'Lungau', im: 'im Lungau', land: 'Murtal, Tauern, Burgen, Almen', geo: 1,

@@ -107,7 +107,7 @@ void main(){ vec3 n=normalize(vN); float a=vW.y+uY0;
 float r1=texture2D(map,vW.xz*0.00041+vW.y*0.0003).g-0.58, r2=texture2D(map,vW.zx*0.0023+vW.y*0.0011).g-0.58, r3=texture2D(map,vW.xz*0.0087).g-0.58;
 #ifdef TAUERN
 /* Luftbild der Tauern und Nockberge, an Steilwänden mehr Fels */
-vec3 c=texture2D(foto,vec2(uF.x-vW.x,uF.y+vW.z)/uF.z).rgb*(1.0+r2*0.35+r3*0.45);
+vec3 c=texture2D(foto,vec2(uF.x-vW.x,uF.y+vW.z)/uF.z).rgb; float was=step(0.9992,n.y)*smoothstep(1.30,1.60,c.b/max(c.r,0.02)); c*=1.0+(r2*0.35+r3*0.45)*(1.0-was); vec3 see=mix(vec3(0.13,0.17,0.15),c,0.35);
 float steil=smoothstep(0.0,0.16,0.70-n.y+r1*0.5+r2*0.5)*smoothstep(1750.0,2050.0,a+r1*400.0); c=mix(c,vec3(0.36,0.35,0.33)*(1.0+r2*1.1+r3*0.8),steil*0.75);
 #elif defined(SOMMER)
 /* Kalkwände und Schutt, Matten bis 2200 m, Bergwald bis 1750 m, Wiesen im Talgrund */
@@ -123,6 +123,11 @@ vec3 c=mix(vec3(0.86,0.89,0.94)*(1.0+r2*0.25),vec3(0.47,0.48,0.50)*(1.0+r2*1.2+r
 float wald=smoothstep(1850.0,1500.0,a+r1*900.0+r2*300.0)*smoothstep(0.992,0.965,n.y+r2*0.06); c=mix(c,vec3(0.27,0.32,0.31)*(1.0+r3*1.4+r2*0.8),wald*0.85);
 #endif
 c*=mix(uGnd,uAmb,n.y*0.5+0.5)*1.25+uSunC*max(dot(n,uSun),0.0); c=mix(c,vec3(0.70)+0.28*(1.0-exp(-(c-0.70)/0.42)),step(vec3(0.70),c));
+
+#ifdef TAUERN
+/* ferne Seen spiegeln den Himmel wie das Wasser in der Nähe */
+vec3 v=normalize(vW-cameraPosition); c=mix(c,mix(see*(uAmb*1.3+uSunC*0.25),himmel(normalize(vec3(v.x,abs(v.y)+0.02,v.z))),0.16+0.62*pow(1.0-abs(v.y),3.0)),was);
+#endif
 gl_FragColor=vec4(fogIt(c,vW,cameraPosition),1.0); }`,
       }),
       ort = (i, j) => {

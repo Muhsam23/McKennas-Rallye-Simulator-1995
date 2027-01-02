@@ -100,6 +100,28 @@ Jeder Bildbereich einer Textur steht unter der Lizenz des Fotos, aus dem er stam
 - Luftbild basemap.at Orthofoto (bearbeitet) – basemap.at – CC BY 4.0
 - Straßen, Gebäude, Bahn, Lifte, Orte, Landnutzung – OpenStreetMap-Mitwirkende – ODbL 1.0
 
+## Spielberg und Thien
+
+- [ALS Geländemodell und Oberflächenmodell 1 m, Stichtag 15.09.2025 (bearbeitet)](https://data.bev.gv.at) – Bundesamt für Eich- und Vermessungswesen (BEV) – CC BY 4.0
+- [Luftbild basemap.at Orthofoto (bearbeitet)](https://basemap.at) – basemap.at – CC BY 4.0
+- [Sentinel-2 cloudless 2016, ferne Landschaft (bearbeitet)](https://s2maps.eu) – EOX IT Services GmbH (enthält veränderte Copernicus Sentinel Daten 2016 und 2017) – CC BY 4.0
+- [Copernicus DEM GLO-30, ferne Landschaft (bearbeitet)](https://dataspace.copernicus.eu) – © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS durch die Europäische Union und ESA – freie Nutzung
+- [Straßen, Gebäude, Gewässer, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
+## Hart bei Chieming
+
+- [Luftbild DOP20, Geländemodell DGM1, Oberflächenmodell DOM20 (bearbeitet)](https://www.geodaten.bayern.de) – Bayerische Vermessungsverwaltung – www.geodaten.bayern.de – CC BY 4.0
+- [Sentinel-2 cloudless 2016, ferne Landschaft (bearbeitet)](https://s2maps.eu) – EOX IT Services GmbH (enthält veränderte Copernicus Sentinel Daten 2016 und 2017) – CC BY 4.0
+- [Copernicus DEM GLO-30, ferne Landschaft (bearbeitet)](https://dataspace.copernicus.eu) – © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS durch die Europäische Union und ESA – freie Nutzung
+- [Straßen, Gebäude, Gewässer, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
+## Einbeck
+
+- [Luftbild DOP20, Geländemodell DGM1, Oberflächenmodell DOM1 (bearbeitet)](https://opengeodata.lgln.niedersachsen.de) – LGLN Landesamt für Geoinformation und Landesvermessung Niedersachsen 2025 – CC BY 4.0
+- [Sentinel-2 cloudless 2016, ferne Landschaft (bearbeitet)](https://s2maps.eu) – EOX IT Services GmbH (enthält veränderte Copernicus Sentinel Daten 2016 und 2017) – CC BY 4.0
+- [Copernicus DEM GLO-30, ferne Landschaft (bearbeitet)](https://dataspace.copernicus.eu) – © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt unter COPERNICUS durch die Europäische Union und ESA – freie Nutzung
+- [Straßen, Gebäude, Gewässer, Orte, Landnutzung](https://www.openstreetmap.org/copyright) – OpenStreetMap-Mitwirkende – ODbL 1.0
+
 ## Fassaden Graz
 
 - [Graz Annenstrasse 7.L1270402 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Graz_Annenstrasse_7.L1270402.jpg) – E.mil.mil – CC BY-SA 3.0 AT
@@ -156,6 +178,13 @@ Rathaus, Sparkasse, Platzbräu, Gambswirt und Nachbarhaus am Marktplatz. Die ent
 - [Tamsweg marktplatz (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Tamsweg_marktplatz.jpg) – Arne Müseler, arne-mueseler.com – CC BY-SA 3.0 DE
 - [2012-09-30 Platzbräu Tamsweg (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:2012-09-30_Platzbr%C3%A4u_Tamsweg.JPG) – Gerdsch – CC BY-SA 3.0 AT
 
+## Fassaden Einbeck
+
+Brodhaus, Ratsapotheke und drei Nachbarhäuser am Marktplatz. Die entzerrten Fassadenbilder stehen unter der Lizenz der Fotos.
+
+- [Einbeck, Marktplatz 15, 17, 19, 21 20171106 -001 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Einbeck,_Marktplatz_15,_17,_19,_21_20171106_-001.jpg) – Tilman2007 – CC BY-SA 4.0
+- [Einbeck, Marktplatz 13, 15, 17 20171106 -001 (entzerrt, bearbeitet)](https://commons.wikimedia.org/wiki/File:Einbeck,_Marktplatz_13,_15,_17_20171106_-001.jpg) – Tilman2007 – CC BY-SA 4.0
+
 ## Bauwerke im Lungau, Vorlagen für die Modelle
 
 - [Tamsweg dekanatspfarrkirche](https://commons.wikimedia.org/wiki/File:Tamsweg_dekanatspfarrkirche.jpg) – Arne Müseler, arne-mueseler.com – CC BY-SA 3.0 DE
@@ -170,6 +199,22 @@ Rathaus, Sparkasse, Platzbräu, Gambswirt und Nachbarhaus am Marktplatz. Die ent
 - [Burg Moosham im Lungau (1)](https://commons.wikimedia.org/wiki/File:Burg_Moosham_im_Lungau_(1).jpg) – Dguendel – CC BY 3.0
 - [Ramingstein Burg Finstergrün](https://commons.wikimedia.org/wiki/File:Ramingstein_Burg_Finstergr%C3%BCn.JPG) – Zeitblick – CC BY-SA 4.0
 - [Burg Finstergrün](https://commons.wikimedia.org/wiki/File:Burg_Finstergr%C3%BCn.JPG) – Benreis – CC BY-SA 3.0
+
+## Bauwerke in Spielberg, Thien, Hart und Einbeck, Vorlagen für die Modelle
+
+- [Altes Rathaus Einbeck IMG 3654](https://commons.wikimedia.org/wiki/File:Altes_Rathaus_Einbeck_IMG_3654.jpg) – losch – CC BY-SA 3.0 DE
+- [Einbeck, Marktplatz, Südostseite 20171106 -001](https://commons.wikimedia.org/wiki/File:Einbeck,_Marktplatz,_S%C3%BCdostseite_20171106_-001.jpg) – Tilman2007 – CC BY-SA 4.0
+- [Einbeck, Marktplatz, Marktkirche St. Jacobi 20171106 -002](https://commons.wikimedia.org/wiki/File:Einbeck,_Marktplatz,_Marktkirche_St._Jacobi_20171106_-002.jpg) – Tilman2007 – CC BY-SA 4.0
+- [Marktkirche Einbeck 2023](https://commons.wikimedia.org/wiki/File:Marktkirche_Einbeck_2023.jpg) – Marco Strohmeier – CC BY-SA 3.0
+- [Einbeck, Tiedexer Straße, Nordseite 20171106 -001](https://commons.wikimedia.org/wiki/File:Einbeck,_Tiedexer_Stra%C3%9Fe,_Nordseite_20171106_-001.jpg) – Tilman2007 – CC BY-SA 4.0
+- [Einbeck, St. Alexandri, 2013-08 CN-01](https://commons.wikimedia.org/wiki/File:Einbeck,_St._Alexandri,_2013-08_CN-01.jpg) – kaʁstn Disk / Cat – CC BY-SA 3.0 DE
+- [01 2023-03-01 Heldenburg von weitem](https://commons.wikimedia.org/wiki/File:01_2023-03-01_Heldenburg_von_weitem.jpg) – AxelHH – CC BY-SA 4.0
+- [01 2023-03-01 Heldenburg von unten](https://commons.wikimedia.org/wiki/File:01_2023-03-01_Heldenburg_von_unten.jpg) – AxelHH – CC BY-SA 4.0
+- [Ising, Schloss und Kirche Mariä Himmelfahrt, 1](https://commons.wikimedia.org/wiki/File:Ising,_Schloss_und_Kirche_Mari%C3%A4_Himmelfahrt,_1.jpeg) – Aisano – CC BY-SA 3.0
+- [Ising, Bayern](https://commons.wikimedia.org/wiki/File:Ising,_Bayern.JPG) – Willtron – CC BY-SA 4.0
+- [Gnas01 Marienkriche](https://commons.wikimedia.org/wiki/File:Gnas01_Marienkriche.jpg) – TheRunnerUp – CC BY-SA 4.0
+- [Gnas05 Hauptplatz Detail](https://commons.wikimedia.org/wiki/File:Gnas05_Hauptplatz_Detail.jpg) – TheRunnerUp – CC BY-SA 4.0
+- [Kirche von Schönberg-Spielberg in der Steiermark - panoramio](https://commons.wikimedia.org/wiki/File:Kirche_von_Sch%C3%B6nberg-Spielberg_in_der_Steiermark_-_panoramio.jpg) – Robert Guschelbauer – CC BY-SA 3.0
 
 ## Subaru Impreza 555
 

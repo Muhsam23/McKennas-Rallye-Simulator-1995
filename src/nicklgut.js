@@ -11,12 +11,14 @@ import { fassadenLaden, fassadenFrei } from './fassaden.js';
 import { rodung } from './aljoscha.js';
 import { stadtturm } from './stadttor.js';
 import { ohneHaus, torStellen } from './wahrzeichen.js';
+import { ringMass } from './vierbau.js';
 
 const spiegeln = v => (v > 2592 ? 5184 - v : v < -2592 ? -5184 - v : v);
 import { INSELN, inselLesen, fernHoehe } from './island_strecken.js';
 import { GRENZE, ATLANTIK } from './neustrecken.js';
 import { VORPOMMERN } from './vorpommern.js';
 import { LUNGAU, lungauFern } from './lungau.js';
+import { VIERORTE } from './vierorte.js';
 import { imHaus, stuetzen } from './boden.js';
 import { lifte } from './berge.js';
 
@@ -110,7 +112,7 @@ const gebiet = (name, o = {}) => ({
       B = (this.baeume = []);
     for (let c = 0, k = 0; c < cnt.length; c++)
       for (let n = cnt[c]; n > 0; n--, k++)
-        B.push({ x: J.gx0 + (c % J.tc) * 128 + bx[k] / 2, z: J.gz0 + Math.floor(c / J.tc) * 128 + bz[k] / 2, r: (ba[k] & 63) / 4, nadel: ba[k] >> 7 || (this.pan && (k * 7919 + c * 104729) % 100 < 78 ? 1 : 0) });
+        B.push({ x: J.gx0 + (c % J.tc) * 128 + bx[k] / 2, z: J.gz0 + Math.floor(c / J.tc) * 128 + bz[k] / 2, r: (ba[k] & 63) / 4, nadel: ba[k] >> 7 || (this.pan && !this.eigen && (k * 7919 + c * 104729) % 100 < 78 ? 1 : 0) });
     const hd = new DataView(T[p++]),
       pl = u8(),
       vx = i16(),
@@ -150,7 +152,7 @@ const gebiet = (name, o = {}) => ({
       this.extra = T.slice(p);
       await fassadenLaden(this.name);
     }
-    if (this.lungau) this.fernbild = await lungauFern(block);
+    if (this.lungau) this.fernbild = await lungauFern(block, this.fernluft);
     const im = new Image();
     im.src = 'data:image/webp;base64,' + (await block(`${name}-webp`));
     await im.decode();
@@ -413,6 +415,7 @@ export const KARTEN = Object.fromEntries(
     ...ATLANTIK,
     ...VORPOMMERN,
     ...LUNGAU,
+    ...VIERORTE,
     rusel: WINTER,
     arber: WINTER,
     dreisessel: WINTER,
@@ -649,13 +652,19 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
         for (let t = 0; t <= 1.001; t += Math.min(1, 3 / m)) mark(lerp(a[0], b[0], t), lerp(a[2], b[2], t), 1.6);
       }
   }
+  // Wilhelmsbrücke bei Kuventhal: Brüstung aus Sandstein statt Geländer
+  if (NICK.leine && st.def.geo === 'e2') st.steinbr = st.geo.e.br[0];
   if (NICK.foto) torStellen(st, mark);
   stuetzen(st, clear, mark);
   if (NICK.pan) lifte(st, clear, mark);
   ostWaende(st);
   // Brückengeländer, Leitplanken und Ufergeländer
   const { br = [], rail = [] } = st.geo.e;
-  for (const [a, b] of br) for (const s of [1, -1]) wall('gelaender', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 0.6), 1.05);
+  for (const [a, b] of br) if (!st.steinbr) for (const s of [1, -1]) wall('gelaender', Math.max(4, a), Math.min(n - 4, b), i => s * (st.hw[i] + 0.6), 1.05);
+  if (st.geo.e.ring) {
+    const { A } = ringMass(st);
+    for (const [q, s] of [[0, 1], [1, -1]]) wall('planke', 4, n - 4, i => s * (st.hw[i] + A[q][i]), 0.9);
+  }
   for (const [a, b, s, wasser] of rail) {
     const m = (a + b) >> 1,
       k = NICK.klasse(...at(m, -s * (st.hw[m] + 9)));
@@ -756,7 +765,7 @@ export const nickProps = (st, P, R, add, at, clear, mark, free, wall) => {
     mark(x, z, 1.2);
   }
   // Leitpfosten an den Asphaltstrassen ausserorts
-  for (let i = 60; i < n - 40; i += 1) {
+  for (let i = st.geo.e.ring ? n : 60; i < n - 40; i += 1) {
     const kr = Math.abs(st.k[i]) > 0.012;
     if (i % (st.schnee ? 25 : kr ? 20 : 50) || (!st.fest[i] && !NICK.insel) || NICK.sued) continue;
     for (const s of [1, -1]) {

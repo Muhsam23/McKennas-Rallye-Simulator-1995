@@ -102,7 +102,7 @@ export class Stage {
   zeit(k) {
     const t = TOD[k];
     this.def = { ...this.def, tod: k };
-    this.tod = !this.geo ? t : { ...t, fog: this.nick.pan ? [t.fog[0] * 7, t.night ? 6000 : 11000] : this.nick.fern ? (t.night ? [50, 900] : [240, this.nick.fern]) : HANDY ? [t.fog[0], t.fog[1] + 60] : [t.fog[0] * 1.5, 860] };
+    this.tod = !this.geo ? t : { ...t, fog: this.nick.pan ? [t.fog[0] * 7, t.night ? 6000 : this.nick.dunst || 11000] : this.nick.fern ? (t.night ? [50, 900] : [240, this.nick.fern]) : HANDY ? [t.fog[0], t.fog[1] + 60] : [t.fog[0] * 1.5, 860] };
     if (this.geo && this.nick.insel) this.tod = inselLicht(t, k, this.nick.sued);
   }
 

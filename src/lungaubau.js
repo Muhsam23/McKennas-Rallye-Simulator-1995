@@ -7,6 +7,7 @@ import { lerp } from './util.js';
 import { mat } from './world.js';
 import { fassade } from './fassaden.js';
 import { lungauTextur } from './lungauwand.js';
+import { einbeckTextur } from './einbeckwand.js';
 import { ostTextur } from './osten.js';
 import PLATTEN from './lungauplatten.json';
 
@@ -43,7 +44,7 @@ class Werk {
     this.vier(k, [A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]], aus, f, [0, 0, achse ? Math.max(1, Math.round(L / achse)) : L / 2.4, stock ? Math.max(1, Math.round((y1 - y0) / stock)) : (y1 - y0) / 2.4]);
   }
   setzen(w, weit) {
-    for (const k in this.B) setze(w, this.B[k], weit, ...(k === 'glatt' ? [] : [lungauTextur(k)]));
+    for (const k in this.B) setze(w, this.B[k], weit, ...(k === 'glatt' ? [] : [lungauTextur(k) || einbeckTextur(k) || ostTextur(k)]));
   }
 }
 const lage = (x, z, ux, uz) => {
@@ -138,17 +139,19 @@ const kirche = (w, K) => {
   const W = new Werk(),
     P = lage(...K.c, ...K.u),
     { y, l, b } = K,
+    gl = K.glatt || 'lputz',
+    dk = K.dk || 'lschindel',
     st = w.st,
     g = Math.min(...[[-l, -b], [l, -b], [l, b], [-l, b]].map(([u, v]) => st.height(P(u, v, 0)[0], P(u, v, 0)[2], -1))) - 1,
     ax = K.achse || 5.4,
     y0 = Math.max(g + 1.5, y + (K.t > 12 ? 4.5 : 1));
-  kasten(W, P, [-l, l, -b, b], g, y0, y + K.t, K.wand, K.farbe, ax, 99);
-  dach(W, P, [-l, l, -b, b], y + K.t, y + K.f, 'sattel', K.dach, 'lputz', K.farbe, 0.45);
-  if (K.wand === 'lgotik')
+  kasten(W, P, [-l, l, -b, b], g, y0, y + K.t, K.wand, K.farbe, ax, 99, gl);
+  dach(W, P, [-l, l, -b, b], y + K.t, y + K.f, 'sattel', K.dach, K.giebel || gl, K.gf || K.farbe, 0.45, dk);
+  if (K.wand === 'lgotik' || K.pfeiler)
     for (const s of [-1, 1])
       for (let i = 0; i <= Math.round((2 * l) / ax); i++) {
         const u = lerp(-l, l, i / Math.round((2 * l) / ax));
-        kasten(W, P, [u - 0.4, u + 0.4, s > 0 ? b : -b - 1.1, s > 0 ? b + 1.1 : -b], g, g, y + K.t - 2.2, 'lputz', K.farbe, 0, 0);
+        kasten(W, P, [u - 0.4, u + 0.4, s > 0 ? b : -b - 1.1, s > 0 ? b + 1.1 : -b], g, g, y + K.t - 2.2, gl, K.farbe, 0, 0);
       }
   if (K.chor) {
     /* dreiseitiger Schluss */
@@ -160,30 +163,30 @@ const kirche = (w, K) => {
         p = P(...A, 0),
         q = P(...C, 0),
         aus = P.r((A[0] + C[0]) / 2 - l, (A[1] + C[1]) / 2);
-      W.wand('lputz', [p[0], p[2]], [q[0], q[2]], g, y0, aus, K.farbe, 0, 0);
+      W.wand(gl, [p[0], p[2]], [q[0], q[2]], g, y0, aus, K.farbe, 0, 0);
       W.wand(K.wand, [p[0], p[2]], [q[0], q[2]], y0, y + K.t, aus, K.farbe, ax, 99);
       const o = ([u, v]) => P(l + (u - l) * 1.06, v * 1.05, y + K.t - 0.45),
         L = Math.hypot(A[0] - C[0], A[1] - C[1]) / 2.4;
-      W.drei('lschindel', o(A), o(C), F, [aus[0], 1, aus[2]], K.dach, [[0, 0], [L, 0], [L / 2, Math.hypot(b, K.f - K.t) / 2.4]]);
+      W.drei(dk, o(A), o(C), F, [aus[0], 1, aus[2]], K.dach, [[0, 0], [L, 0], [L / 2, Math.hypot(b, K.f - K.t) / 2.4]]);
     }
   }
   for (const [u0, u1, v0, v1, t, f] of K.quer || []) {
-    kasten(W, P, [u0, u1, v0, v1], g, y0, y + t, K.wand, K.farbe, ax, 99);
+    kasten(W, P, [u0, u1, v0, v1], g, y0, y + t, K.wand, K.farbe, ax, 99, gl);
     const Q = (u, v, h) => P(v, u, h);
     Q.r = (u, v, h) => P.r(v, u, h);
-    dach(W, Q, [v0, v1, u0, u1], y + t, y + f, 'walm', K.dach, 0, 0, 0.45);
+    dach(W, Q, [v0, v1, u0, u1], y + t, y + f, 'walm', K.dach, 0, 0, 0.45, dk);
   }
   if (K.chorbau) {
     const [u0, u1, v0, v1, t, f] = K.chorbau;
-    kasten(W, P, [u0, u1, v0, v1], g, y0, y + t, K.wand, K.farbe, ax, 99);
-    dach(W, P, [u0 - 3, u1, v0, v1], y + t, y + f, 'walm', K.dach, 0, 0, 0.45);
+    kasten(W, P, [u0, u1, v0, v1], g, y0, y + t, K.wand, K.farbe, ax, 99, gl);
+    dach(W, P, [u0 - 3, u1, v0, v1], y + t, y + f, 'walm', K.dach, 0, 0, 0.45, dk);
   }
   for (const [u0, u1, v0, v1, t, f] of K.anbau || []) {
-    kasten(W, P, [u0, u1, v0, v1], g, g, y + t, 'lputz', K.farbe, 0, 0);
+    kasten(W, P, [u0, u1, v0, v1], g, g, y + t, gl, K.farbe, 0, 0);
     const laengs = v0 >= b - 0.1 || v1 <= -b + 0.1,
       [a, c] = laengs ? [[P(u0, v1 + 0.4, y + t), P(u1, v1 + 0.4, y + t)], [P(u1, b, y + f), P(u0, b, y + f)]] : [[P(u0 - 0.4, v0, y + t), P(u0 - 0.4, v1, y + t)], [P(u1, v1, y + f), P(u1, v0, y + f)]];
-    W.vier('lschindel', ...a, ...c, [0, 1, 0], K.dach, [0, 0, (laengs ? u1 - u0 : v1 - v0) / 2.4, 2]);
-    if (laengs) for (const u of [u0, u1]) W.drei('lputz', P(u, v1, y + t), P(u, b, y + t), P(u, b, y + f), P.r(u === u0 ? -1 : 1, 0), K.farbe, [[0, 0], [1, 0], [1, 1]]);
+    W.vier(dk, ...a, ...c, [0, 1, 0], K.dach, [0, 0, (laengs ? u1 - u0 : v1 - v0) / 2.4, 2]);
+    if (laengs) for (const u of [u0, u1]) W.drei(gl, P(u, v1, y + t), P(u, b, y + t), P(u, b, y + f), P.r(u === u0 ? -1 : 1, 0), K.farbe, [[0, 0], [1, 0], [1, 1]]);
   }
   if (K.rot) for (const s of [-1, 1]) for (let i = 0; i < 5; i++) kasten(W, P, [lerp(-l, l, i / 4) - 0.35, lerp(-l, l, i / 4) + 0.35, s > 0 ? b : -b - 0.12, s > 0 ? b + 0.12 : -b], g, g, y + K.t, 'glatt', [0.72, 0.24, 0.18], 1, 1);
   turm(W, P, K, g);
@@ -201,7 +204,7 @@ const kirche = (w, K) => {
         for (const s of [-1, 1]) {
           const q = p => [p[0] + nx * 0.4 * s, p[1] + nz * 0.4 * s];
           W.wand('lbruch', q(A), q(C), u, h, [nx * s, 0, nz * s], W1, 0, 0);
-          W.vier('lschindel', [A[0] + nx * 0.75 * s, h - 0.15, A[1] + nz * 0.75 * s], [C[0] + nx * 0.75 * s, h - 0.15, C[1] + nz * 0.75 * s], [C[0], h + 0.55, C[1]], [A[0], h + 0.55, A[1]], [nx * s, 1, nz * s], K.dach, [0, 0, L / n / 2.4, 0.4]);
+          W.vier(dk, [A[0] + nx * 0.75 * s, h - 0.15, A[1] + nz * 0.75 * s], [C[0] + nx * 0.75 * s, h - 0.15, C[1] + nz * 0.75 * s], [C[0], h + 0.55, C[1]], [A[0], h + 0.55, A[1]], [nx * s, 1, nz * s], K.dach, [0, 0, L / n / 2.4, 0.4]);
         }
       }
     });
@@ -210,11 +213,12 @@ const kirche = (w, K) => {
 const turm = (W, P0, K, g) => {
   const T = K.turm,
     r = T.r,
+    gl = T.glatt || K.glatt || 'lputz',
     o = K.y + T.h,
     P = lage(...T.c, ...K.u),
     sch = o - Math.min(8.5, T.h * 0.3);
-  kasten(W, P, [-r, r, -r, r], g, g, sch, 'lputz', T.farbe, 0, 0);
-  kasten(W, P, [-r + 0.05, r - 0.05, -r + 0.05, r - 0.05], sch, sch, o, 'lputz', T.farbe, 0, 0);
+  kasten(W, P, [-r, r, -r, r], g, g, sch, gl, T.farbe, 0, 0);
+  kasten(W, P, [-r + 0.05, r - 0.05, -r + 0.05, r - 0.05], sch, sch, o, gl, T.farbe, 0, 0);
   const sims = (y, d, f) => kasten(W, P, [-r - d, r + d, -r - d, r + d], y, y, y + 0.35, 'glatt', f, 1, 1),
     cf = T.ecken || [0.9, 0.87, 0.78];
   sims(sch - 0.2, 0.14, cf);
@@ -247,12 +251,35 @@ const turm = (W, P0, K, g) => {
       W.vier('glatt', ...[[0, m - 0.07], [R * 0.6, m - 0.07], [R * 0.6, m + 0.07], [0, m + 0.07]].map(q => F(...q).map((v, i) => v + aus[i] * 0.07)), aus, GOLD);
     } else {
       /* Wimperg über jeder Seite */
-      W.drei('lputz', F(-r, o), F(r, o), F(0, o + r * 1.5), aus, T.farbe, [[0, 0], [1, 0], [0.5, 1]]);
+      W.drei(gl, F(-r, o), F(r, o), F(0, o + r * 1.5), aus, T.farbe, [[0, 0], [1, 0], [0.5, 1]]);
       fen(0, o + 0.4, r * 0.16, r * 0.5, GLAS, 0.03);
       fen(0, lerp(g, sch, 0.62), r * 0.13, 2, GLAS, 0.03);
     }
   }
   const S = P(0, 0, o);
+  if (T.helm === 'haube') {
+    /* achteckiges Glockengeschoss, Schieferkranz, Kuppel und Laterne */
+    const h = T.okt;
+    if (h) {
+      ringe(W, S, [[r * 1.02, 0], [r * 1.02, h]], 8, T.farbe, gl, 0.5);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * 6.28319,
+          n = [Math.cos(a), 0, Math.sin(a)],
+          q = (s, e) => [S[0] + n[0] * r * 0.96 - n[2] * s, o + e, S[2] + n[2] * r * 0.96 + n[0] * s];
+        W.vier('glatt', q(-0.5, h * 0.25), q(0.5, h * 0.25), q(0.5, h * 0.78), q(-0.5, h * 0.78), n, GLAS);
+      }
+    }
+    const k = T.k || 1,
+      H = h || 0,
+      q = r * 1.02;
+    if (!h) dach(W, P, [-r, r, -r, r], o, o + r * 0.5, 'zelt', T.hf, 0, 0, 0.3, 'glatt');
+    ringe(W, [S[0], o + H, S[2]], [[q * 1.1, -0.1], [q * 1.1, 2.8 * k]], 8, [0.3, 0.32, 0.34], 'glatt', 0.5);
+    ringe(W, [S[0], o + H + 2.8 * k, S[2]], [[q * 1.18, -0.2], [q * 1.12, 0.3], [q * 1.02, 1.6 * k], [q * 0.74, 3 * k], [q * 0.4, 3.9 * k], [q * 0.32, 4.1 * k]], 8, T.hf, 'glatt', 0.5);
+    ringe(W, [S[0], o + H + 6.9 * k, S[2]], [[q * 0.3, 0], [q * 0.3, 2.6 * k]], 8, [0.24, 0.27, 0.26], 'glatt', 0.5);
+    ringe(W, [S[0], o + H + 9.5 * k, S[2]], [[q * 0.42, -0.15], [q * 0.44, 0.3], [q * 0.34, 1.1 * k], [q * 0.12, 1.8 * k], [0.06, 3 * k]], 8, T.hf, 'glatt', 0.5);
+    kreuz(W, [S[0], o + H + 12.5 * k, S[2]]);
+    return;
+  }
   if (T.helm === 'zwiebel') {
     const k = r * (T.k || 1);
     ringe(W, S, ZWIEBEL.map(([a, h]) => [a * k * 0.98 * 1.12, h * k * 0.53]), 12, T.hf, 'glatt', 0.5);
@@ -261,7 +288,7 @@ const turm = (W, P0, K, g) => {
     kreuz(W, [S[0], o + 6.9 * k * 0.53, S[2]]);
   } else {
     const h = T.hh;
-    dach(W, P, [-r, r, -r, r], o, o + r * 2.2, 'zelt', T.hf, 0, 0, 0.3);
+    dach(W, P, [-r, r, -r, r], o, o + r * 2.2, 'zelt', T.hf, 0, 0, 0.3, T.dk);
     ringe(W, [S[0], o + r * 0.6, S[2]], [[r * 0.86, 0], [r * 0.5, h * 0.3], [0.05, h - r * 0.6]], 8, T.hf, 'lschindel', 0.5);
     kreuz(W, [S[0], o + h, S[2]]);
   }
@@ -319,10 +346,10 @@ const burg = (w, { y, B }) => {
     const P = lage(...c, ...u),
       R = [-l, l, -(b || l), b || l],
       g = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([i, j]) => st.height(P(i * l, j * (b || l), 0)[0], P(i * l, j * (b || l), 0)[2], -1))) - 1.5,
-      roh = k === 'lbruch',
+      roh = k === 'lbruch' || k === 'ebruch',
       schmal = b && b < 2.6;
     if (art === 'rund') {
-      ringe(W, [c[0], 0, c[1]], [[l, g], [l, y + t]], 14, fa, roh ? 'lbruch' : 'lputz');
+      ringe(W, [c[0], 0, c[1]], [[l, g], [l, y + t]], 14, fa, roh ? k : 'lputz');
       for (let i = 0; i < 6; i++) {
         const a = i * 1.047 + 0.3,
           n = [Math.cos(a), 0, Math.sin(a)],
@@ -334,11 +361,15 @@ const burg = (w, { y, B }) => {
       continue;
     }
     const glatt = roh || schmal;
-    kasten(W, P, R, g, glatt ? g : Math.max(g, y + t - Math.floor((y + t - g - 3) / 4.8) * 4.8), y + t, glatt ? (roh ? 'lbruch' : 'lputz') : k, fa, glatt ? 0 : 5.6, glatt ? 0 : 4.8, 'lputz');
+    kasten(W, P, R, g, glatt ? g : Math.max(g, y + t - Math.floor((y + t - g - 3) / 4.8) * 4.8), y + t, glatt ? (roh ? k : 'lputz') : k, fa, glatt ? 0 : 5.6, glatt ? 0 : 4.8, 'lputz');
     if (roh && !schmal)
       for (const [n, F, L] of [[[0, 1], (a, e) => P(a, R[3] + 0.04, e), l], [[0, -1], (a, e) => P(a, R[2] - 0.04, e), l], [[1, 0], (a, e) => P(R[1] + 0.04, a, e), b], [[-1, 0], (a, e) => P(R[0] - 0.04, a, e), b]])
         for (let e = y + t - 3.2; e > g + 5; e -= 4.6) for (const a of L > 5 ? [-L * 0.45, L * 0.4] : [0]) W.vier('glatt', F(a - 0.4, e), F(a + 0.4, e), F(a + 0.4, e + 1.3), F(a - 0.4, e + 1.3), P.r(...n), GLAS);
-    if (art === 'zinnen') {
+    if (art === 'ruine') {
+      /* Mauerkrone, leicht ausgebrochen */
+      W.vier('glatt', P(-l, -b, y + t), P(l, -b, y + t), P(l, b, y + t), P(-l, b, y + t), [0, 1, 0], [0.5, 0.46, 0.38]);
+      for (let i = 0; i < l; i += 2.6) for (const s of [-1, 1]) if ((i * 7.3 + l) % 3 > 1.2) kasten(W, P, [s * i - 1.1, s * i + 0.9, -b, b], y + t, y + t, y + t + 0.3 + ((i * 3.7) % 0.7), k, fa, 0, 0);
+    } else if (art === 'zinnen') {
       for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) kasten(W, P, [i * 2.9 - 0.75, i * 2.9 + 0.75, s * (b - 0.3) - 0.3, s * (b - 0.3) + 0.3], y + t, y + t, y + t + 1.2, 'lbruch', fa, 0, 0), kasten(W, P, [s * (l - 0.3) - 0.3, s * (l - 0.3) + 0.3, i * 2.8 - 0.75, i * 2.8 + 0.75], y + t, y + t, y + t + 1.2, 'lbruch', fa, 0, 0);
       W.vier('glatt', P(-l, -b, y + t - 0.1), P(l, -b, y + t - 0.1), P(l, b, y + t - 0.1), P(-l, b, y + t - 0.1), [0, 1, 0], [0.5, 0.48, 0.44]);
     } else if (art === 'holz') {
@@ -374,7 +405,7 @@ const rathaus = w => {
   W.setzen(w, 1600);
 };
 /* Fassaden vom Marktplatz, aus Fotos entzerrt, auf dem Umriss der gebauten Wand */
-const platten = w => {
+export const platten = w => {
   for (const [k, a, c, H, [hx, hz], F] of PLATTEN[w.st.nick.name] || []) {
     const h = w.st.haeuser.find(h => Math.hypot(h.x - hx, h.z - hz) < 2);
     if (!h) continue;
@@ -626,3 +657,4 @@ export const lungauBauen = w => {
   triebwagen(w);
   passtafel(w);
 };
+export { Werk, lage, kasten, dach, ringe, kreuz, KIRCHEN, BURGEN, ZWIEBEL, GLAS, DUNKEL, GOLD, SCHINDEL };

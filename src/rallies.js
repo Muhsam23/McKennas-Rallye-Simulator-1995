@@ -108,8 +108,9 @@ import { ISLAND, ISLAND_SURF } from './island_strecken.js';
 import { NEURALLIES } from './neustrecken.js';
 import { NORDRALLIES } from './vorpommern.js';
 import { LUNGAURALLIES } from './lungau.js';
+import { VIERRALLIES } from './vierorte.js';
 Object.assign(SURF, ISLAND_SURF); for (const t of Object.values(TYRES)) t.on.lava = t.on.staub * 0.92;
-RALLIES.push(...ISLAND, ...NEURALLIES, ...NORDRALLIES, ...LUNGAURALLIES);
+RALLIES.push(...ISLAND, ...NEURALLIES, ...NORDRALLIES, ...LUNGAURALLIES, ...VIERRALLIES);
 
 export const TOD = {
   morgen: { name: 'Morgen', sun: [0.62, 0.46, 0.35], fog: [90, 440], night: 0 },
